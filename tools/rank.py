@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Ranks the store's widgets, or with --apps its apps, by pairwise AI judgment and
 writes rank.txt (rank-apps.txt), the order CI publishes them in (best first;
-order.txt pins still go before it).
+order.txt pins still go before it), with each one's Elo, which the store shows.
 
 Claude is shown two widgets side by side, in tokyo-night and scaled to the same
 box, with their name, category, size, a shortened description and what they
@@ -14,8 +14,7 @@ points is 10:1 odds).
 
 Apps are judged the same way from up to three of their store screens each, on
 whether they look polished and whether an Omarchy user would keep coming back to
-them; their votes go to tools/rank-apps-votes.jsonl and their order, with each
-app's Elo, to rank-apps.txt.
+them; their votes go to tools/rank-apps-votes.jsonl and their order to rank-apps.txt.
 
   tools/rank.py rounds [n]        n more Swiss rounds over every widget (default 1):
                                   pairs of close ratings, never a pair twice
@@ -289,9 +288,9 @@ def order(votes=None):
                     "# Generated, don't edit.\n")
             f.writelines(f"{i}  # {elo(rating[i]):.0f}\n" for i in best)
         else:
-            f.write("# The store's widgets, best first, as tools/rank.py rates them; CI publishes them in this order\n"
-                    "# after order.txt's pins, and puts widgets not in it yet in the middle. Generated, don't edit.\n")
-            f.writelines(i + "\n" for i in best)
+            f.write("# The store's widgets, best first, with their Elo, as tools/rank.py rates them; CI publishes them\n"
+                    "# in this order after order.txt's pins, and puts widgets not in it yet in the middle. Generated, don't edit.\n")
+            f.writelines(f"{i}  # {elo(rating[i]):.0f}\n" for i in best)
     print(f"{os.path.basename(RANK)}: {len(rated)} {'apps' if APPS else 'widgets'}")
 
 

@@ -1,342 +1,342 @@
-# The store's widgets, best first, as tools/rank.py rates them; CI publishes them in this order
-# after order.txt's pins, and puts widgets not in it yet in the middle. Generated, don't edit.
-simonschubert/today
-sougstron/yandex-weather
-madmasx/lcd-clock
-cipriandrei10/google-calendar
-ssalentin/claude-limits
-travonted/apod
-nyaadesu/agenda
-reymarch995/now-playing
-simonschubert/notifications
-simonschubert/sun-and-moon
-rystedtcreative/astrometrics
-placq/tasks
-overkilcarl-bot/spotify
-bekkenes/network
-w-m-hill/kanji-of-the-day
-simonschubert/crypto
-nyaadesu/tailscale
-simonschubert/omarchy-commits
-simonschubert/now-playing
-9g420/server-pulse
-rabfulton/ethereum
-thedavidcoen/terminal-profiles
-cbarland/codex-quota-compact
-setiapam/omaprayer
-w-m-hill/ssh-helper
-simonschubert/fetch
-quangheo144-lab/month-calendar
-aypex-agent/steam-price-watch
-dgtwt/chroma-clock
-rcrohmana/calculator-basic
-madratzz/fish-pond
-simonschubert/focus
-simonschubert/analog-clock
-netjabellan/weather-companion
-tarikyolak/currencies
-rcrohmana/classic-clock
-satwikgawand/pipboy
-darkjarod/futbol
-mtolhuys/wallpapers
-marciobarrientos/folder
-rwdpena/wifi-radar
-schwartztps/termine
-jrpixel666/cleaner
-simonschubert/picture-of-the-day
-nicomaure/speedtest
-martinwozenilek/markets
-simonschubert/premier-league
-simonschubert/hacker-news
-simonschubert/la-liga
-simonschubert/exchange-rates
-simonschubert/departures
-derekross/bitcoin
-ranjithkannankattil/notes-drive
-missingpackage/news
-jaquesbody/timesheet
-cbarland/asset-ticker
-simonschubert/serie-a
-simonschubert/year-progress
-simonschubert/bundesliga
-simonschubert/ligue-1
-reymarch995/codex-usage
-luciano-sparti/timetree
-wacky444/calendar
-mr-ples/script-launcher
-hoangitk/reminders
-rystedtcreative/ipod
-rcrohmana/storage
-boogercheeseonrye/weather-net
-mohsintl/pressure
-jenskock/solaredge
-jdblackwell/spacex
-mindlosted/music-volume
-mohsintl/capture
-simonschubert/home-assistant
-simonschubert/air-and-pollen
-ronyalves083/todoist
-simonschubert/nba
-simonschubert/next-bus
-9g420/codex-quota
-jonasallencodes/digital-clock
-reymarch995/claude-limits
-gbenselum/tailscale
-nicomaure/chrome
-simonschubert/calendar
-gregoftheweb/sky
-weebowiz/dictation
-emircanagac/bitcoin-ticker
-boogercheeseonrye/dog-of-the-day
-virrann/hourly-weather
-ssalentin/red-panda
-vitalii-khomenko/chess
-weebowiz/trip-view
-mindlosted/ticktick
-codercat346/taskwatch
-gregoftheweb/d20-battery
-madness807/libre-summary
-simonschubert/champions-league
-jrockzy/tweaks
-hoangitk/vlc-player
-hirschnase/calculator
-simonschubert/nhl
-rcrohmana/pairfect
-simonschubert/planes-overhead
-thedavidcoen/cursor-plan
-punxhouse-lab/weather-art
-gregoftheweb/nfl
-toniavanza/agy-limits
-vorwes/weather-wear
-madratzz/steam-sales
-simonschubert/github
-abinanthankv/simkl
-nicomaure/sintonizador
-hirschnase/tafel
-wacky444/bilge
-husseinelmotayam/fear-greed
-daviddelpozo/f1
-travonted/nfl
-samthambad/sg-psi
-emircanagac/football-team
-jrpixel666/xfeed
-weebowiz/dev-logs
-rcrohmana/codex-quota
-satwikgawand/github-contributions
-lukedca/btclock
-weebowiz/terminal-voice
-tr35n3r/urc
-zyanmd/photo
-zshadow168-hub/christmas-snow-globe
-jenskock/solaredge-usage
-mihirrai/cricket
-simonschubert/lobsters
-abinanthankv/gold
-jaquesbody/opencode-burn
-tr35n3r/premiership
-simonschubert/forecast
-abinanthankv/vacuum
-vikrantpagare/buddha-meditation
-allapknoafk/arch-wiki
-jenskock/photoprism-random
-netjabellan/fusion-4096
-simonschubert/feeds
-bagusnusantara/liga-indonesia
-iosue-iulianus/eredivisie
-rat0sh1/quick-settings
-baileyrosen3/afterglass
-takanashikanoe/jinja
-elchopchop/btcusd-minimal
-simonschubert/lava-lamp
-hirschnase/flashcards
-jubudge/duolingo
-lupu60/dock
-jenskock/minimal-server-stats
-gregoftheweb/iss
-hoangitk/bookmarks
-jaquesbody/brave-search
-jrpixel666/radio
-missingpackage/dice
-simonschubert/ifsc
-thedavidcoen/xai
-badr2004/hackernews
-arbadacarbayk/nostr-git
-simonschubert/github-trending
-islate1/speedtest-pixel
-tr35n3r/top-14
-sthetank/hawkwatch
-zshadow168-hub/netz7
-lucassynnott/year-left
-cipriandrei10/claude-top
-cbarland/spreedy
-simonschubert/free-games
-kingdompaulo/apk-maker
-sthetank/dawgwatch
-simonschubert/launches
-lrdnik0n/outlook
-w-m-hill/julia-lamp
-abinanthankv/lastfm
-allapknoafk/battery-buddy
-travonted/binary-clock
-jrpixel666/on-this-day
-vitalii-khomenko/sudoku
-copongcopong/days-until
-simonschubert/releases
-simonschubert/habits
-daileng/note
-islate1/heavy
-jubudge/flipper-zero
-nicomaure/share-bridge
-asphyksia/companion
-dh6k/game-of-life
-simonschubert/earthquakes
-ghostonthe3rdfloor/folder
-simonschubert/todo
-islate1/water
-tarikyolak/notes
-meaniegit/otter
-emilychicky/bertie
-iosue-iulianus/loyalty-card
-superjey/programme-tv
-dekanbro/random-walk
-tusshar2000/ppt-maker
-bryanperdana/retro-amp
-vikrantpagare/coin-flip
-arkivx0/nws-radar
-madmasx/ruso
-rat0sh1/private-space
-simonschubert/xkcd
-allapknoafk/kiwix
-iosue-iulianus/vice-tracker
-madmasx/dino
-gbenselum/dns
-amirinanto-r37/go-limit
-zyanmd/currency
-tarikyolak/bills-tracker
-fresh3nough/local-news
-petllama/gestures
-salmun-nister/sunswitch
-mhmdaqrammarzuki/quran-verse
-omnium8/voice
-dadofsambonzuki/kagi
-tr35n3r/super-rugby-nz
-svffer/theme-colors
-moustaphawaguihh-hue/lights-out
-rcrohmana/breakout
-zenodefault/offline-quran
-gregoftheweb/indycar
-alorse/claude
-simonschubert/uptime
-rwdpena/widget-drain
-bastpt/imd-radar
-madness807/stargate
-ghostonthe3rdfloor/paginated-app-dock
-cbarland/gb-widget
-simonschubert/whats-new
-idamaprexx-sys/kipas-angin
-jrpixel666/layout-saver
-gregoftheweb/aussie-rules
-benisetiawan1/uptime-kuma
-rodrigovieira181-cpu/ufc
-ghostonthe3rdfloor/agents
-gregoftheweb/sip
-fresh3nough/data-centers
-paradagon768/super-lig
-gbovee/balatro-joker
-thedavidcoen/grok-bot
-im0001gt/tesla
-hdelo0204-crypto/ultimate-tic-tac-toe
-dimasmds/hootling
-arbadacarbayk/nostr-apps
-rcrohmana/memory-match
-landonthegr8/recent20
-rithikrathan/vinyl-vis
-simonschubert/world-clock
-stuffinthesky/tictactoe
-allapknoafk/fortune
-ghostonthe3rdfloor/omarcharium-plus
-missingpackage/2048
-simonschubert/wikipedia
-zyanmd/pixel-thoughts
-thamaago/astroquest
-zachatrocity/obsidian
-rcrohmana/stackfall
-derekross/nostr-inbox
-simonschubert/owl
-jaquesbody/feed-the-agent
-ahzhroth/nuvio
-fresh3nough/doomsday-clock
-bastpt/omatvremote
-iosue-iulianus/blackjack
-fresh3nough/tech-funds
-superjey/carburant
-madmasx/duolingo
-gbovee/clear-sky
-breadleaves/verse
-edyvision/miilo
-travonted/vcard
-en3r0/bible-verse
-travonted/spurgeon
-jaquesbody/routstrd
-nicomaure/radar-mendoza
-iosue-iulianus/baccarat
-simonschubert/countdown
-wacky444/skirmish
-placq/life
-howieduhzit/spawn-stats
-tusshar2000/widget-maker
-tarikyolak/omachat
-nicomaure/neon-ytdlp
-husseinelmotayam-alt/whatsapp-chats
-blankplusblank/glass-happiness-tank
-simonschubert/mlb
-marciobarrientos/tailscale-devices
-fresh3nough/card-releases
-kingdompaulo/ai-stars
-br1bit/tarjeta
-nicomaure/transcrivoz
-simonschubert/koi-pond
-boogercheeseonrye/snes
-nittanibee/sc-help
-prashantwosti/upbank-balance
-aypex-agent/sigye
-nyaadesu/ns
-fresh3nough/free-classics
-tarikyolak/car-maintenance
-nkr-404-notfound/vpn-traffic
-gregoftheweb/koma-colors
-hieitheevileye/fatcat
-fresh3nough/pelosi-trades
-rabfulton/parliament
-virrann/lichess-correspondence
-justqrius/matrix-terminal
-daileng/omarcharium
-bloknayrb/claude-input
-tarikyolak/penguin
-rabfulton/victron
-fresh3nough/grokipedia
-fresh3nough/youtube-volleyball
-cbarland/astroterm
-iosue-iulianus/omacasino-wallet
-gregoftheweb/snow-fall-kronikall
-wacky444/carpentry
-mtolhuys/amp
-fresh3nough/youtube-ppa-pickleball
-rat0sh1/social
-fresh3nough/adult-swim
-petrzpav/wallswap
-hdelo0204-crypto/piranha-tank
-dekanbro/cacademo
-zachatrocity/herdr-control
-wacky444/gunnery
-fresh3nough/dupr-rankings
-nkr-404-notfound/bitaxe-gamma-monitor
-arkivx0/radar-wallpaper
-bloknayrb/app-categories
-farzadhayat/fizzy
-islate1/terminal
-wacky444/sailing
-reymarch995/cava-visualizer
-aypex-agent/cataclysm
-igoruuu/visualizer
-fresh3nough/potus
+# The store's widgets, best first, with their Elo, as tools/rank.py rates them; CI publishes them
+# in this order after order.txt's pins, and puts widgets not in it yet in the middle. Generated, don't edit.
+simonschubert/today  # 2389
+sougstron/yandex-weather  # 2265
+madmasx/lcd-clock  # 2061
+cipriandrei10/google-calendar  # 2032
+ssalentin/claude-limits  # 2026
+travonted/apod  # 2000
+nyaadesu/agenda  # 1999
+reymarch995/now-playing  # 1997
+simonschubert/notifications  # 1991
+simonschubert/sun-and-moon  # 1987
+rystedtcreative/astrometrics  # 1975
+placq/tasks  # 1956
+overkilcarl-bot/spotify  # 1953
+bekkenes/network  # 1950
+w-m-hill/kanji-of-the-day  # 1944
+simonschubert/crypto  # 1940
+nyaadesu/tailscale  # 1933
+simonschubert/omarchy-commits  # 1924
+simonschubert/now-playing  # 1922
+9g420/server-pulse  # 1921
+rabfulton/ethereum  # 1911
+thedavidcoen/terminal-profiles  # 1905
+cbarland/codex-quota-compact  # 1900
+setiapam/omaprayer  # 1899
+w-m-hill/ssh-helper  # 1896
+simonschubert/fetch  # 1894
+quangheo144-lab/month-calendar  # 1886
+aypex-agent/steam-price-watch  # 1882
+dgtwt/chroma-clock  # 1878
+rcrohmana/calculator-basic  # 1878
+madratzz/fish-pond  # 1867
+simonschubert/focus  # 1866
+simonschubert/analog-clock  # 1854
+netjabellan/weather-companion  # 1854
+tarikyolak/currencies  # 1853
+rcrohmana/classic-clock  # 1852
+satwikgawand/pipboy  # 1852
+darkjarod/futbol  # 1850
+mtolhuys/wallpapers  # 1843
+marciobarrientos/folder  # 1843
+rwdpena/wifi-radar  # 1834
+schwartztps/termine  # 1833
+jrpixel666/cleaner  # 1828
+simonschubert/picture-of-the-day  # 1825
+nicomaure/speedtest  # 1820
+martinwozenilek/markets  # 1810
+simonschubert/premier-league  # 1810
+simonschubert/hacker-news  # 1809
+simonschubert/la-liga  # 1809
+simonschubert/exchange-rates  # 1806
+simonschubert/departures  # 1804
+derekross/bitcoin  # 1794
+ranjithkannankattil/notes-drive  # 1792
+missingpackage/news  # 1789
+jaquesbody/timesheet  # 1787
+cbarland/asset-ticker  # 1779
+simonschubert/serie-a  # 1776
+simonschubert/year-progress  # 1775
+simonschubert/bundesliga  # 1773
+simonschubert/ligue-1  # 1770
+reymarch995/codex-usage  # 1769
+luciano-sparti/timetree  # 1765
+wacky444/calendar  # 1757
+mr-ples/script-launcher  # 1750
+hoangitk/reminders  # 1743
+rystedtcreative/ipod  # 1742
+rcrohmana/storage  # 1740
+boogercheeseonrye/weather-net  # 1736
+mohsintl/pressure  # 1734
+jenskock/solaredge  # 1733
+jdblackwell/spacex  # 1726
+mindlosted/music-volume  # 1723
+mohsintl/capture  # 1722
+simonschubert/home-assistant  # 1720
+simonschubert/air-and-pollen  # 1718
+ronyalves083/todoist  # 1716
+simonschubert/nba  # 1716
+simonschubert/next-bus  # 1715
+9g420/codex-quota  # 1715
+jonasallencodes/digital-clock  # 1711
+reymarch995/claude-limits  # 1708
+gbenselum/tailscale  # 1705
+nicomaure/chrome  # 1705
+simonschubert/calendar  # 1703
+gregoftheweb/sky  # 1703
+weebowiz/dictation  # 1702
+emircanagac/bitcoin-ticker  # 1702
+boogercheeseonrye/dog-of-the-day  # 1702
+virrann/hourly-weather  # 1701
+ssalentin/red-panda  # 1698
+vitalii-khomenko/chess  # 1696
+weebowiz/trip-view  # 1693
+mindlosted/ticktick  # 1692
+codercat346/taskwatch  # 1692
+gregoftheweb/d20-battery  # 1684
+madness807/libre-summary  # 1681
+simonschubert/champions-league  # 1680
+jrockzy/tweaks  # 1679
+hoangitk/vlc-player  # 1676
+hirschnase/calculator  # 1672
+simonschubert/nhl  # 1672
+rcrohmana/pairfect  # 1672
+simonschubert/planes-overhead  # 1670
+thedavidcoen/cursor-plan  # 1668
+punxhouse-lab/weather-art  # 1668
+gregoftheweb/nfl  # 1667
+toniavanza/agy-limits  # 1666
+vorwes/weather-wear  # 1663
+madratzz/steam-sales  # 1660
+simonschubert/github  # 1657
+abinanthankv/simkl  # 1653
+nicomaure/sintonizador  # 1647
+hirschnase/tafel  # 1646
+wacky444/bilge  # 1641
+husseinelmotayam/fear-greed  # 1641
+daviddelpozo/f1  # 1640
+travonted/nfl  # 1640
+samthambad/sg-psi  # 1639
+emircanagac/football-team  # 1636
+jrpixel666/xfeed  # 1633
+weebowiz/dev-logs  # 1633
+rcrohmana/codex-quota  # 1631
+satwikgawand/github-contributions  # 1623
+lukedca/btclock  # 1617
+weebowiz/terminal-voice  # 1617
+tr35n3r/urc  # 1614
+zyanmd/photo  # 1611
+zshadow168-hub/christmas-snow-globe  # 1610
+jenskock/solaredge-usage  # 1605
+mihirrai/cricket  # 1603
+simonschubert/lobsters  # 1602
+abinanthankv/gold  # 1601
+jaquesbody/opencode-burn  # 1599
+tr35n3r/premiership  # 1599
+simonschubert/forecast  # 1597
+abinanthankv/vacuum  # 1597
+vikrantpagare/buddha-meditation  # 1594
+allapknoafk/arch-wiki  # 1590
+jenskock/photoprism-random  # 1588
+netjabellan/fusion-4096  # 1587
+simonschubert/feeds  # 1584
+bagusnusantara/liga-indonesia  # 1583
+iosue-iulianus/eredivisie  # 1582
+rat0sh1/quick-settings  # 1578
+baileyrosen3/afterglass  # 1577
+takanashikanoe/jinja  # 1576
+elchopchop/btcusd-minimal  # 1576
+simonschubert/lava-lamp  # 1568
+hirschnase/flashcards  # 1566
+jubudge/duolingo  # 1560
+lupu60/dock  # 1557
+jenskock/minimal-server-stats  # 1555
+gregoftheweb/iss  # 1555
+hoangitk/bookmarks  # 1554
+jaquesbody/brave-search  # 1552
+jrpixel666/radio  # 1552
+missingpackage/dice  # 1551
+simonschubert/ifsc  # 1550
+thedavidcoen/xai  # 1550
+badr2004/hackernews  # 1547
+arbadacarbayk/nostr-git  # 1546
+simonschubert/github-trending  # 1545
+islate1/speedtest-pixel  # 1544
+tr35n3r/top-14  # 1543
+sthetank/hawkwatch  # 1542
+zshadow168-hub/netz7  # 1541
+lucassynnott/year-left  # 1536
+cipriandrei10/claude-top  # 1534
+cbarland/spreedy  # 1524
+simonschubert/free-games  # 1523
+kingdompaulo/apk-maker  # 1514
+sthetank/dawgwatch  # 1508
+simonschubert/launches  # 1508
+lrdnik0n/outlook  # 1508
+w-m-hill/julia-lamp  # 1506
+abinanthankv/lastfm  # 1506
+allapknoafk/battery-buddy  # 1504
+travonted/binary-clock  # 1500
+jrpixel666/on-this-day  # 1500
+vitalii-khomenko/sudoku  # 1499
+copongcopong/days-until  # 1497
+simonschubert/releases  # 1495
+simonschubert/habits  # 1494
+daileng/note  # 1492
+islate1/heavy  # 1490
+jubudge/flipper-zero  # 1489
+nicomaure/share-bridge  # 1488
+asphyksia/companion  # 1485
+dh6k/game-of-life  # 1485
+simonschubert/earthquakes  # 1484
+ghostonthe3rdfloor/folder  # 1484
+simonschubert/todo  # 1483
+islate1/water  # 1483
+tarikyolak/notes  # 1481
+meaniegit/otter  # 1480
+emilychicky/bertie  # 1477
+iosue-iulianus/loyalty-card  # 1475
+superjey/programme-tv  # 1474
+dekanbro/random-walk  # 1470
+tusshar2000/ppt-maker  # 1468
+bryanperdana/retro-amp  # 1467
+vikrantpagare/coin-flip  # 1465
+arkivx0/nws-radar  # 1461
+madmasx/ruso  # 1461
+rat0sh1/private-space  # 1460
+simonschubert/xkcd  # 1458
+allapknoafk/kiwix  # 1456
+iosue-iulianus/vice-tracker  # 1455
+madmasx/dino  # 1455
+gbenselum/dns  # 1454
+amirinanto-r37/go-limit  # 1453
+zyanmd/currency  # 1451
+tarikyolak/bills-tracker  # 1450
+fresh3nough/local-news  # 1441
+petllama/gestures  # 1433
+salmun-nister/sunswitch  # 1431
+mhmdaqrammarzuki/quran-verse  # 1430
+omnium8/voice  # 1428
+dadofsambonzuki/kagi  # 1428
+tr35n3r/super-rugby-nz  # 1426
+svffer/theme-colors  # 1424
+moustaphawaguihh-hue/lights-out  # 1415
+rcrohmana/breakout  # 1412
+zenodefault/offline-quran  # 1409
+gregoftheweb/indycar  # 1408
+alorse/claude  # 1407
+simonschubert/uptime  # 1401
+rwdpena/widget-drain  # 1401
+bastpt/imd-radar  # 1395
+madness807/stargate  # 1392
+ghostonthe3rdfloor/paginated-app-dock  # 1387
+cbarland/gb-widget  # 1384
+simonschubert/whats-new  # 1383
+idamaprexx-sys/kipas-angin  # 1376
+jrpixel666/layout-saver  # 1362
+gregoftheweb/aussie-rules  # 1359
+benisetiawan1/uptime-kuma  # 1357
+rodrigovieira181-cpu/ufc  # 1356
+ghostonthe3rdfloor/agents  # 1352
+gregoftheweb/sip  # 1352
+fresh3nough/data-centers  # 1342
+paradagon768/super-lig  # 1339
+gbovee/balatro-joker  # 1337
+thedavidcoen/grok-bot  # 1330
+im0001gt/tesla  # 1328
+hdelo0204-crypto/ultimate-tic-tac-toe  # 1322
+dimasmds/hootling  # 1320
+arbadacarbayk/nostr-apps  # 1318
+rcrohmana/memory-match  # 1314
+landonthegr8/recent20  # 1314
+rithikrathan/vinyl-vis  # 1313
+simonschubert/world-clock  # 1313
+stuffinthesky/tictactoe  # 1309
+allapknoafk/fortune  # 1307
+ghostonthe3rdfloor/omarcharium-plus  # 1302
+missingpackage/2048  # 1300
+simonschubert/wikipedia  # 1290
+zyanmd/pixel-thoughts  # 1285
+thamaago/astroquest  # 1285
+zachatrocity/obsidian  # 1283
+rcrohmana/stackfall  # 1274
+derekross/nostr-inbox  # 1273
+simonschubert/owl  # 1272
+jaquesbody/feed-the-agent  # 1269
+ahzhroth/nuvio  # 1264
+fresh3nough/doomsday-clock  # 1254
+bastpt/omatvremote  # 1252
+iosue-iulianus/blackjack  # 1252
+fresh3nough/tech-funds  # 1250
+superjey/carburant  # 1242
+madmasx/duolingo  # 1242
+gbovee/clear-sky  # 1239
+breadleaves/verse  # 1237
+edyvision/miilo  # 1230
+travonted/vcard  # 1229
+en3r0/bible-verse  # 1228
+travonted/spurgeon  # 1227
+jaquesbody/routstrd  # 1219
+nicomaure/radar-mendoza  # 1219
+iosue-iulianus/baccarat  # 1213
+simonschubert/countdown  # 1213
+wacky444/skirmish  # 1205
+placq/life  # 1202
+howieduhzit/spawn-stats  # 1202
+tusshar2000/widget-maker  # 1200
+tarikyolak/omachat  # 1198
+nicomaure/neon-ytdlp  # 1196
+husseinelmotayam-alt/whatsapp-chats  # 1195
+blankplusblank/glass-happiness-tank  # 1194
+simonschubert/mlb  # 1190
+marciobarrientos/tailscale-devices  # 1180
+fresh3nough/card-releases  # 1180
+kingdompaulo/ai-stars  # 1173
+br1bit/tarjeta  # 1172
+nicomaure/transcrivoz  # 1164
+simonschubert/koi-pond  # 1161
+boogercheeseonrye/snes  # 1151
+nittanibee/sc-help  # 1149
+prashantwosti/upbank-balance  # 1149
+aypex-agent/sigye  # 1147
+nyaadesu/ns  # 1140
+fresh3nough/free-classics  # 1138
+tarikyolak/car-maintenance  # 1133
+nkr-404-notfound/vpn-traffic  # 1129
+gregoftheweb/koma-colors  # 1109
+hieitheevileye/fatcat  # 1107
+fresh3nough/pelosi-trades  # 1103
+rabfulton/parliament  # 1100
+virrann/lichess-correspondence  # 1099
+justqrius/matrix-terminal  # 1098
+daileng/omarcharium  # 1097
+bloknayrb/claude-input  # 1092
+tarikyolak/penguin  # 1088
+rabfulton/victron  # 1084
+fresh3nough/grokipedia  # 1084
+fresh3nough/youtube-volleyball  # 1069
+cbarland/astroterm  # 1065
+iosue-iulianus/omacasino-wallet  # 1051
+gregoftheweb/snow-fall-kronikall  # 1046
+wacky444/carpentry  # 1038
+mtolhuys/amp  # 1036
+fresh3nough/youtube-ppa-pickleball  # 1018
+rat0sh1/social  # 1007
+fresh3nough/adult-swim  # 1001
+petrzpav/wallswap  # 971
+hdelo0204-crypto/piranha-tank  # 967
+dekanbro/cacademo  # 965
+zachatrocity/herdr-control  # 926
+wacky444/gunnery  # 925
+fresh3nough/dupr-rankings  # 924
+nkr-404-notfound/bitaxe-gamma-monitor  # 897
+arkivx0/radar-wallpaper  # 892
+bloknayrb/app-categories  # 888
+farzadhayat/fizzy  # 875
+islate1/terminal  # 824
+wacky444/sailing  # 817
+reymarch995/cava-visualizer  # 815
+aypex-agent/cataclysm  # 789
+igoruuu/visualizer  # 696
+fresh3nough/potus  # 691

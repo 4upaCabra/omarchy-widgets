@@ -1,0 +1,688 @@
+face "rivian" {
+  // Live status for a Rivian R1T, R1S or R2, as a face: battery and locks first, then the
+  // vehicle drawn from the side (battery cutaway, charge port and cable, wheels that turn
+  // while driving) and from above (every door and closure, the tires), then the rest of what
+  // it reports. Talks to Rivian's unofficial app API (documented by the community at
+  // rivian-api.kaedenb.org) straight from Android: sign in on the face, the session kept as
+  // secrets, the state fetched every 5 minutes while this page or its neighbour shows.
+  // Not affiliated with or endorsed by Rivian; the API can change without notice.
+  // Drawings: 1 unit = 1% of each model's length, traced from published dimension drawings.
+
+  page: 4
+  fps: driving ? 30 : 20
+  padding: [14, 6, 14, 0]
+  background: linear(0, 0, 0, 1, [alpha(background, 0.55), alpha(background, 0.75), alpha(background, 0.9)])
+
+  meta {
+    owl: 19
+    description: "Rivian R1T, R1S and R2 status: battery, range, charging, every lock and closure on a drawing of your model, tires, cabin. Unofficial API; not affiliated with Rivian."
+    version: "2.0"
+    license: "MIT"
+    category: "productivity"
+  }
+
+  asset lockI = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMTggOGgtMVY2YzAtMi43Ni0yLjI0LTUtNS01UzcgMy4yNCA3IDZ2Mkg2Yy0xLjEgMC0yIC45LTIgMnYxMGMwIDEuMS45IDIgMiAyaDEyYzEuMSAwIDItLjkgMi0yVjEwYzAtMS4xLS45LTItMi0yem0tNiA5Yy0xLjEgMC0yLS45LTItMnMuOS0yIDItMiAyIC45IDIgMi0uOSAyLTIgMnptMy4xLTlIOC45VjZjMC0xLjcxIDEuMzktMy4xIDMuMS0zLjEgMS43MSAwIDMuMSAxLjM5IDMuMSAzLjF2MnoiLz48L3N2Zz4="
+  asset unlockI = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMTAuNSAxMC41VjYuNWEzIDMgMCAwIDAtNiAwdjIuNWgtMi41VjYuNWE1LjUgNS41IDAgMCAxIDExIDB2NHoiLz48cGF0aCBmaWxsPSJjdXJyZW50Q29sb3IiIGQ9Ik04IDEwaDEyYTIgMiAwIDAgMSAyIDJ2OGEyIDIgMCAwIDEtMiAySDhhMiAyIDAgMCAxLTItMnYtOGEyIDIgMCAwIDEgMi0yem02IDRhMiAyIDAgMSAwIDAgNCAyIDIgMCAwIDAgMC00eiIgZmlsbC1ydWxlPSJldmVub2RkIi8+PC9zdmc+"
+  asset boltI = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMTMgMiA0LjUgMTMuNUgxMUwxMCAyMmw4LjUtMTEuNUgxMkwxMyAyeiIvPjwvc3ZnPg=="
+  asset plugI = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMTYuMDEgN0wxNiAzaC0ydjRoLTRWM0g4djRoLS4wMUM3IDYuOTkgNiA3Ljk5IDYgOC45OXY1LjQ5TDkuNSAxOHYzaDV2LTNsMy41LTMuNTF2LTUuNWMwLTEtMS0yLTEuOTktMS45OXoiLz48L3N2Zz4="
+  asset shieldI = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMTIgMUwzIDV2NmMwIDUuNTUgMy44NCAxMC43NCA5IDEyIDUuMTYtMS4yNiA5LTYuNDUgOS0xMlY1bC05LTR6Ii8+PC9zdmc+"
+  asset refreshI = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMTcuNjUgNi4zNUMxNi4yIDQuOSAxNC4yMSA0IDEyIDRjLTQuNDIgMC03Ljk5IDMuNTgtNy45OSA4czMuNTcgOCA3Ljk5IDhjMy43MyAwIDYuODQtMi41NSA3LjczLTZoLTIuMDhjLS44MiAyLjMzLTMuMDQgNC01LjY1IDQtMy4zMSAwLTYtMi42OS02LTZzMi42OS02IDYtNmMxLjY2IDAgMy4xNC42OSA0LjIyIDEuNzhMMTMgMTFoN1Y0bC0yLjM1IDIuMzV6Ii8+PC9zdmc+"
+  asset warnI = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMSAyMWgyMkwxMiAyIDEgMjF6bTEyLTNoLTJ2LTJoMnYyem0wLTRoLTJ2LTRoMnY0eiIvPjwvc3ZnPg=="
+
+  // Space Grotesk (Google Fonts, OFL): a technical face for a dashboard.
+  let ui = "https://raw.githubusercontent.com/google/fonts/main/ofl/spacegrotesk/SpaceGrotesk%5Bwght%5D.ttf"
+
+  source now = clock every 1m
+
+  // ---- session ---------------------------------------------------------------------
+  state email = "" persist
+  state pw = null secret
+  state aSess = null secret
+  state csrf = null secret
+  state uSess = null secret
+  state otpTok = null secret
+  state otpField = "loginWithOTPV2" persist
+  state otpCode = ""
+  state phase = "signin"          // signin | otp
+  state busy = false
+  state fetching = false
+  state err = ""
+  state signinN = 0
+  state otpN = 0
+  state fetchN = 0
+  state csrfR = null
+  state loginR = null
+  state otpR = null
+  state userR = null
+  state st = null
+  state pick = false
+  state units = "imperial" persist
+  state vehicles = [] persist
+  state vid = null persist
+  state vname = "" persist
+  state model = "" persist
+  state year = "" persist
+  state vs = null persist
+  state fetchedAt = 0 persist
+
+  let gw = "https://rivian.com/api/gql/gateway/graphql"
+  let client = "com.rivian.android.consumer"
+  let csrfQ = 'mutation CreateCSRFToken { createCsrfToken { __typename csrfToken appSessionToken } }'
+  let loginQ = 'mutation Login($email: String!, $password: String!) { login(email: $email, password: $password) { __typename ... on MobileLoginResponse { userSessionToken } ... on MobileMFALoginResponse { otpToken } } }'
+  let otpQ = 'mutation LoginWithOTP($email: String!, $otpCode: String!, $otpToken: String!) { ' + otpField + '(email: $email, otpCode: $otpCode, otpToken: $otpToken) { __typename ... on MobileLoginResponse { userSessionToken } } }'
+  let userQ = 'query getUserInfo { currentUser { __typename id vehicles { __typename id name roles vehicle { model modelYear } } } }'
+  let fields = ["alarmSoundStatus", "timeToEndOfCharge",
+    "doorFrontLeftLocked", "doorFrontLeftClosed", "doorFrontRightLocked", "doorFrontRightClosed",
+    "doorRearLeftLocked", "doorRearLeftClosed", "doorRearRightLocked", "doorRearRightClosed",
+    "windowFrontLeftClosed", "windowFrontRightClosed", "windowRearLeftClosed", "windowRearRightClosed",
+    "closureFrunkLocked", "closureFrunkClosed", "gearGuardLocked",
+    "closureLiftgateLocked", "closureLiftgateClosed",
+    "closureSideBinLeftLocked", "closureSideBinLeftClosed", "closureSideBinRightLocked", "closureSideBinRightClosed",
+    "closureTailgateLocked", "closureTailgateClosed", "closureTonneauLocked", "closureTonneauClosed",
+    "wiperFluidState", "powerState", "vehicleMileage", "brakeFluidLow", "gearStatus",
+    "tirePressureStatusFrontLeft", "tirePressureStatusFrontRight", "tirePressureStatusRearLeft", "tirePressureStatusRearRight",
+    "batteryLevel", "chargerState", "batteryLimit", "rangeThreshold", "distanceToEmpty",
+    "otaAvailableVersionNumber", "otaCurrentVersionNumber", "otaStatus", "otaInstallReady",
+    "cabinClimateInteriorTemperature", "cabinPreconditioningStatus", "cabinClimateDriverTemperature",
+    "petModeStatus", "gearGuardVideoStatus", "defrostDefogStatus", "chargerStatus", "driveMode"]
+  let stateQ = 'query GetVehicleState($vehicleID: String!) { vehicleState(id: $vehicleID) { __typename ' + join(fields.map(f => f + ' { timeStamp value }'), ' ') + ' } }'
+
+  // Sign in: a CSRF token and app session first, then email and password, then the code.
+  on signinN {
+    csrfR = post(gw, {operationName: "CreateCSRFToken", variables: {}, query: csrfQ}, {"apollographql-client-name": client})
+  }
+  when csrfR != null {
+    let t = csrfR.out.data.createCsrfToken
+    if t != null && t.csrfToken != null {
+      aSess = t.appSessionToken
+      csrf = t.csrfToken
+      loginR = post(gw, {operationName: "Login", variables: {email: trim(email), password: pw}, query: loginQ}, {"a-sess": aSess, "csrf-token": csrf, "apollographql-client-name": client})
+    } else {
+      err = "Couldn't reach Rivian: " + (first(csrfR.out.errors ?? []).message ?? csrfR.err ?? "HTTP ${csrfR.code}")
+      busy = false
+    }
+    csrfR = null
+  }
+  when loginR != null {
+    let r = loginR.out.data.login
+    if r != null && r.otpToken != null {
+      otpTok = r.otpToken
+      phase = "otp"
+      busy = false
+    } else if r != null && r.userSessionToken != null {
+      uSess = r.userSessionToken
+      pw = null
+      userR = post(gw, {operationName: "getUserInfo", variables: {}, query: userQ}, {"a-sess": aSess, "u-sess": uSess, "csrf-token": csrf, "apollographql-client-name": client})
+    } else {
+      err = "Sign-in failed: " + (first(loginR.out.errors ?? []).message ?? loginR.err ?? "HTTP ${loginR.code}")
+      pw = null
+      busy = false
+    }
+    loginR = null
+  }
+  on otpN {
+    otpR = post(gw, {operationName: "LoginWithOTP", variables: {email: trim(email), otpCode: trim(otpCode), otpToken: otpTok}, query: otpQ}, {"a-sess": aSess, "csrf-token": csrf, "apollographql-client-name": client})
+  }
+  when otpR != null {
+    let tok = get(otpR.out.data ?? {}, otpField, {}).userSessionToken
+    let why = first(otpR.out.errors ?? []).message ?? otpR.err ?? "HTTP ${otpR.code}"
+    if tok != null {
+      uSess = tok
+      otpTok = null
+      otpCode = ""
+      pw = null
+      phase = "signin"
+      userR = post(gw, {operationName: "getUserInfo", variables: {}, query: userQ}, {"a-sess": aSess, "u-sess": uSess, "csrf-token": csrf, "apollographql-client-name": client})
+    } else if otpField == "loginWithOTPV2" && contains(lower(why), "validation") {
+      otpField = "loginWithOTP"
+      otpN = otpN + 1
+    } else {
+      err = "Code not accepted: " + why
+      busy = false
+    }
+    otpR = null
+  }
+  // The account's vehicles; keep the one shown if it's still there, else the first.
+  when userR != null {
+    let list = (userR.out.data.currentUser.vehicles ?? []).map(v => {id: v.id, name: v.name ?? "Rivian", model: upper(str(v.vehicle.model ?? "")), year: str(v.vehicle.modelYear ?? "")})
+    let keep = find(list, v => v.id == vid)
+    let v = keep ?? first(list)
+    if v != null {
+      vehicles = list
+      if v.id != vid { vs = null; fetchedAt = 0 }
+      vid = v.id
+      vname = v.name
+      model = v.model
+      year = v.year
+      err = ""
+      if busy { fetchN = fetchN + 1 }
+    } else if len(userR.out.errors ?? []) > 0 || !userR.ok {
+      err = "Couldn't load your vehicles: " + (first(userR.out.errors ?? []).message ?? userR.err ?? "HTTP ${userR.code}")
+    } else {
+      err = "Signed in, but this account has no vehicles."
+    }
+    busy = false
+    userR = null
+  }
+
+  // The vehicle's state: on start, every 5 minutes, on a pull or a tap of refresh.
+  when vid != null { fetchN = fetchN + 1 }
+  every 5m { fetchN = fetchN + 1 }
+  on fetchN {
+    if uSess != null && vid != null {
+      fetching = true
+      if model == "" {
+        userR = post(gw, {operationName: "getUserInfo", variables: {}, query: userQ}, {"a-sess": aSess, "u-sess": uSess, "csrf-token": csrf, "apollographql-client-name": client})
+      }
+      st = post(gw, {operationName: "GetVehicleState", variables: {vehicleID: vid}, query: stateQ}, {"a-sess": aSess, "u-sess": uSess, "csrf-token": csrf, "apollographql-client-name": client})
+    }
+  }
+  when st != null {
+    let d = st.out.data.vehicleState
+    if d != null {
+      vs = d
+      fetchedAt = now
+      err = ""
+    } else if any(st.out.errors ?? [], e => e.extensions.code == "UNAUTHENTICATED") {
+      uSess = null
+      phase = "signin"
+      err = "Rivian ended the session. Sign in again to refresh."
+    } else {
+      err = "Couldn't refresh: " + (first(st.out.errors ?? []).message ?? st.err ?? "HTTP ${st.code}")
+    }
+    fetching = false
+    st = null
+  }
+
+  // ---- what the vehicle says, in the units picked ----------------------------------
+  let V = vs ?? {}
+  let has = vs != null
+  let metric = units == "metric"
+  let dU = metric ? "km" : "mi"
+  let tU = metric ? "°C" : "°F"
+  let W = reduce(fields, (m, f) => set(m, f, capitalize(replace(str(get(V, f, {}).value ?? "—"), "_", " "))), {})
+  let soc = V.batteryLevel.value
+  let limit = num(V.batteryLimit.value, 100)
+  let range = V.distanceToEmpty.value == null ? null : V.distanceToEmpty.value * (metric ? 1 : 0.621371)
+  let odo = V.vehicleMileage.value == null ? null : V.vehicleMileage.value / (metric ? 1000 : 1609.344)
+  let cabin = V.cabinClimateInteriorTemperature.value
+  let setT = V.cabinClimateDriverTemperature.value
+  let cStatus = str(V.chargerStatus.value ?? "")
+  let cState = str(V.chargerState.value ?? "")
+  let plugged = cStatus != "" && cStatus != "chrgr_sts_not_connected"
+  let charging = contains(cState, "charging_active") || cStatus == "chrgr_sts_connected_charging"
+  let complete = cState == "charging_complete"
+  let ttf = num(V.timeToEndOfCharge.value, 0)
+  let ttfLbl = ttf >= 60 ? "${floor(ttf / 60)}h ${round(ttf % 60)}m" : "${round(ttf)}m"
+  let gear = str(V.gearStatus.value ?? "")
+  let power = str(V.powerState.value ?? "")
+  let driving = gear == "drive" || gear == "reverse" || power == "go"
+  let reversing = gear == "reverse"
+  let powerLbl = get({sleep: "Asleep", ready: "Awake", go: "Driving", standby: "Standby"}, power, W.powerState)
+  let updated = parseTime(V.batteryLevel.timeStamp ?? "")
+  // The cabin sensor only reports while the vehicle is awake; say when an old reading was taken.
+  let cabinAt = parseTime(V.cabinClimateInteriorTemperature.timeStamp ?? "")
+  let cabinStale = cabinAt != null && now - cabinAt > 1800
+  let socCol = soc == null ? muted : soc < 15 ? red : soc < 30 ? yellow : green
+  let chargeLine = charging ? (ttf > 0 ? "Charging · ${ttfLbl} to ${limit}%" : "Charging") : complete ? "Charge complete" : plugged ? "Plugged in · not charging" : "Unplugged"
+  let chargeCol = charging ? accent : complete ? green : plugged ? foreground : muted
+
+  // The model picks the drawing and which closures it has.
+  let truck = model == "R1T" || model == ""
+  let modelLbl = model == "" ? "" : trim("${model} ${year}")
+  let doorParts = [
+    {k: "frunk", name: "Frunk", lock: "closureFrunkLocked", shut: "closureFrunkClosed"},
+    {k: "fl", name: "Front left", lock: "doorFrontLeftLocked", shut: "doorFrontLeftClosed"},
+    {k: "rl", name: "Rear left", lock: "doorRearLeftLocked", shut: "doorRearLeftClosed"},
+    {k: "fr", name: "Front right", lock: "doorFrontRightLocked", shut: "doorFrontRightClosed"},
+    {k: "rr", name: "Rear right", lock: "doorRearRightLocked", shut: "doorRearRightClosed"}
+  ]
+  let truckParts = [
+    {k: "binL", name: "Gear tunnel L", lock: "closureSideBinLeftLocked", shut: "closureSideBinLeftClosed"},
+    {k: "binR", name: "Gear tunnel R", lock: "closureSideBinRightLocked", shut: "closureSideBinRightClosed"},
+    {k: "tonneau", name: "Tonneau", lock: "closureTonneauLocked", shut: "closureTonneauClosed"},
+    {k: "tailgate", name: "Tailgate", lock: "closureTailgateLocked", shut: "closureTailgateClosed"}
+  ]
+  let suvParts = [{k: "liftgate", name: "Liftgate", lock: "closureLiftgateLocked", shut: "closureLiftgateClosed"}]
+  let parts = doorParts + (truck ? truckParts : suvParts)
+  let P = reduce(parts, (m, p) => set(m, p.k, get(V, p.shut, {}).value == "open" ? "open" : get(V, p.lock, {}).value == "unlocked" ? "unlocked" : get(V, p.lock, {}).value == "locked" ? "locked" : "unknown"), {})
+  let C = {open: red, unlocked: yellow, locked: green, unknown: muted}
+  let SW = {open: "Open", unlocked: "Unlocked", locked: "Locked", unknown: "—"}
+  let known = parts.filter(p => get(P, p.k) != "unknown")
+  let openParts = parts.filter(p => get(P, p.k) == "open").map(p => p.name)
+  let unlockedParts = parts.filter(p => get(P, p.k) == "unlocked").map(p => p.name)
+  let winKeys = [{k: "windowFrontLeftClosed", n: "front left"}, {k: "windowFrontRightClosed", n: "front right"}, {k: "windowRearLeftClosed", n: "rear left"}, {k: "windowRearRightClosed", n: "rear right"}]
+  let openWins = winKeys.filter(w => get(V, w.k, {}).value == "open").map(w => w.n)
+  let lockCol = !has ? muted : len(openParts) > 0 ? red : len(unlockedParts) > 0 ? yellow : green
+  let lockWord = !has ? "—" : len(unlockedParts) == 0 ? "Locked" : len(unlockedParts) == len(known) ? "Unlocked" : "Partly unlocked"
+  let closeLine = !has ? "" : len(openParts) > 0 ? join(openParts, ", ") + " open" : len(openWins) > 0 ? "Windows open: " + join(openWins, ", ") : len(unlockedParts) > 0 && len(unlockedParts) < len(known) ? join(unlockedParts, ", ") + " unlocked" : "Everything closed"
+  let TK = ["tirePressureStatusFrontLeft", "tirePressureStatusFrontRight", "tirePressureStatusRearLeft", "tirePressureStatusRearRight"]
+  let TS = reduce(TK, (m, k) => set(m, k, str(get(V, k, {}).value ?? "")), {})
+  let TC = reduce(TK, (m, k) => set(m, k, get(TS, k) == "" ? muted : upper(get(TS, k)) == "OK" ? green : red), {})
+  let TW = reduce(TK, (m, k) => set(m, k, get(TS, k) == "" ? "—" : upper(get(TS, k)) == "OK" ? "OK" : capitalize(get(TS, k))), {})
+  let otaReady = str(V.otaInstallReady.value ?? "") != "" && V.otaInstallReady.value != "ota_not_available"
+  let warnings = [
+    V.alarmSoundStatus.value == true || V.alarmSoundStatus.value == "true" ? "Alarm sounding" : null,
+    V.brakeFluidLow.value == true || V.brakeFluidLow.value == "true" ? "Brake fluid low" : null,
+    V.wiperFluidState.value != null && V.wiperFluidState.value != "normal" ? "Wiper fluid " + lower(W.wiperFluidState) : null,
+    V.rangeThreshold.value != null && V.rangeThreshold.value != "vehicle_range_normal" ? "Range low" : null,
+    any(TK, k => get(TS, k) != "" && upper(get(TS, k)) != "OK") ? "Check tire pressure" : null
+  ].filter(w => w != null)
+
+  // ---- drawings, one per model -----------------------------------------------------
+  let geoR1T = {side: {ground: 34.6, top: 1.5, wheels: [20.7, 83.5], wr: 7.1, ar: 9.4, wcy: 27.2, outline: [[2.6, 27.8], [1.2, 26.4], [1.2, 23.4], [0.4, 22.6], [0.4, 10.6], [1.2, 10.1], [30.8, 10.1], [32.2, 4.4], [31.4, 2.9], [31.6, 2.1], [33.2, 1.6], [37, 1.5], [60, 2.3], [63.6, 3.0], [72, 9.8], [73.6, 10.5], [82, 11.2], [89, 12.0], [93.6, 13.0], [96.6, 14.2], [98.3, 16.0], [98.9, 18.6], [98.9, 22.6], [98.2, 24.4], [97.4, 25.4], [97.8, 27.0], [96.6, 28.4], [93.4, 28.4], [92.9, 27.2], [92.69, 25.25], [92.09, 23.38], [91.1, 21.67], [89.79, 20.21], [88.2, 19.06], [86.4, 18.26], [84.48, 17.85], [82.52, 17.85], [80.6, 18.26], [78.8, 19.06], [77.21, 20.21], [75.9, 21.67], [74.91, 23.38], [74.31, 25.25], [74.1, 27.2], [74.1, 28.4], [30.1, 28.4], [30.1, 27.2], [29.89, 25.25], [29.29, 23.38], [28.3, 21.67], [26.99, 20.21], [25.4, 19.06], [23.6, 18.26], [21.68, 17.85], [19.72, 17.85], [17.8, 18.26], [16.0, 19.06], [14.41, 20.21], [13.1, 21.67], [12.11, 23.38], [11.51, 25.25], [11.3, 27.2], [11.3, 28.2], [4, 28.2]], shoulder: [[96.5, 15.6], [80, 15.2], [40, 15.4], [1.2, 15.8]], belt: [30.8, 72, 11.6], glass: [{pts: [[33.8, 3.7], [51.4, 3.2], [51.4, 11.2], [37.4, 11.2], [34.8, 8.4]], k: "windowRearLeftClosed"}, {pts: [[53.2, 3.1], [61.4, 3.0], [70.2, 10.4], [70.2, 11.2], [53.2, 11.2]], k: "windowFrontLeftClosed"}], mirror: [69.6, 9.6, 72.4, 11.8], doors: [{pts: [[52.6, 11.8], [71.6, 11.8], [73.4, 19], [73.8, 27.6], [52.6, 27.6]], k: "fl", lx: 62.5, ly: 19.5, sz: 14}, {pts: [[36.8, 11.8], [52.0, 11.8], [52.0, 27.6], [43.6, 27.6]], k: "rl", lx: 47.2, ly: 19.5, sz: 14}, {pts: [[31.2, 11.8], [36.2, 11.8], [43.0, 27.0], [31.0, 27.0]], k: "binL", lx: 35.2, ly: 19, sz: 12}], handles: [[60.2, 13.2, 63.6, 14.1], [45.0, 13.2, 48.4, 14.1]], head: [94.7, 14.6, 97.3, 20.2], bar: [94.6, 14.2, 88, 12.6], tail: [0.6, 12.2, 7.4, 13.5], bat: [31, 73, 24.4, 3.6], port: [75, 13.6, 78, 16.0], cable: [[76.5, 14.6], [80, 13.2], [88, 13.0], [95.5, 14.6], [101, 19.5], [104.5, 27], [106.5, 33.4], [109.6, 33.2]], post: [109.6, 9, 114, 34.6], postLight: [110.4, 12, 113.2, 17]}, top: {w: 36, tlen: 14.2, bed: true, bar: [8, 28], winY: 54, tires: [{x: -1.6, y: 9.4, k: "tirePressureStatusFrontLeft"}, {x: 34, y: 9.4, k: "tirePressureStatusFrontRight"}, {x: -1.6, y: 72.2, k: "tirePressureStatusRearLeft"}, {x: 34, y: 72.2, k: "tirePressureStatusRearRight"}], mirrors: [[[0.8, 27.4], [-3.4, 28.6], [-3.2, 31], [0.8, 30.6]], [[35.2, 27.4], [39.4, 28.6], [39.2, 31], [35.2, 30.6]]], shell: [[8, 0], [28, 0], [32.6, 1.2], [35.1, 3.8], [36, 8], [36, 25], [35.2, 27.6], [35, 60], [35.6, 62], [36, 70], [36, 90], [35.4, 98.6], [33.5, 100], [2.5, 100], [0.6, 98.6], [0, 90], [0, 70], [0.4, 62], [1, 60], [0.8, 27.6], [0, 25], [0, 8], [0.9, 3.8], [3.4, 1.2]], frunk: [5, 3, 26, 16.5], wind: [[4.5, 22], [31.5, 22], [29, 34.5], [7, 34.5]], roof: [7, 34.8, 22, 24.8], sun: [10.5, 37.2, 15, 11], rear: [[7, 60], [29, 60], [29.6, 63], [6.4, 63]], lift: [0, 0, 0, 0], doors: [{x: 0.5, y: 27.8, h: 17.8, k: "fl"}, {x: 0.7, y: 46.2, h: 13.6, k: "rl"}, {x: 33.2, y: 27.8, h: 17.8, k: "fr"}, {x: 33, y: 46.2, h: 13.6, k: "rr"}], labels: [{side: -1, y: 5, tx: 6, ty: 11, kind: "part", key: "frunk", name: "Frunk"}, {side: -1, y: 18, tx: -1.6, ty: 16.5, kind: "tire", key: "tirePressureStatusFrontLeft", name: "Tire front left"}, {side: -1, y: 32, tx: 0.5, ty: 37, kind: "part", key: "fl", name: "Front left door"}, {side: -1, y: 46, tx: 0.7, ty: 53, kind: "part", key: "rl", name: "Rear left door"}, {side: -1, y: 60, tx: 0.2, ty: 66.2, kind: "part", key: "binL", name: "Gear tunnel left"}, {side: -1, y: 74, tx: -1.6, ty: 79.3, kind: "tire", key: "tirePressureStatusRearLeft", name: "Tire rear left"}, {side: -1, y: 91, tx: 6, ty: 98.7, kind: "part", key: "tailgate", name: "Tailgate"}, {side: 1, y: 5, tx: 29.8, ty: 28, kind: "win", key: "", name: "Windows"}, {side: 1, y: 18, tx: 37.6, ty: 16.5, kind: "tire", key: "tirePressureStatusFrontRight", name: "Tire front right"}, {side: 1, y: 32, tx: 35.5, ty: 37, kind: "part", key: "fr", name: "Front right door"}, {side: 1, y: 46, tx: 35.3, ty: 53, kind: "part", key: "rr", name: "Rear right door"}, {side: 1, y: 60, tx: 35.8, ty: 66.2, kind: "part", key: "binR", name: "Gear tunnel right"}, {side: 1, y: 74, tx: 37.6, ty: 79.3, kind: "tire", key: "tirePressureStatusRearRight", name: "Tire rear right"}, {side: 1, y: 88, tx: 30, ty: 86, kind: "part", key: "tonneau", name: "Tonneau"}]}}
+  let geoR1S = {side: {ground: 36.4, top: 1.8, wheels: [21.88, 82.17], wr: 7.67, ar: 10.16, wcy: 28.41, outline: [[4.2, 29.7], [2.2, 29.1], [1.0, 27.5], [1.0, 24.7], [0.5, 23.7], [0.6, 15.6], [1.4, 13.6], [2.6, 4.2], [2.2, 3.0], [3.0, 2.2], [6, 1.9], [56, 2.0], [60.67, 2.26], [69.75, 9.61], [71.48, 10.36], [80.55, 11.12], [88.12, 11.98], [93.09, 13.06], [96.33, 14.36], [98.16, 16.3], [98.81, 19.11], [98.81, 23.44], [98.06, 25.38], [97.19, 26.46], [97.62, 28.19], [96.33, 29.7], [92.87, 29.7], [92.33, 28.41], [92.1, 26.3], [91.45, 24.28], [90.39, 22.44], [88.97, 20.86], [87.25, 19.61], [85.31, 18.75], [83.23, 18.31], [81.11, 18.31], [79.03, 18.75], [77.09, 19.61], [75.37, 20.86], [73.95, 22.44], [72.89, 24.28], [72.24, 26.3], [72.01, 28.41], [72.01, 29.7], [32.04, 29.7], [32.04, 28.41], [31.81, 26.3], [31.16, 24.28], [30.1, 22.44], [28.68, 20.86], [26.96, 19.61], [25.02, 18.75], [22.94, 18.31], [20.82, 18.31], [18.74, 18.75], [16.8, 19.61], [15.08, 20.86], [13.66, 22.44], [12.6, 24.28], [11.95, 26.3], [11.72, 28.41], [11.72, 29.7]], shoulder: [[96.22, 15.87], [78.39, 15.44], [40, 16.0], [0.7, 16.6]], belt: [5.0, 69.75, 11.55], glass: [{pts: [[5.6, 2.9], [29.8, 2.8], [29.8, 11.3], [6.9, 11.3], [4.1, 7.0]], k: ""}, {pts: [[31.6, 2.8], [47.3, 2.8], [47.3, 11.3], [31.6, 11.3]], k: "windowRearLeftClosed"}, {pts: [[49.44, 2.37], [58.3, 2.26], [67.8, 10.25], [67.8, 11.12], [49.44, 11.12]], k: "windowFrontLeftClosed"}], mirror: [67.16, 9.39, 70.18, 11.77], doors: [{pts: [[48.79, 11.77], [69.32, 11.77], [71.26, 19.55], [71.69, 28.84], [48.79, 28.84]], k: "fl", lx: 59.49, ly: 20.09, sz: 14}, {pts: [[31.2, 11.8], [47.8, 11.8], [47.8, 28.9], [33.6, 28.9], [33.0, 24.6], [31.4, 20.0]], k: "rl", lx: 40.5, ly: 20.09, sz: 14}], handles: [[57.0, 13.28, 60.67, 14.25], [41.2, 13.28, 44.6, 14.25]], head: [94.27, 14.79, 97.08, 20.84], bar: [94.17, 14.36, 87.04, 12.63], tail: [0.6, 14.4, 4.6, 15.6], bat: [33.6, 71.6, 25.38, 3.89], port: [72.99, 13.71, 76.23, 16.3], cable: [[74.6, 15.0], [78, 13.4], [86, 13.4], [94.8, 15.2], [101, 20.5], [104.5, 28], [106.5, 35.2], [109.6, 35.0]], post: [109.6, 10, 114, 36.4], postLight: [110.4, 13, 113.2, 18]}, top: {w: 39.4, tlen: 15.3, bed: false, bar: [8.6, 30.8], winY: 63, tires: [{x: -1.6, y: 10.15, k: "tirePressureStatusFrontLeft"}, {x: 37.4, y: 10.15, k: "tirePressureStatusFrontRight"}, {x: -1.6, y: 70.45, k: "tirePressureStatusRearLeft"}, {x: 37.4, y: 70.45, k: "tirePressureStatusRearRight"}], mirrors: [[[0.8, 29.4], [-3.4, 30.6], [-3.2, 33], [0.8, 32.6]], [[38.6, 29.4], [42.8, 30.6], [42.6, 33], [38.6, 32.6]]], shell: [[8.6, 0], [30.8, 0], [35.6, 1.2], [38.4, 4], [39.4, 8.6], [39.4, 26], [38.6, 29], [38.4, 68], [39.0, 70], [39.4, 72], [39.4, 93], [38.8, 98.4], [36.6, 100], [2.8, 100], [0.6, 98.4], [0, 93], [0, 72], [0.4, 70], [1, 68], [0.8, 29], [0, 26], [0, 8.6], [1, 4], [3.8, 1.2]], frunk: [5.5, 3.2, 28.4, 17.8], wind: [[5, 23.6], [34.4, 23.6], [31.8, 37], [7.6, 37]], roof: [7.6, 37.3, 24.2, 49], sun: [11.5, 40, 16.4, 20], rear: [[7.6, 86.5], [31.8, 86.5], [32.4, 90], [7, 90]], lift: [4, 91, 31.4, 7.6], doors: [{x: 0.5, y: 30, h: 19.6, k: "fl"}, {x: 0.7, y: 50, h: 14, k: "rl"}, {x: 36.6, y: 30, h: 19.6, k: "fr"}, {x: 36.4, y: 50, h: 14, k: "rr"}], labels: [{side: -1, y: 5, tx: 6.5, ty: 11.5, kind: "part", key: "frunk", name: "Frunk"}, {side: -1, y: 18, tx: -1.6, ty: 17.8, kind: "tire", key: "tirePressureStatusFrontLeft", name: "Tire front left"}, {side: -1, y: 32, tx: 0.5, ty: 39.8, kind: "part", key: "fl", name: "Front left door"}, {side: -1, y: 46, tx: 0.7, ty: 57, kind: "part", key: "rl", name: "Rear left door"}, {side: -1, y: 72, tx: -1.6, ty: 78.1, kind: "tire", key: "tirePressureStatusRearLeft", name: "Tire rear left"}, {side: -1, y: 90, tx: 6, ty: 95, kind: "part", key: "liftgate", name: "Liftgate"}, {side: 1, y: 5, tx: 32.6, ty: 30, kind: "win", key: "", name: "Windows"}, {side: 1, y: 18, tx: 41, ty: 17.8, kind: "tire", key: "tirePressureStatusFrontRight", name: "Tire front right"}, {side: 1, y: 32, tx: 38.9, ty: 39.8, kind: "part", key: "fr", name: "Front right door"}, {side: 1, y: 46, tx: 38.7, ty: 57, kind: "part", key: "rr", name: "Rear right door"}, {side: 1, y: 72, tx: 41, ty: 78.1, kind: "tire", key: "tirePressureStatusRearRight", name: "Tire rear right"}]}}
+  let geoR2 = {side: {ground: 37.6, top: 1.7, wheels: [20.4, 82.6], wr: 8.4, ar: 10.6, wcy: 29.2, outline: [[3.6, 30.6], [1.8, 30.0], [0.8, 28.2], [0.8, 17.0], [1.3, 15.6], [2.4, 4.0], [2.0, 2.9], [3.0, 2.0], [6, 1.7], [58, 1.8], [61, 2.4], [75, 13.0], [77, 13.6], [88, 14.6], [94.5, 15.6], [97.6, 17.0], [99.2, 19.2], [99.4, 23.5], [98.8, 26.2], [98.0, 27.2], [98.5, 29.0], [97.2, 30.4], [93.6, 30.4], [93.2, 29.2], [92.97, 27.0], [92.28, 24.89], [91.18, 22.97], [89.69, 21.32], [87.9, 20.02], [85.88, 19.12], [83.71, 18.66], [81.49, 18.66], [79.32, 19.12], [77.3, 20.02], [75.51, 21.32], [74.02, 22.97], [72.92, 24.89], [72.23, 27.0], [72.0, 29.2], [72.0, 30.6], [31.0, 30.6], [31.0, 29.2], [30.77, 27.0], [30.08, 24.89], [28.98, 22.97], [27.49, 21.32], [25.7, 20.02], [23.68, 19.12], [21.51, 18.66], [19.29, 18.66], [17.12, 19.12], [15.1, 20.02], [13.31, 21.32], [11.82, 22.97], [10.72, 24.89], [10.03, 27.0], [9.8, 29.2], [9.8, 30.6]], shoulder: [[97, 18.2], [80, 17.4], [40, 17.6], [0.9, 18.2]], belt: [6, 73, 13.4], glass: [{pts: [[6.4, 2.8], [30.8, 2.8], [30.8, 13.2], [7.6, 13.2], [4.6, 7.6]], k: ""}, {pts: [[32.4, 2.8], [50.4, 2.8], [50.4, 13.2], [32.4, 13.2]], k: "windowRearLeftClosed"}, {pts: [[51.8, 2.9], [59.6, 2.8], [72.6, 12.4], [72.6, 13.2], [51.8, 13.2]], k: "windowFrontLeftClosed"}], mirror: [70.2, 11.4, 73.2, 13.6], doors: [{pts: [[51.4, 13.4], [73.6, 13.4], [75.6, 20], [72.4, 24], [72.0, 30.0], [51.4, 30.0]], k: "fl", lx: 62, ly: 21.5, sz: 14}, {pts: [[31.6, 13.4], [50.8, 13.4], [50.8, 30.0], [32.0, 30.0], [31.4, 22]], k: "rl", lx: 41, ly: 21.5, sz: 14}], handles: [[58, 15, 61.6, 15.9], [44, 15, 47.6, 15.9]], head: [95.4, 16.6, 98.4, 22.6], bar: [95.2, 16.2, 88, 14.4], tail: [0.6, 15.8, 4.8, 17.0], bat: [32, 71.5, 26.6, 3.6], port: [76, 15.4, 79, 17.8], cable: [[77.5, 16.4], [81, 15.0], [88.5, 15.0], [96.5, 16.6], [102, 22], [105, 30], [106.6, 37.2], [109.6, 37.0]], post: [109.6, 11, 114, 37.6], postLight: [110.4, 14, 113.2, 19]}, top: {w: 40.4, tlen: 17, bed: false, bar: [8, 32.4], winY: 62, tires: [{x: -1.6, y: 8.9, k: "tirePressureStatusFrontLeft"}, {x: 38.4, y: 8.9, k: "tirePressureStatusFrontRight"}, {x: -1.6, y: 71.1, k: "tirePressureStatusRearLeft"}, {x: 38.4, y: 71.1, k: "tirePressureStatusRearRight"}], mirrors: [[[0.8, 27.4], [-3.4, 28.6], [-3.2, 31], [0.8, 30.6]], [[39.6, 27.4], [43.8, 28.6], [43.6, 31], [39.6, 30.6]]], shell: [[8, 0], [32.4, 0], [37, 1.4], [39.6, 4.4], [40.4, 9], [40.4, 27.5], [39.6, 30], [39.4, 68], [40, 70], [40.4, 72], [40.4, 93], [39.8, 98.4], [37.6, 100], [2.8, 100], [0.6, 98.4], [0, 93], [0, 72], [0.4, 70], [1, 68], [0.8, 30], [0, 27.5], [0, 9], [0.8, 4.4], [3.4, 1.4]], frunk: [6, 3, 28.4, 13.5], wind: [[5.2, 19], [35.2, 19], [32.6, 34], [7.8, 34]], roof: [7.8, 34.3, 24.8, 51.2], sun: [12, 37, 16.4, 22], rear: [[7.8, 85.8], [32.6, 85.8], [33.2, 89.4], [7.2, 89.4]], lift: [4, 90.4, 32.4, 8.2], doors: [{x: 0.5, y: 28, h: 19, k: "fl"}, {x: 0.7, y: 47.4, h: 15.6, k: "rl"}, {x: 37.6, y: 28, h: 19, k: "fr"}, {x: 37.4, y: 47.4, h: 15.6, k: "rr"}], labels: [{side: -1, y: 5, tx: 7, ty: 10, kind: "part", key: "frunk", name: "Frunk"}, {side: -1, y: 18, tx: -1.6, ty: 17.4, kind: "tire", key: "tirePressureStatusFrontLeft", name: "Tire front left"}, {side: -1, y: 32, tx: 0.5, ty: 37.5, kind: "part", key: "fl", name: "Front left door"}, {side: -1, y: 46, tx: 0.7, ty: 55, kind: "part", key: "rl", name: "Rear left door"}, {side: -1, y: 72, tx: -1.6, ty: 79.6, kind: "tire", key: "tirePressureStatusRearLeft", name: "Tire rear left"}, {side: -1, y: 90, tx: 6, ty: 94.5, kind: "part", key: "liftgate", name: "Liftgate"}, {side: 1, y: 5, tx: 33.4, ty: 28, kind: "win", key: "", name: "Windows"}, {side: 1, y: 18, tx: 42, ty: 17.4, kind: "tire", key: "tirePressureStatusFrontRight", name: "Tire front right"}, {side: 1, y: 32, tx: 39.9, ty: 37.5, kind: "part", key: "fr", name: "Front right door"}, {side: 1, y: 46, tx: 39.7, ty: 55, kind: "part", key: "rr", name: "Rear right door"}, {side: 1, y: 72, tx: 42, ty: 79.6, kind: "tire", key: "tirePressureStatusRearRight", name: "Tire rear right"}]}}
+  let G = model == "R1S" ? geoR1S : model == "R2" ? geoR2 : geoR1T
+
+  // ---- theme-derived paint ----------------------------------------------------------
+  let card = alpha(background, max(tileOpacity, 0.45))
+  let bodyHi = mix(surface, foreground, 0.22)
+  let bodyLo = mix(surface, background, 0.35)
+  let edge = mix(border, foreground, 0.35)
+  let glass = alpha(mix(blue, background, 0.45), 0.7)
+  let rubber = mix(background, rgb(0, 0, 0), 0.55)
+  let rim = mix(surface, foreground, 0.45)
+  let trim2 = mix(rubber, surface, 0.35)
+
+  component Stat(label, value, sub = "", tint = foreground) {
+    Column {
+      gap: 1
+      padding: [10, 8]
+      background: alpha(surface, 0.45)
+      radius: 8 * corners
+      Text { text: upper(label); fontSize: 9.5; letterSpacing: 0.8; color: muted; font: ui; maxLines: 1 }
+      Text { text: value; fontSize: 15; fontWeight: 600; color: tint; font: ui; maxLines: 1 }
+      Text { text: sub; fontSize: 10.5; color: muted; font: ui; maxLines: 1; minLines: 1 }
+    }
+  }
+
+  Column {
+    scroll: true
+    gap: 10
+    onPull: fetchN = fetchN + 1
+
+    // ---- header: the vehicle (tap to switch when there are several) ----
+    Row {
+      align: center
+      padding: [2, 4, 2, 0]
+      Box {
+        weight: 1
+        Column {
+          gap: 0
+          onTap: { if len(vehicles) > 1 { pick = true } }
+          ripple: len(vehicles) > 1
+          Text { text: upper(vname != "" ? vname : "Rivian") + (len(vehicles) > 1 ? "  ▾" : ""); font: ui; fontSize: 13; fontWeight: 700; letterSpacing: 1.6; color: accent; maxLines: 1 }
+          Text {
+            text: has ? (modelLbl != "" ? modelLbl + " · " : "") + "${powerLbl} · ${W.gearStatus} · updated ${updated != null ? fmtAgo(updated, now) : '—'}${fetching ? ' · refreshing…' : ''}" : uSess != null ? "Loading…" : "Not signed in"
+            font: ui; fontSize: 11; color: muted; maxLines: 1
+          }
+        }
+        Popup {
+          visible: pick
+          onDismiss: pick = false
+          Column {
+            gap: 2
+            padding: 6
+            for v in vehicles key v.id {
+              Row {
+                gap: 10
+                padding: [10, 8]
+                align: center
+                onTap: { if v.id != vid { vid = v.id; vname = v.name; model = v.model; year = v.year; vs = null; fetchedAt = 0; fetchN = fetchN + 1 }; pick = false }
+                Text { text: v.id == vid ? "●" : "○"; color: accent; font: ui; fontSize: 12 }
+                Column {
+                  gap: 0
+                  Text { text: v.name; font: ui; fontSize: 14; fontWeight: 600 }
+                  Text { text: trim("${v.model} ${v.year}"); font: ui; fontSize: 11; color: muted }
+                }
+              }
+            }
+          }
+        }
+      }
+      if uSess != null {
+        Image { src: refreshI; size: 22; tint: fetching ? accent : muted; onTap: fetchN = fetchN + 1; label: "refresh" }
+      }
+    }
+
+    // ---- sign in, when there's no session ----
+    if uSess == null {
+      Column {
+        gap: 8
+        padding: 14
+        background: card
+        frost: tileFrost
+        radius: 12 * corners
+        Text { text: has ? "Signed out" : "Sign in with your Rivian account"; font: ui; fontSize: 17; fontWeight: 600 }
+        Text { text: "Unofficial: not affiliated with or endorsed by Rivian. Uses the app's private API, which can change or stop working without notice. Your password is sent only to rivian.com and never kept; the session is stored encrypted on this phone."; font: ui; fontSize: 11; color: muted }
+        if phase == "otp" {
+          Text { text: "Enter the code Rivian just sent you."; font: ui; fontSize: 13 }
+          Input { placeholder: "Code"; fontSize: 16; onChange: otpCode = value; onSubmit: { otpCode = value; if !busy { err = ""; busy = true; otpN = otpN + 1 } } }
+          Row {
+            Button { text: busy ? "Checking…" : "Verify"; onTap: { if !busy && trim(otpCode) != "" { err = ""; busy = true; otpN = otpN + 1 } } }
+            Button { text: "Start over"; onTap: { phase = "signin"; busy = false; err = ""; otpTok = null; otpCode = "" } }
+          }
+        } else {
+          Input { placeholder: "Email"; text: email; fontSize: 15; onChange: email = value }
+          Input { placeholder: "Password"; password: true; fontSize: 15; onChange: pw = value; onSubmit: { pw = value; if !busy { err = ""; busy = true; signinN = signinN + 1 } } }
+          Button { text: busy ? "Signing in…" : "Sign in"; onTap: { if !busy && trim(email) != "" && pw != null { err = ""; busy = true; signinN = signinN + 1 } } }
+        }
+        if err != "" { Text { text: err; font: ui; fontSize: 12; color: red } }
+      }
+    } else if err != "" {
+      Text { text: err; font: ui; fontSize: 12; color: red; padding: [4, 0] }
+    }
+
+    if has {
+      // ---- the two things looked for first: battery and locks ----
+      Row {
+        gap: 10
+        Column {
+          weight: 1
+          gap: 2
+          padding: [14, 12]
+          background: card
+          frost: tileFrost
+          radius: 12 * corners
+          Text { text: "BATTERY"; font: ui; fontSize: 9.5; letterSpacing: 1; color: muted }
+          Text { spans: [{text: soc == null ? "—" : "${round(soc)}"}, {text: "%", fontSize: 22, color: muted}]; font: ui; fontSize: 46; fontWeight: 600; color: socCol }
+          Text { text: range == null ? "—" : "${fmtNum(range)} ${dU} range"; font: ui; fontSize: 15; fontWeight: 500 }
+          Row {
+            gap: 5
+            align: center
+            Image { src: charging || complete ? boltI : plugI; size: 14; tint: chargeCol }
+            Text { text: chargeLine; font: ui; fontSize: 11; color: chargeCol; maxLines: 2 }
+          }
+        }
+        Column {
+          weight: 1
+          gap: 2
+          padding: [14, 12]
+          background: card
+          frost: tileFrost
+          radius: 12 * corners
+          Text { text: "SECURITY"; font: ui; fontSize: 9.5; letterSpacing: 1; color: muted }
+          Row {
+            gap: 8
+            align: center
+            Image { src: len(unlockedParts) == 0 ? lockI : unlockI; size: 44; tint: lockCol }
+            Text { text: lockWord; font: ui; fontSize: 19; fontWeight: 600; color: lockCol; maxLines: 2 }
+          }
+          Text { text: closeLine; font: ui; fontSize: 12; color: len(openParts) > 0 ? red : len(openWins) > 0 ? yellow : foreground; maxLines: 2 }
+          Row {
+            gap: 5
+            align: center
+            Image { src: shieldI; size: 13; tint: V.gearGuardVideoStatus.value == "Engaged" ? green : muted }
+            Text { text: "Gear Guard " + lower(W.gearGuardVideoStatus); font: ui; fontSize: 11; color: muted }
+          }
+        }
+      }
+
+      // ---- warnings ----
+      for w in warnings {
+        Row {
+          gap: 8
+          align: center
+          padding: [12, 8]
+          background: alpha(red, 0.18)
+          radius: 8 * corners
+          Image { src: warnI; size: 16; tint: red }
+          Text { text: w; font: ui; fontSize: 13; color: foreground }
+        }
+      }
+
+      // ---- side view: battery cutaway, charge port and cable, wheels ----
+      Column {
+        padding: [6, 10, 6, 6]
+        background: card
+        frost: tileFrost
+        radius: 12 * corners
+        Canvas {
+          height: 158
+          fill: width
+          // Drawn nose-left, so the driver side and its charge port face us, with room
+          // left of the nose for a charger.
+          let g = G.side
+          let s = min((width - 8) / 116, (height - 26) / (g.ground - g.top + 1))
+          let ox = width - 4 - 100 * s
+          let oy = 4 - g.top * s
+          let xp = ox + 100 * s
+          let ground = oy + g.ground * s
+
+          // ground, and the road moving under a vehicle that's driving
+          line(4, ground, width - 4, ground, stroke: alpha(edge, 0.6), width: 1)
+          if driving {
+            for i in range(12) {
+              let gx = ((i * 40 + time * (reversing ? -90 : 90)) % 480 + 480) % 480 - 20
+              line(gx, ground + 4, gx + 16, ground + 4, stroke: alpha(muted, 0.5), width: 2, cap: round)
+            }
+          }
+
+          // body, shoulder line from the headlight to the tail, belt line under the glass
+          path(g.outline.map(p => [xp - p[0] * s, oy + p[1] * s]), closed: true, fill: linear(0, oy + g.top * s, 0, oy + g.wcy * s, [bodyHi, bodyLo]))
+          path(g.outline.map(p => [xp - p[0] * s, oy + p[1] * s]), closed: true, stroke: edge, width: 1.2)
+          path(g.shoulder.map(p => [xp - p[0] * s, oy + p[1] * s]), stroke: alpha(edge, 0.5), width: 0.8)
+          line(xp - g.belt[1] * s, oy + g.belt[2] * s, xp - g.belt[0] * s, oy + g.belt[2] * s, stroke: alpha(edge, 0.6), width: 0.8)
+          // flared wheel-arch cladding
+          for cx in g.wheels {
+            path(range(-6, 187, 12).map(a => [xp - (cx + (g.ar - 0.6) * cos(rad(a))) * s, oy + (g.wcy - (g.ar - 0.6) * sin(rad(a))) * s]), stroke: trim2, width: 1.3 * s, cap: butt)
+          }
+
+          // glass, a warning tint when a window is open
+          for w in g.glass {
+            path(w.pts.map(p => [xp - p[0] * s, oy + p[1] * s]), closed: true, fill: w.k != "" && get(V, w.k, {}).value == "open" ? alpha(yellow, 0.55) : glass)
+          }
+          rect(xp - g.mirror[2] * s, oy + g.mirror[1] * s, (g.mirror[2] - g.mirror[0]) * s, (g.mirror[3] - g.mirror[1]) * s, radius: 1.5, fill: trim2)
+
+          // driver-side doors (and a truck's gear tunnel door), tinted by state, a lock on each
+          for d in g.doors {
+            let ds = get(P, d.k)
+            path(d.pts.map(p => [xp - p[0] * s, oy + p[1] * s]), closed: true, fill: alpha(get(C, ds), 0.16), stroke: alpha(edge, 0.8), width: 0.8)
+            image(ds == "locked" ? lockI : unlockI, xp - d.lx * s - d.sz / 2, oy + d.ly * s - d.sz / 2, d.sz, d.sz, color: get(C, ds))
+          }
+          for h in g.handles {
+            rect(xp - h[2] * s, oy + h[1] * s, (h[2] - h[0]) * s, (h[3] - h[1]) * s, radius: 1, fill: alpha(edge, 0.9))
+          }
+
+          // lights: the stadium headlight at the nose with its light bar, the taillight
+          rect(xp - g.head[2] * s, oy + g.head[1] * s, (g.head[2] - g.head[0]) * s, (g.head[3] - g.head[1]) * s, radius: (g.head[2] - g.head[0]) * s / 2, fill: alpha(foreground, 0.92))
+          line(xp - g.bar[0] * s, oy + g.bar[1] * s, xp - g.bar[2] * s, oy + g.bar[3] * s, stroke: alpha(foreground, 0.7), width: 1.2, cap: round)
+          rect(xp - g.tail[2] * s, oy + g.tail[1] * s, (g.tail[2] - g.tail[0]) * s, (g.tail[3] - g.tail[1]) * s, radius: 1, fill: red)
+
+          // battery cutaway in the floor, filled to the charge, a tick at the limit
+          let bx = xp - g.bat[1] * s
+          let bw = (g.bat[1] - g.bat[0]) * s
+          let by = oy + g.bat[2] * s
+          let bh = g.bat[3] * s
+          let fillW = bw * clamp(num(soc, 0), 0, 100) / 100
+          rect(bx, by, bw, bh, radius: 2, fill: alpha(background, 0.85))
+          rect(bx, by, fillW, bh, radius: 2, fill: linear(0, by, 0, by + bh, [mix(socCol, foreground, 0.25), socCol]))
+          if charging {
+            let sx = bx + ((time * 0.45) % 1) * fillW
+            rect(max(bx, sx - 10), by, min(10, sx - bx), bh, fill: alpha(foreground, 0.35))
+          }
+          for i in range(1, 10) { line(bx + i * bw / 10, by + 1, bx + i * bw / 10, by + bh - 1, stroke: alpha(background, 0.55), width: 1) }
+          rect(bx, by, bw, bh, radius: 2, stroke: edge, width: 1)
+          line(bx + bw * limit / 100, by - 3, bx + bw * limit / 100, by + bh + 3, stroke: accent, width: 1.5)
+          text(soc == null ? "" : "${round(soc)}%", bx + bw / 2, by + bh / 2, size: 10, bold: true, color: soc != null && soc > 45 ? background : foreground, align: center, font: ui)
+
+          // wheels: big tires, six-spoke rims, turning while driving
+          for cx in g.wheels {
+            let wx = xp - cx * s
+            let wy = oy + g.wcy * s
+            circle(wx, wy, g.wr * s, fill: rubber)
+            circle(wx, wy, g.wr * s, stroke: alpha(edge, 0.7), width: 1)
+            circle(wx, wy, g.wr * 0.66 * s, fill: rim)
+            circle(wx, wy, g.wr * 0.66 * s, stroke: alpha(rubber, 0.6), width: 1)
+            if driving {
+              rotate(time * (reversing ? 300 : -300), wx, wy) {
+                for i in range(6) { rotate(i * 60, wx, wy) { line(wx, wy, wx, wy - g.wr * 0.6 * s, stroke: rubber, width: 2.4, cap: round) } }
+              }
+            } else {
+              for i in range(6) { rotate(i * 60, wx, wy) { line(wx, wy, wx, wy - g.wr * 0.6 * s, stroke: rubber, width: 2.4, cap: round) } }
+            }
+            circle(wx, wy, g.wr * 0.18 * s, fill: rubber)
+          }
+
+          // charge port on the driver's front fender; the cable and a charger when plugged in
+          let portX = xp - g.port[2] * s
+          let portY = oy + g.port[1] * s
+          let pw2 = (g.port[2] - g.port[0]) * s
+          let ph = (g.port[3] - g.port[1]) * s
+          if plugged {
+            let cable = g.cable.map(p => [xp - p[0] * s, oy + p[1] * s])
+            path(cable, stroke: mix(rubber, foreground, 0.2), width: 3.2, cap: round)
+            if charging {
+              for i in range(3) {
+                let t = ((time * 0.6 + i / 3) % 1) * (len(cable) - 1)
+                let a = cable[floor(t)]
+                let b = cable[min(floor(t) + 1, len(cable) - 1)]
+                let f = t - floor(t)
+                circle(lerp(a[0], b[0], f), lerp(a[1], b[1], f), 2.2, fill: accent)
+              }
+            }
+            rect(xp - g.post[2] * s, oy + g.post[1] * s, (g.post[2] - g.post[0]) * s, (g.post[3] - g.post[1]) * s, radius: 2, fill: mix(surface, foreground, 0.15))
+            rect(xp - g.post[2] * s, oy + g.post[1] * s, (g.post[2] - g.post[0]) * s, (g.post[3] - g.post[1]) * s, radius: 2, stroke: edge, width: 1)
+            rect(xp - g.postLight[2] * s, oy + g.postLight[1] * s, (g.postLight[2] - g.postLight[0]) * s, (g.postLight[3] - g.postLight[1]) * s, radius: 1, fill: charging ? accent : complete ? green : muted)
+            rect(portX - 1, portY - 1, pw2 + 2, ph + 2, radius: 2, fill: mix(rubber, foreground, 0.25))
+            image(boltI, portX + pw2 / 2 - 6, portY + ph / 2 - 6, 12, 12, color: charging ? accent : complete ? green : foreground)
+          } else {
+            rect(portX, portY, pw2, ph, radius: 2, stroke: alpha(edge, 0.9), width: 1)
+          }
+
+          // leader from the port to the charge line
+          let lx = 6
+          let ly = oy + (g.top + 1.5) * s
+          path([[portX + pw2 / 2, portY], [portX + pw2 / 2, ly + 10], [lx + 2, ly + 10]], stroke: alpha(chargeCol, 0.6), width: 1)
+          circle(portX + pw2 / 2, portY, 2, fill: chargeCol)
+          image(charging || complete ? boltI : plugI, lx, ly - 7, 14, 14, color: chargeCol)
+          text(charging ? "CHARGING" : complete ? "COMPLETE" : plugged ? "PLUGGED IN" : "UNPLUGGED", lx + 18, ly, size: 10, bold: true, color: chargeCol, letterSpacing: 1, font: ui)
+
+          // caption under the ground
+          text([{text: "${fmtNum(range ?? 0)} ${dU}", color: foreground}, {text: "  ·  limit ${limit}%  ·  ${W.driveMode} mode", color: muted}], width / 2, ground + 14, size: 11, align: center, font: ui)
+        }
+      }
+
+      // ---- top view: every door and closure, the tires, labels on leaders ----
+      Column {
+        padding: [6, 12]
+        background: card
+        frost: tileFrost
+        radius: 12 * corners
+        Canvas {
+          height: 340
+          fill: width
+          let t = G.top
+          let s = (height - 16) / 100
+          let ox = width / 2 - t.w / 2 * s
+          let oy = 8
+
+          // tires under the fender flares
+          for tt in t.tires {
+            rect(ox + tt.x * s, oy + tt.y * s, 3.6 * s, t.tlen * s, radius: 2, fill: rubber)
+            rect(ox + tt.x * s, oy + tt.y * s, 3.6 * s, t.tlen * s, radius: 2, stroke: get(TC, tt.k), width: 1.2)
+          }
+          // mirrors at the base of the A-pillars
+          for m in t.mirrors { path(m.map(p => [ox + p[0] * s, oy + p[1] * s]), closed: true, fill: trim2) }
+
+          // body: a wide rounded nose, flares at the wheels
+          let shell = t.shell.map(p => [ox + p[0] * s, oy + p[1] * s])
+          path(shell, closed: true, fill: linear(ox, 0, ox + t.w * s, 0, [bodyLo, bodyHi, bodyLo]))
+          path(shell, closed: true, stroke: edge, width: 1.2)
+          line(ox + t.bar[0] * s, oy + 0.9 * s, ox + t.bar[1] * s, oy + 0.9 * s, stroke: alpha(foreground, 0.9), width: 2, cap: round)
+          line(ox + 4 * s, oy + 99.3 * s, ox + (t.w - 4) * s, oy + 99.3 * s, stroke: red, width: 2, cap: round)
+
+          // frunk lid
+          rect(ox + t.frunk[0] * s, oy + t.frunk[1] * s, t.frunk[2] * s, t.frunk[3] * s, radius: 4 * s, fill: alpha(get(C, P.frunk), 0.16))
+          rect(ox + t.frunk[0] * s, oy + t.frunk[1] * s, t.frunk[2] * s, t.frunk[3] * s, radius: 4 * s, stroke: alpha(get(C, P.frunk), 0.7), width: 1)
+          image(P.frunk == "locked" ? lockI : unlockI, ox + (t.frunk[0] + t.frunk[2] / 2) * s - 8, oy + (t.frunk[1] + t.frunk[3] / 2) * s - 8, 16, 16, color: get(C, P.frunk))
+
+          // glass: windshield, the roof with its sunroof, rear window
+          path(t.wind.map(p => [ox + p[0] * s, oy + p[1] * s]), closed: true, fill: glass)
+          rect(ox + t.roof[0] * s, oy + t.roof[1] * s, t.roof[2] * s, t.roof[3] * s, radius: 2, fill: alpha(mix(blue, background, 0.7), 0.55))
+          rect(ox + t.sun[0] * s, oy + t.sun[1] * s, t.sun[2] * s, t.sun[3] * s, radius: 2, fill: alpha(mix(blue, background, 0.4), 0.45))
+          path(t.rear.map(p => [ox + p[0] * s, oy + p[1] * s]), closed: true, fill: glass)
+          text(len(openWins) > 0 ? "${len(openWins)} OPEN" : "", ox + t.w / 2 * s, oy + t.winY * s, size: 10, bold: true, color: yellow, align: center, font: ui)
+
+          // doors, a slab of color along each side
+          for d in t.doors { rect(ox + d.x * s, oy + d.y * s, 2.3 * s, d.h * s, radius: 1, fill: get(C, get(P, d.k))) }
+
+          if t.bed {
+            // gear tunnel across the truck, its two doors at the ends
+            rect(ox + 0.6 * s, oy + 64 * s, 34.8 * s, 4.4 * s, radius: 1, fill: alpha(background, 0.35))
+            rect(ox + 0.2 * s, oy + 64 * s, 4 * s, 4.4 * s, radius: 1, fill: get(C, P.binL))
+            rect(ox + 31.8 * s, oy + 64 * s, 4 * s, 4.4 * s, radius: 1, fill: get(C, P.binR))
+            // bed under the tonneau: slats when closed, rolled up toward the cab when open
+            rect(ox + 3 * s, oy + 69 * s, 30 * s, 28.6 * s, radius: 2, fill: P.tonneau == "open" ? alpha(rubber, 0.8) : alpha(mix(surface, background, 0.3), 0.9))
+            if P.tonneau == "open" {
+              for i in range(4) { line(ox + 3.5 * s, oy + (69.9 + i * 1.1) * s, ox + 32.5 * s, oy + (69.9 + i * 1.1) * s, stroke: alpha(edge, 0.9), width: 1) }
+            } else {
+              for i in range(13) { line(ox + 3.5 * s, oy + (70.6 + i * 2.1) * s, ox + 32.5 * s, oy + (70.6 + i * 2.1) * s, stroke: alpha(edge, 0.35), width: 1) }
+            }
+            rect(ox + 3 * s, oy + 69 * s, 30 * s, 28.6 * s, radius: 2, stroke: alpha(get(C, P.tonneau), 0.7), width: 1)
+            image(P.tonneau == "locked" ? lockI : unlockI, ox + 18 * s - 8, oy + 83 * s - 8, 16, 16, color: get(C, P.tonneau))
+            rect(ox + 3 * s, oy + 97.8 * s, 30 * s, 1.8 * s, radius: 1, fill: alpha(get(C, P.tailgate), 0.7))
+          } else {
+            // liftgate
+            rect(ox + t.lift[0] * s, oy + t.lift[1] * s, t.lift[2] * s, t.lift[3] * s, radius: 2, fill: alpha(get(C, P.liftgate), 0.22))
+            rect(ox + t.lift[0] * s, oy + t.lift[1] * s, t.lift[2] * s, t.lift[3] * s, radius: 2, stroke: alpha(get(C, P.liftgate), 0.7), width: 1)
+            image(P.liftgate == "locked" ? lockI : unlockI, ox + (t.lift[0] + t.lift[2] / 2) * s - 7, oy + (t.lift[1] + t.lift[3] / 2) * s - 7, 14, 14, color: get(C, P.liftgate))
+          }
+
+          // labels: name over state, on a leader to the part
+          let leftX = ox - 6 * s
+          let rightX = ox + (t.w + 6) * s
+          for l in t.labels {
+            let ps = l.kind == "part" ? get(P, l.key) : ""
+            let word = l.kind == "tire" ? get(TW, l.key) : l.kind == "win" ? (len(openWins) > 0 ? "${len(openWins)} open" : has ? "Closed" : "—") : get(SW, ps)
+            let col = l.kind == "tire" ? get(TC, l.key) : l.kind == "win" ? (len(openWins) > 0 ? yellow : green) : get(C, ps)
+            let ex = l.side < 0 ? leftX : rightX
+            let elbow = l.side < 0 ? ox - 3.8 * s : ox + (t.w + 3.8) * s
+            let ly = oy + l.y * s
+            path([[ex, ly], [elbow, ly], [ox + l.tx * s, oy + l.ty * s]], stroke: alpha(col, 0.45), width: 1)
+            circle(ox + l.tx * s, oy + l.ty * s, 2.2, fill: col)
+            if l.side < 0 {
+              text(upper(l.name), ex - 2, ly - 7, size: 8.5, color: muted, align: end, letterSpacing: 0.6, font: ui)
+              text(word, ex - (ps != "" ? 18 : 2), ly + 7, size: 12.5, bold: true, color: col, align: end, font: ui)
+              if ps != "" { image(ps == "locked" ? lockI : unlockI, ex - 14, ly + 1, 12, 12, color: col) }
+            } else {
+              text(upper(l.name), ex + 2, ly - 7, size: 8.5, color: muted, align: start, letterSpacing: 0.6, font: ui)
+              if ps != "" { image(ps == "locked" ? lockI : unlockI, ex + 2, ly + 1, 12, 12, color: col) }
+              text(word, ex + (ps != "" ? 18 : 2), ly + 7, size: 12.5, bold: true, color: col, align: start, font: ui)
+            }
+          }
+        }
+      }
+
+      // ---- the rest ----
+      Grid {
+        columns: 3
+        gap: 8
+        Stat { label: "Cabin"; value: cabin == null ? "—" : "${metric ? round(cabin) : round(cabin * 9 / 5 + 32)}${tU}"; sub: cabinStale ? "as of ${fmtTime(cabinAt, 'h:mm a')}" : setT == null ? "" : "set ${metric ? round(setT) : round(setT * 9 / 5 + 32)}${tU}" + (str(V.cabinPreconditioningStatus.value ?? "undefined") != "undefined" ? " · " + W.cabinPreconditioningStatus : "") }
+        Stat { label: "Odometer"; value: odo == null ? "—" : "${fmtNum(odo)} ${dU}" }
+        Stat { label: "Drive mode"; value: W.driveMode; sub: W.gearStatus }
+        Stat { label: "Charge limit"; value: "${limit}%"; sub: charging && ttf > 0 ? "full in ${ttfLbl}" : "" }
+        Stat { label: "Gear Guard"; value: W.gearGuardVideoStatus; sub: V.gearGuardLocked.value == "locked" ? "armed" : W.gearGuardLocked; tint: V.gearGuardVideoStatus.value == "Engaged" ? green : foreground }
+        Stat { label: "Software"; value: otaReady ? "Update ready" : W.otaStatus; sub: otaReady ? W.otaInstallReady : "up to date"; tint: otaReady ? accent : foreground }
+        Stat { label: "Wiper fluid"; value: W.wiperFluidState; tint: V.wiperFluidState.value == "normal" || V.wiperFluidState.value == null ? foreground : yellow }
+        Stat { label: "Pet mode"; value: W.petModeStatus }
+        Stat { label: "Defrost"; value: W.defrostDefogStatus }
+      }
+
+      Row {
+        padding: [2, 4]
+        gap: 12
+        Text { text: fetchedAt > 0 ? "checked ${fmtAgo(fetchedAt, now)} ago · pull to refresh" : "pull to refresh"; font: ui; fontSize: 10.5; color: muted; weight: 1 }
+        Text { text: metric ? "km · °C" : "mi · °F"; font: ui; fontSize: 10.5; color: accent; onTap: units = metric ? "imperial" : "metric" }
+        if uSess != null {
+          // Signing out forgets everything about the account on this phone.
+          Text { text: "sign out"; font: ui; fontSize: 10.5; color: muted; onTap: { uSess = null; aSess = null; csrf = null; otpTok = null; phase = "signin"; err = ""; vs = null; vid = null; vname = ""; model = ""; year = ""; vehicles = []; fetchedAt = 0 } }
+        }
+      }
+      Text { text: "Unofficial · not affiliated with Rivian"; font: ui; fontSize: 9.5; color: alpha(muted, 0.7); align: center }
+    }
+
+    Spacer { height: screenInset + 8 }
+  }
+}

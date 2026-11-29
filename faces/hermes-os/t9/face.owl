@@ -1,17 +1,18 @@
 face "t9" {
-  // The classic candybar, back on a modern phone: a black body with the Omarchy icon over an LCD lit in your theme's
-  // colours, raised rubber keys, a green and a red handset, a square nav key. The keypad is the whole launcher: tap
-  // keys and they spell the old predictive way (2-2-6 is CAMera, 8-6-7-2-4 is TORCH), any three digits or more can be
-  // dialled, and the pick shows as an LCD pixel icon. Keys play their real touch-tones. The LCD lights like hardware:
-  // full for eight seconds after the last touch, then dim, then out. Menu opens your apps on the LCD as pixel icons,
-  // with the t9's own screens a page to the left: a calendar, your coding agents' sessions and limits, tasks, the
-  // notifications, the phone's vitals and switches, music and Snake. Go to lists shortcuts. Hold a key after spelling
-  // something and it's on speed dial there; hold it from the idle screen to open it. Hold # for key tones off and on.
+  // The classic candybar, back on a modern phone: a black body with the Omarchy icon over a colour screen in your
+  // theme, with the paper and film grain of the Hitchhiker's Guide's screen, raised rubber keys, a green and a red
+  // handset, a square nav key. The keypad is the whole launcher: tap keys and they spell the old predictive way (2-2-6
+  // is CAMera, 8-6-7-2-4 is TORCH), any three digits or more can be dialled, and the pick shows with its icon. Keys
+  // play their real touch-tones. The screen lights like hardware: full for eight seconds after the last touch, then
+  // dim, then out. Menu opens your apps on the screen in colour, with the t9's own screens a page to the left: a
+  // calendar, your coding agents' sessions and limits, tasks, the notifications, the phone's vitals and switches,
+  // music and Snake. Go to lists shortcuts. Hold a key after spelling something and it's on speed dial there; hold it
+  // from the idle screen to open it. Hold # for key tones off and on.
 
   meta {
     owl: 24
-    description: "A classic candybar on a modern phone: raised rubber keys, an LCD in your theme. T9 spells apps and dials; Menu opens your apps, calendar, agents, limits, tasks, inbox and Snake on the LCD"
-    version: "3.0"
+    description: "A classic candybar on a modern phone: raised rubber keys, a colour screen in your theme with film grain. T9 spells apps and dials; Menu opens your apps, calendar, agents, tasks, inbox and Snake"
+    version: "3.1"
     license: "MIT"
     category: "productivity"
   }
@@ -262,8 +263,10 @@ face "t9" {
   let rowP = min(PW * 0.148 * SC, (H - 230) / 4.4)
   let keyH = min(PW * 0.14 * SC, rowP * 0.86)
   let kh = rowP
-  let navH = clamp(PW * 0.235 * SC, 84, 116)
-  let ringS = min(PW * 0.215 * SC, navH * 0.95)
+  let navH = clamp(PW * 0.275 * SC, 90, 132)
+  // The ring with its 4 dp outline stays inside the nav key's row, which is what takes its taps: drawn past it, the
+  // ring's edges would sit over the screen and the 1 2 3 keys and their taps would go to those.
+  let ringS = min(PW * 0.26 * SC, navH - 6)
   let softKH = keyH * 0.78
   // The gaps above and below the nav block.
   let gapA = PW * 0.022
@@ -276,27 +279,51 @@ face "t9" {
   let lcdW = wide ? W - 48 - num(screenLeft, 0) - num(screenRight, 0) - min(W * 0.42, 380) : PW - 2 * lcdM
   let digitFs = clamp(PW * 0.047 * SC, 15, 22)
   let artS = clamp(min(lcdW - 32, H * 0.2), 96, 200)
-  let iconSpan = 0.8
 
   // ---- the backlight: seconds of light a touch gives (8 full, then 4 dim), and a wake (2 full, 4 dim) ----
   let LIT = 12
   let WAKE = 6
   let bl = lit > 4 ? 1 : lit > 0 ? 0.35 : 0
 
-  // ---- the look, all from the Omarchy theme: the LCD lit in one of its colours (Go to › Screen picks which), the
+  // ---- the look, all from the Omarchy theme: the screen in its colours (Go to › Screen can tint it one), the
   // theme's background as the ink, the body a shade darker than the background, keys raised off it ----
   let scrs = ["theme", "yellow", "accent", "green", "blue"]
   let tintC = scr == "accent" ? accent : scr == "green" ? green : scr == "blue" ? blue : yellow
-  // The theme screen is 2.0's glass: the theme's background tinted by its accent, with light ink.
+  // The theme screen: the theme's background tinted by its accent, with light ink.
   let night = scr == "theme" || scr == "night"
   // Lit, dimmed and out: the screen sinks toward the background as the light goes, as an unlit LCD greys.
   let lcdC = night ? mix(background, accent, bl >= 1 ? 0.17 : bl > 0 ? 0.13 : 0.08) : bl >= 1 ? tintC : bl > 0 ? mix(tintC, background, 0.14) : mix(tintC, background, 0.3)
-  let ink = night ? mix(foreground, accent, 0.2) : background
-  // The LCD is glass, as 2.0 had it: the wallpaper blurred behind it shows through the screen's colour, a little denser
-  // than the user's tile glass so it stays readable over a bright wallpaper.
-  let lcdA = clamp(num(tileOpacity, 0.46) - 0.24, 0.18, 0.6)
-  let inkLvl = !night ? 1 : bl >= 1 ? 1 : bl > 0 ? 0.9 : 0.8
-  let faint = alpha(ink, 0.55)
+  // The theme's text, 40% further from the screen's colour (toward white, or black on a light theme), so it reads over
+  // the screen. A light theme is one whose background is brighter than its text: a mixed colour
+  // prints as #aarrggbb, and its high hex digits of red, green and blue give a rough brightness.
+  let hexD = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "b", "c", "d", "e", "f"]
+  let bgHex = str(mix(background, background, 0))
+  let fgHex = str(mix(foreground, foreground, 0))
+  let lightTheme = 2 * indexOf(hexD, sub(bgHex, 3, 4)) + 7 * indexOf(hexD, sub(bgHex, 5, 6)) + indexOf(hexD, sub(bgHex, 7, 8)) > 2 * indexOf(hexD, sub(fgHex, 3, 4)) + 7 * indexOf(hexD, sub(fgHex, 5, 6)) + indexOf(hexD, sub(fgHex, 7, 8))
+  let ink = night ? mix(mix(foreground, accent, 0.08), lightTheme ? #000000 : #ffffff, 0.4) : background
+  // The colour screen's palette: the theme's own colours, a little further from the screen's (as the ink is) so they
+  // read over the wallpaper. On the tinted screens (Go to › Screen) everything stays in the ink, as before.
+  let farC = lightTheme ? #000000 : #ffffff
+  let accHex = str(mix(accent, accent, 0))
+  let accLight = 2 * indexOf(hexD, sub(accHex, 3, 4)) + 7 * indexOf(hexD, sub(accHex, 5, 6)) + indexOf(hexD, sub(accHex, 7, 8)) > 70
+  // The selection, a held key's label and the time tab: the accent, with dark or white print as the accent is light or dark.
+  let hiC = night ? accent : ink
+  let hiInk = !night ? lcdC : accLight ? (lightTheme ? foreground : background) : #ffffff
+  // A label on a coloured chip.
+  let chipInk = night ? background : lcdC
+  let accC = night ? mix(accent, farC, 0.3) : ink
+  let cRed = night ? mix(red, farC, 0.2) : ink
+  let cGreen = night ? mix(green, farC, 0.2) : ink
+  let cYellow = night ? mix(yellow, farC, 0.2) : ink
+  let cBlue = night ? mix(blue, farC, 0.2) : ink
+  let cMagenta = night ? mix(magenta, farC, 0.2) : ink
+  let cCyan = night ? mix(cyan, farC, 0.2) : ink
+  let cOrange = night ? mix(orange, farC, 0.2) : ink
+  // The idle screen's lines and the t9's own screens, each in its colour.
+  let lineCols = {call: cRed, sms: cGreen, note: cYellow, bell: cOrange}
+  let t9Cols = {cal: cRed, agents: cMagenta, limits: cOrange, tasks: cGreen, inbox: cBlue, vitals: cCyan, switches: cYellow, player: cMagenta, snake: cGreen}
+  let inkLvl = !night ? 1 : bl >= 1 ? 1 : bl > 0 ? 0.96 : 0.92
+  let faint = alpha(ink, 0.7)
   // The backlight's own light: a whiter light of the screen's hue (the accent's glow on the night screen).
   let glowC = night ? mix(accent, foreground, 0.15) : mix(tintC, #ffffff, 0.6)
   let keyGlow = night ? glowC : tintC
@@ -392,7 +419,8 @@ face "t9" {
   let camApp = (apps ?? []).find(a => a.profile == null && contains(["com.google.android.GoogleCamera", "com.sec.android.app.camera", "com.android.camera", "com.android.camera2", "com.oneplus.camera", "com.motorola.camera3", "com.motorola.camera2", "com.oplus.camera", "com.huawei.camera", "com.nothing.camera", "app.grapheneos.camera", "org.fossify.camera"], a.package))
   let webApp = (apps ?? []).find(a => a.profile == null && contains(["com.android.chrome", "com.sec.android.app.sbrowser", "org.mozilla.firefox", "com.brave.browser", "com.vivaldi.browser", "com.duckduckgo.mobile.android", "com.microsoft.emmx", "com.opera.browser", "com.kiwibrowser.browser", "app.vanadium.browser", "org.mozilla.fennec_fdroid", "org.mozilla.focus"], a.package))
   let setApp = (apps ?? []).find(a => a.profile == null && a.package == "com.android.settings")
-  let items = n.available ? n.items : []
+  // Only what can be cleared counts: a system notice that stays put (Nothing's own, say) isn't news.
+  let items = n.available ? n.items.filter(i => i.clearable != false) : []
   let missed = phoneApp == null ? 0 : len(items.filter(i => i.package == phoneApp.package))
   let unread = msgApp == null ? 0 : len(items.filter(i => i.package == msgApp.package))
   let rest = items.filter(i => (phoneApp == null || i.package != phoneApp.package) && (msgApp == null || i.package != msgApp.package))
@@ -415,7 +443,7 @@ face "t9" {
   let mediaApp = mPkg == null ? null : ((apps ?? []).find(a => a.package == mPkg)).name ?? (mAppName != null && !contains(mAppName, ".") ? mAppName : null)
   let songBy = [mArtist, mediaApp].filter(x => x != null && x != "").join(" · ")
   // The song line's ink, here and not on the line: a node's own lets are for its children, and its handlers misread.
-  let songCol = down == "song" ? lcdC : mPlaying ? ink : faint
+  let songCol = down == "song" ? hiInk : mPlaying ? ink : faint
   // Null until the notifications and the apps have loaded, so loading never looks like something arriving.
   let counts = n == null || n.available != true || apps == null || len(apps) == 0 ? null : [missed, unread, len(rest)]
   let charged = bat == null || bat.charging == null ? null : bat.charging == true && num(bat.level, 0) >= 100
@@ -670,57 +698,7 @@ face "t9" {
   // Each key: its digit, its letters and its touch-tone.
   let pad = [{d: "1", l: "", t: k1}, {d: "2", l: "abc", t: k2}, {d: "3", l: "def", t: k3}, {d: "4", l: "ghi", t: k4}, {d: "5", l: "jkl", t: k5}, {d: "6", l: "mno", t: k6}, {d: "7", l: "pqrs", t: k7}, {d: "8", l: "tuv", t: k8}, {d: "9", l: "wxyz", t: k9}, {d: "*", l: "", t: kStar, ic: "lock"}, {d: "0", l: "", t: k0, ic: "mic"}, {d: "#", l: "", t: kHash}]
 
-  // ---- shaders: none reads time, so each runs again only when its uniforms change ----
-  // Three LEDs under the LCD's bottom edge, through a light guide: brightest along the bottom, darker corners.
-  let guideCode = """
-    uniform half4 glow;
-    uniform half4 bg;
-    half4 main(float2 p) {
-      float2 uv = p / size;
-      float ar = size.x / size.y;
-      float a = 0.05 * exp(-(1.0 - uv.y) * 6.0);
-      for (int i = 0; i < 3; i++) {
-        float2 d = float2((uv.x - 0.2 - 0.3 * float(i)) * ar, uv.y - 1.04);
-        a += 0.11 * exp(-dot(d, d) * 30.0);
-      }
-      float vx = uv.x * 2.0 - 1.0;
-      a = min(a * (1.0 - 0.3 * vx * vx), 0.24);
-      // Light on a dark theme is the glow colour; on a light one, the light background is.
-      half3 c = dot(float3(glow.rgb), float3(0.333)) > dot(float3(bg.rgb), float3(0.333)) ? glow.rgb : bg.rgb;
-      return half4(c * a, a);
-    }
-  """
-  // The pixel grid: 0.7 dp gaps every 4 dp, under the ink, and the bezel's recess shadow along the top, both in the
-  // darker of the theme's background and foreground, so they show on light themes too.
-  let gridCode = """
-    uniform half4 gap;
-    uniform half4 fg;
-    uniform float wdp;
-    half4 main(float2 p) {
-      float k = size.x / wdp;
-      float c = 4.0 * k;
-      float w = 0.7 * k;
-      float2 q = mod(p, c);
-      float lx = 1.0 - smoothstep(w - 0.5, w + 0.5, q.x);
-      float ly = 1.0 - smoothstep(w - 0.5, w + 0.5, q.y);
-      float g = max(lx, ly) * gap.a;
-      half3 dk = dot(float3(fg.rgb), float3(0.333)) < dot(float3(gap.rgb), float3(0.333)) ? fg.rgb : gap.rgb;
-      float rc = 0.28 * (1.0 - smoothstep(0.0, 10.0 * k, p.y));
-      float o = max(g, rc);
-      return half4(dk * o, o);
-    }
-  """
-  // The light guide's slow wash, rising toward the LEDs at the bottom.
-  let washCode = """
-    uniform half4 glow;
-    uniform half4 bg;
-    half4 main(float2 p) {
-      float y = p.y / size.y;
-      float a = 0.16 * y * y;
-      half3 c = dot(float3(glow.rgb), float3(0.333)) > dot(float3(bg.rgb), float3(0.333)) ? glow.rgb : bg.rgb;
-      return half4(c * a, a);
-    }
-  """
+  // ---- shaders: only the screen's Paper reads time; the rest run again only when their uniforms change ----
   // A raised key as the video's: the body itself rising in a gradual slope into a rounded dome, in the same black, with
   // no outline and no flat top, in the shape of a pill (its ends half circles). Its height comes from the distance to
   // the key's centre line (smooth everywhere, so no creases): a parabolic dome, round across, on a soft foot that
@@ -792,96 +770,10 @@ face "t9" {
       return half4(c.rgb * c.a, c.a);
     }
   """
-  // An app's icon as 16x16 solid LCD pixels in the ink, drawn like the LCD's type: each pixel lit when most of its
-  // area is covered (nine samples), with nothing round it. Where the app has a one-colour icon, that glyph. Where it
-  // hasn't, the silhouette is only the icon's shape: then its outline, and inside it whatever stands out from the
-  // icon's own background, which is its logo. `ghost` colours the unlit pixels (clear here).
-  let iconCode = """
-    uniform shader img;
-    uniform shader full;
-    uniform half4 ink;
-    uniform half4 ghost;
-    uniform float span;
-    float2 at(float2 q) {
-      return 0.5 + (q - 0.5) * span;
-    }
-    float covM(float2 cell) {
-      float s = 0.0;
-      for (int j = 0; j < 3; j++) {
-        for (int i = 0; i < 3; i++) {
-          s += step(0.5, img.eval(at((cell + (float2(float(i), float(j)) + 0.5) / 3.0) / 16.0)).a);
-        }
-      }
-      return s / 9.0;
-    }
-    float inC(float2 cell) {
-      if (cell.x < 0.0 || cell.x > 15.0 || cell.y < 0.0 || cell.y > 15.0) { return 0.0; }
-      return step(0.5, covM(cell));
-    }
-    half4 main(float2 p) {
-      float2 cell = floor(p / size * 16.0);
-      float cov = 0.0;
-      for (int j = 0; j < 6; j++) {
-        for (int i = 0; i < 6; i++) {
-          cov += step(0.5, img.eval(0.5 + (float2(float(i), float(j)) / 5.0 - 0.5) * span * 0.6).a);
-        }
-      }
-      cov = cov / 36.0;
-      float on = inC(cell);
-      if (cov > 0.8) {
-        float k = 0.38 * span;
-        float3 bg = (float3(full.eval(float2(0.5, 0.5 - k)).rgb) + float3(full.eval(float2(0.5, 0.5 + k)).rgb) + float3(full.eval(float2(0.5 - k, 0.5)).rgb) + float3(full.eval(float2(0.5 + k, 0.5)).rgb)) * 0.25;
-        float lg = 0.0;
-        for (int j = 0; j < 3; j++) {
-          for (int i = 0; i < 3; i++) {
-            half4 c = full.eval(at((cell + (float2(float(i), float(j)) + 0.5) / 3.0) / 16.0));
-            lg += step(0.28, distance(float3(c.rgb) / max(float(c.a), 0.01), bg)) * step(0.5, float(c.a));
-          }
-        }
-        float edge = on * (1.0 - inC(cell + float2(1.0, 0.0)) * inC(cell - float2(1.0, 0.0)) * inC(cell + float2(0.0, 1.0)) * inC(cell - float2(0.0, 1.0)));
-        on = max(edge, on * step(0.5, lg / 9.0));
-      }
-      half4 col = on > 0.5 ? ink : ghost;
-      return half4(col.rgb * col.a, col.a);
-    }
-  """
-  // Album art as a 4x4 ordered dither in ink on the LCD.
-  let coverCode = """
-    uniform shader art;
-    uniform half4 ink;
-    uniform half4 plate;
-    uniform half4 bg;
-    uniform float cells;
-    half4 main(float2 p) {
-      float c = size.x / cells;
-      float2 g = floor(p / c);
-      // Levels from 16 samples of the cover, so dark and pale artwork still fill the plate.
-      float lo = 1.0;
-      float hi = 0.0;
-      for (int j = 0; j < 4; j++) {
-        for (int i = 0; i < 4; i++) {
-          float v = dot(float3(art.eval((float2(float(i), float(j)) + 0.5) / 4.0).rgb), float3(0.299, 0.587, 0.114));
-          lo = min(lo, v);
-          hi = max(hi, v);
-        }
-      }
-      half3 s = art.eval((g + 0.5) / cells).rgb;
-      float span = max(hi - lo, 0.2);
-      float base = mix(lo, hi - span, smoothstep(0.3, 0.7, lo));
-      float l = clamp((dot(float3(s), float3(0.299, 0.587, 0.114)) - base) / span, 0.0, 1.0);
-      float2 o = mod(g, 2.0);
-      float2 h = mod(floor(g / 2.0), 2.0);
-      float t = (4.0 * mod(2.0 * o.x + 3.0 * o.y, 4.0) + mod(2.0 * h.x + 3.0 * h.y, 4.0) + 0.5) / 16.0;
-      bool lightInk = dot(float3(ink.rgb), float3(0.333)) > dot(float3(bg.rgb), float3(0.333));
-      bool inked = lightInk ? l > t : l < t;
-      float2 f = fract(p / c);
-      half4 col = plate;
-      if (inked && f.x < 0.84 && f.y < 0.84) { col = ink; }
-      return half4(col.rgb * col.a, col.a);
-    }
-  """
 
-  fps: view == "snake" && sPlay ? (modes.saver ? 20 : 30) : revealK != "" && revealN > 1 ? (modes.saver ? 15 : 30) : typing ? 2 : mPlaying ? (modes.saver ? 4 : 8) : 1
+  // Frames a second: 20 at least, as the Guide's pages run, so the screen's film grain changes twelve times a second
+  // as it does there; more for Snake and for a line typing itself in.
+  fps: view == "snake" && sPlay ? (modes.saver ? 20 : 30) : revealK != "" && revealN > 1 ? (modes.saver ? 20 : 30) : 20
 
   // ---- triggers ----
   // One clock for every countdown. A jump means home is back (the screen was off or an app was in front): the light
@@ -1050,17 +942,17 @@ face "t9" {
         Text { text: fmtTime(now, "HH:mm"); font: lcdFont; fontSize: 20; color: ink; maxLines: 1 }
       }
       if modes.dnd {
-        Text { text: "Quiet"; font: lcdFont; fontSize: 17; color: lcdC; background: ink; radius: 2; padding: [5, 0]; maxLines: 1 }
+        Text { text: "Quiet"; font: lcdFont; fontSize: 17; color: chipInk; background: cMagenta; radius: 2; padding: [5, 0]; maxLines: 1 }
       }
       if modes.torch == true {
-        Text { text: "Light"; font: lcdFont; fontSize: 17; color: lcdC; background: ink; radius: 2; padding: [5, 0]; maxLines: 1 }
+        Text { text: "Light"; font: lcdFont; fontSize: 17; color: chipInk; background: cYellow; radius: 2; padding: [5, 0]; maxLines: 1 }
       }
       if !tones {
         Canvas { width: 18; height: 12; sprite(muteArt, 0, 0, 2, fill: ink) }
       }
       // The battery with its level inside; a bolt while charging, and the outline blinks under 15% unplugged.
       if bat != null && bat.charging == true {
-        Canvas { width: 6; height: 10; sprite(bolt, 0, 0, 2, fill: ink) }
+        Canvas { width: 6; height: 10; sprite(bolt, 0, 0, 2, fill: cYellow) }
       }
       Canvas {
         width: 34
@@ -1069,7 +961,7 @@ face "t9" {
         let low = lv < 15 && bat.charging != true && modes.saver != true && sec % 2 == 1
         rect(0.75, 0.75, 29.5, 14.5, radius: 2.5, stroke: low ? alpha(ink, 0.3) : ink, width: 1.5)
         rect(30.5, 5, 2.5, 6, fill: ink)
-        text(bat == null ? "" : "${lv}", 15.25, 8.5, size: 13, font: lcdFont, color: ink, align: "center")
+        text(bat == null ? "" : "${lv}", 15.25, 8.5, size: 13, font: lcdFont, color: bat.charging == true ? cGreen : lv < 15 ? cRed : lv < 30 ? cYellow : ink, align: "center")
       }
     }
   }
@@ -1079,7 +971,7 @@ face "t9" {
     Row {
       weight: 1
       justify: place
-      Text { text: t; font: lcdFont; fontSize: 24; maxLines: 1; padding: [5, 0]; radius: 2; color: held ? lcdC : ink; background: held ? ink : alpha(ink, 0); animate background: tween(80ms, "out") }
+      Text { text: t; font: lcdFont; fontSize: 24; maxLines: 1; padding: [5, 0]; radius: 2; color: held ? hiInk : ink; background: held ? hiC : alpha(hiC, 0); animate background: tween(80ms, "out") }
     }
   }
 
@@ -1099,7 +991,7 @@ face "t9" {
       // The dot over Menu: the notification LED, blinking for what's new since the last touch.
       Canvas {
         fill: true
-        circle(width / 2, 2.5, ledOn ? 3 : 2, fill: ledOn ? ink : alpha(glowC, 0.85))
+        circle(width / 2, 2.5, ledOn ? 3 : 2, fill: ledOn ? cGreen : alpha(glowC, 0.85))
       }
     }
   }
@@ -1118,7 +1010,7 @@ face "t9" {
           weight: 1
           height: 14
           for i in range(10) {
-            rect(i * width / 10, 0, width / 10 - 3, height, fill: i < round(num(vol.level, 0) / 10) ? ink : alpha(ink, 0.15))
+            rect(i * width / 10, 0, width / 10 - 3, height, fill: i < round(num(vol.level, 0) / 10) ? accC : alpha(ink, 0.15))
           }
         }
       }
@@ -1126,7 +1018,7 @@ face "t9" {
       Row {
         fill: width
         justify: center
-        Text { text: flash; font: lcdFont; fontSize: 22; color: lcdC; background: ink; maxLines: 1; padding: [8, 1]; radius: 2 }
+        Text { text: flash; font: lcdFont; fontSize: 22; color: hiInk; background: hiC; maxLines: 1; padding: [8, 1]; radius: 2 }
       }
     }
   }
@@ -1137,10 +1029,10 @@ face "t9" {
       fill: width
       height: 44
       let tx = width * 0.5
-      line(0, 1, width, 1, stroke: ink, width: 2)
-      path([[tx, 0], [width, 0], [width, height], [tx + height * 0.9, height]], closed: true, fill: ink)
+      line(0, 1, width, 1, stroke: hiC, width: 2)
+      path([[tx, 0], [width, 0], [width, height], [tx + height * 0.9, height]], closed: true, fill: hiC)
       // The colon, the face's heartbeat at rest: it dims and comes back once a second.
-      text([fmtTime(now, "HH"), {text: ":", color: modes.saver == true || sec % 2 == 0 ? lcdC : alpha(lcdC, 0.3)}, fmtTime(now, "mm")], width - 16, height / 2 + 1, size: 36, font: lcdFont, color: lcdC, align: "end")
+      text([fmtTime(now, "HH"), {text: ":", color: modes.saver == true || sec % 2 == 0 ? hiInk : alpha(hiInk, 0.3)}, fmtTime(now, "mm")], width - 16, height / 2 + 1, size: 36, font: lcdFont, color: hiInk, align: "end")
     }
   }
 
@@ -1149,8 +1041,12 @@ face "t9" {
       fill: true
       gap: 0
       Spacer { weight: 1 }
-      Text { text: fmtTime(now, "EEE, d MMM"); font: lcdFont; fontSize: 30; color: ink; align: center; maxLines: 1 }
-      Spacer { height: 18 }
+      Text { text: fmtTime(now, "EEE, d MMM"); font: lcdFont; fontSize: 30; color: accC; align: center; maxLines: 1 }
+      Spacer { weight: 1 }
+      // Messages and the volume show over the lines, in a slot that keeps the rest still.
+      Box { fill: width; height: 30; align: center; Banner { } }
+      Spacer { height: 2 }
+      // The calls, messages, notifications, the alarm and the song, standing on the rule.
       for it in lines key it.k {
         Row {
           fill: width
@@ -1159,7 +1055,7 @@ face "t9" {
           align: center
           padding: [16, 0]
           ripple: false
-          background: down == "l:" + it.k ? ink : alpha(ink, 0)
+          background: down == "l:" + it.k ? hiC : alpha(hiC, 0)
           animate background: tween(80ms, "out")
           onPress: down = "l:" + it.k
           // Not it.k: a tap that opens the notification can take the line away before the finger lifts.
@@ -1179,7 +1075,7 @@ face "t9" {
               androidApp(alarm.app)
             }
           }
-          Canvas { width: 22; height: 14; sprite(get(sprites, it.k), 2, 1, 2, fill: down == "l:" + it.k ? lcdC : ink) }
+          Canvas { width: 22; height: 14; sprite(get(sprites, it.k), 2, 1, 2, fill: down == "l:" + it.k ? hiInk : get(lineCols, it.k, ink)) }
           // A line that just arrived types itself in behind a cursor, then holds.
           if revealK == it.k && revealN > 1 {
             Box {
@@ -1189,11 +1085,11 @@ face "t9" {
                 fill: true
                 let s = it.t
                 let nc = clamp(floor((time - revealAt) * 32), 0, len(s))
-                text(sub(s, 0, nc) + (nc < len(s) ? "_" : ""), 0, height / 2, size: 23, font: lcdFont, color: down == "l:" + it.k ? lcdC : ink)
+                text(sub(s, 0, nc) + (nc < len(s) ? "_" : ""), 0, height / 2, size: 23, font: lcdFont, color: down == "l:" + it.k ? hiInk : ink)
               }
             }
           } else {
-            Text { text: it.t; font: lcdFont; fontSize: 23; color: down == "l:" + it.k ? lcdC : ink; maxLines: 1; weight: 1 }
+            Text { text: it.t; font: lcdFont; fontSize: 23; color: down == "l:" + it.k ? hiInk : ink; maxLines: 1; weight: 1 }
           }
         }
       }
@@ -1205,13 +1101,13 @@ face "t9" {
           align: center
           padding: [16, 0]
           ripple: false
-          background: down == "song" ? ink : alpha(ink, 0)
+          background: down == "song" ? hiC : alpha(hiC, 0)
           animate background: tween(80ms, "out")
           onPress: down = "song"
           onRelease: { if down == "song" { down = "" } }
           onLongPress: lit = LIT
           onTap: { lit = LIT; haptic("medium"); view = "player" }
-          Canvas { width: 22; height: 14; sprite(get(sprites, "song"), 4, 1, 2, fill: down == "song" ? lcdC : ink) }
+          Canvas { width: 22; height: 14; sprite(get(sprites, "song"), 4, 1, 2, fill: down == "song" ? hiInk : cMagenta) }
           // A long title scrolls like a ticker, in whole 2 dp steps, only while it plays and the light is on.
           if mPlaying && bl > 0 && len(song) * 9 > lcdW - 70 {
             Canvas {
@@ -1229,10 +1125,7 @@ face "t9" {
           }
         }
       }
-      Spacer { weight: 1.3 }
-      // Messages and the volume show just above the rule, in a slot that keeps the rest still.
-      Box { fill: width; height: 30; align: center; Banner { } }
-      Spacer { height: 4 }
+      Spacer { height: 8 }
       RuleTab { }
     }
   }
@@ -1257,13 +1150,9 @@ face "t9" {
         sel = 0
       }
       if cur.kind == "app" {
-        if gpu {
-          Shader { fill: true; fallback: alpha(lcdC, 0); uniforms: { img: "mask:a:${cur.key}", full: "icon:a:${cur.key}", ink: ink, ghost: alpha(ink, 0), span: iconSpan }; code: iconCode }
-        } else {
-          Image { src: "mask:a:${cur.key}"; tint: ink; fill: true }
-        }
+        Image { src: "icon:a:${cur.key}"; fill: true }
       } else if gpu {
-        Shader { fill: true; fallback: alpha(lcdC, 0); uniforms: { bits: pxBits, inkc: ink, ghost: alpha(ink, 0) }; code: pxCode }
+        Shader { fill: true; fallback: alpha(lcdC, 0); uniforms: { bits: pxBits, inkc: cur.kind == "call" ? cGreen : accC, ghost: alpha(ink, 0) }; code: pxCode }
       } else {
         Canvas {
           fill: true
@@ -1271,7 +1160,7 @@ face "t9" {
           let cs = width / 16
           for r in range(16) {
             for c in range(16) {
-              rect(c * cs + cs * 0.1, r * cs + cs * 0.1, cs * 0.8, cs * 0.8, fill: sub(art[r], c, c + 1) == "x" ? ink : alpha(ink, 0.07))
+              rect(c * cs + cs * 0.1, r * cs + cs * 0.1, cs * 0.8, cs * 0.8, fill: sub(art[r], c, c + 1) == "x" ? (cur.kind == "call" ? cGreen : accC) : alpha(ink, 0.07))
             }
           }
         }
@@ -1302,7 +1191,7 @@ face "t9" {
         Box {
           fill: width
           padding: [6, 0]
-          Box { fill: width; height: 31; radius: 2; background: ink; offset: [0, selI * 34]; animate offset: spring(0.8, 900) }
+          Box { fill: width; height: 31; radius: 2; background: hiC; offset: [0, selI * 34]; animate offset: spring(0.8, 900) }
           Column {
             fill: width
             gap: 3
@@ -1331,10 +1220,10 @@ face "t9" {
                 }
                 // The letters the digits spell stand out; the rest of the name is fainter.
                 Text {
-                  spans: c.kind == "call" ? ["Call ", {text: c.num, color: i == selI ? lcdC : ink}] : c.wi == null ? [c.name] : [sub(c.name, 0, c.off), {text: sub(c.name, c.off, min(c.off + len(q), len(c.name))), color: i == selI ? lcdC : ink}, sub(c.name, min(c.off + len(q), len(c.name)), len(c.name))]
+                  spans: c.kind == "call" ? ["Call ", {text: c.num, color: i == selI ? hiInk : ink}] : c.wi == null ? [c.name] : [sub(c.name, 0, c.off), {text: sub(c.name, c.off, min(c.off + len(q), len(c.name))), color: i == selI ? lcdC : ink}, sub(c.name, min(c.off + len(q), len(c.name)), len(c.name))]
                   font: lcdFont
                   fontSize: 26
-                  color: i == selI ? alpha(lcdC, 0.62) : faint
+                  color: i == selI ? alpha(hiInk, 0.7) : faint
                   maxLines: 1
                   weight: 1
                 }
@@ -1342,7 +1231,7 @@ face "t9" {
                   text: c.kind == "app" ? (c.work ?? "") : c.kind == "call" ? "dial" : c.id == "torch" ? (modes.torch == true ? "on" : "off") : c.id == "quiet" ? (modes.dnd ? "on" : "off") : c.id == "music" ? (mPlaying ? "pause" : "play") : ""
                   font: lcdFont
                   fontSize: 20
-                  color: i == selI ? lcdC : faint
+                  color: i == selI ? hiInk : faint
                   maxLines: 1
                 }
               }
@@ -1400,7 +1289,7 @@ face "t9" {
       Box {
         fill: width
         padding: [6, 0]
-        Box { fill: width; height: 32; radius: 2; background: ink; offset: [0, gSelI * 35]; animate offset: spring(0.8, 900) }
+        Box { fill: width; height: 32; radius: 2; background: hiC; offset: [0, gSelI * 35]; animate offset: spring(0.8, 900) }
         Column {
           fill: width
           gap: 3
@@ -1426,12 +1315,12 @@ face "t9" {
                   gsel = gFrom + i
                 }
               }
-              Text { text: g.name; font: lcdFont; fontSize: 27; color: i == gSelI ? lcdC : ink; maxLines: 1; weight: 1 }
+              Text { text: g.name; font: lcdFont; fontSize: 27; color: i == gSelI ? hiInk : ink; maxLines: 1; weight: 1 }
               Text {
                 text: g.id == "torch" ? (modes.torch == true ? "on" : "off") : g.id == "quiet" ? (modes.dnd ? "on" : "off") : g.id == "music" ? (mPlaying ? "pause" : "play") : g.id == "snake" && sBest > 0 ? "best ${sBest}" : g.id == "screen" ? scr : ""
                 font: lcdFont
                 fontSize: 20
-                color: i == gSelI ? lcdC : faint
+                color: i == gSelI ? hiInk : faint
                 maxLines: 1
               }
             }
@@ -1446,7 +1335,7 @@ face "t9" {
           height: 8
           let n2 = len(gotoItems)
           for i in range(n2) {
-            rect(width / 2 - n2 * 4 + i * 8 + 1, 2, 5, 4, fill: i == gAt ? ink : alpha(ink, 0.22))
+            rect(width / 2 - n2 * 4 + i * 8 + 1, 2, 5, 4, fill: i == gAt ? accC : alpha(ink, 0.22))
           }
         }
       }
@@ -1475,21 +1364,21 @@ face "t9" {
         let fh = cs * SH
         let x0 = floor((width - fw) / 2)
         let y0 = floor((height - fh) / 2)
-        rect(x0 - 3, y0 - 3, fw + 6, fh + 6, stroke: ink, width: 2)
+        rect(x0 - 3, y0 - 3, fw + 6, fh + 6, stroke: accC, width: 2)
         for s in snake {
-          rect(x0 + s[0] * cs + 1, y0 + s[1] * cs + 1, cs - 2, cs - 2, fill: ink)
+          rect(x0 + s[0] * cs + 1, y0 + s[1] * cs + 1, cs - 2, cs - 2, fill: cGreen)
         }
         let fx = x0 + food[0] * cs
         let fy = y0 + food[1] * cs
         if sState != "start" {
-          path([[fx + cs / 2, fy + 1], [fx + cs - 1, fy + cs / 2], [fx + cs / 2, fy + cs - 1], [fx + 1, fy + cs / 2]], closed: true, fill: ink)
+          path([[fx + cs / 2, fy + 1], [fx + cs - 1, fy + cs / 2], [fx + cs / 2, fy + cs - 1], [fx + 1, fy + cs / 2]], closed: true, fill: cRed)
         }
         if sState != "play" {
           let msg = sState == "over" ? "Game over" : sState == "pause" ? "Paused" : "Snake"
           let hint = sState == "over" ? "Score ${sScore} · 5 plays again" : sState == "pause" ? "5 goes on" : "2 4 6 8 steer · 5 starts"
           // A small box near the top, so a paused snake still shows where it is.
           rect(x0 + fw * 0.15, y0 + cs, fw * 0.7, 54, fill: lcdC)
-          rect(x0 + fw * 0.15, y0 + cs, fw * 0.7, 54, stroke: ink, width: 2)
+          rect(x0 + fw * 0.15, y0 + cs, fw * 0.7, 54, stroke: accC, width: 2)
           text(msg, x0 + fw / 2, y0 + cs + 18, size: 26, font: lcdFont, color: ink, align: "center")
           text(hint, x0 + fw / 2, y0 + cs + 40, size: 18, font: lcdFont, color: ink, align: "center")
         }
@@ -1510,13 +1399,9 @@ face "t9" {
         radius: 2
         clip: true
         if m.art != null {
-          if gpu {
-            Shader { fill: true; fallback: lcdC; uniforms: { art: mArt, ink: ink, plate: lcdC, bg: lcdC, cells: floor(artS / 3) }; code: coverCode }
-          } else {
-            Image { src: m.art; fit: cover; fill: true; opacity: 0.85 }
-          }
+          Image { src: m.art; fit: cover; fill: true }
         } else if gpu {
-          Shader { fill: true; fallback: alpha(lcdC, 0); uniforms: { bits: noteBits, inkc: ink, ghost: alpha(ink, 0) }; code: pxCode }
+          Shader { fill: true; fallback: alpha(lcdC, 0); uniforms: { bits: noteBits, inkc: cMagenta, ghost: alpha(ink, 0) }; code: pxCode }
         } else {
           Canvas {
             fill: true
@@ -1524,7 +1409,7 @@ face "t9" {
             let cs = width / 16
             for r in range(16) {
               for c in range(16) {
-                rect(c * cs + cs * 0.1, r * cs + cs * 0.1, cs * 0.8, cs * 0.8, fill: sub(art[r], c, c + 1) == "x" ? ink : alpha(ink, 0.07))
+                rect(c * cs + cs * 0.1, r * cs + cs * 0.1, cs * 0.8, cs * 0.8, fill: sub(art[r], c, c + 1) == "x" ? cMagenta : alpha(ink, 0.07))
               }
             }
           }
@@ -1558,7 +1443,7 @@ face "t9" {
         height: 12
         let f = num(m.duration, 0) > 0 ? clamp(num(m.position, 0) / m.duration, 0, 1) : 0
         for i in range(20) {
-          rect(i * width / 20, 0, width / 20 - 2, height, fill: i < round(f * 20) ? ink : alpha(ink, 0.15))
+          rect(i * width / 20, 0, width / 20 - 2, height, fill: i < round(f * 20) ? cMagenta : alpha(ink, 0.15))
         }
       }
       Spacer { height: 4 }
@@ -1574,7 +1459,7 @@ face "t9" {
 
   // ---- the t9's own screens, drawn on the LCD ----
   component Title(tt) {
-    Text { text: tt; font: lcdFont; fontSize: 22; color: ink; align: center; maxLines: 1 }
+    Text { text: tt; font: lcdFont; fontSize: 22; color: accC; align: center; maxLines: 1 }
   }
 
   // A list row, inverted while it's the selection: a line with a value at its end, or that and a fainter line.
@@ -1585,10 +1470,10 @@ face "t9" {
       align: center
       padding: [8, 0]
       radius: 2
-      background: sel ? ink : alpha(ink, 0)
-      Text { text: a; font: lcdFont; fontSize: 24; color: sel ? lcdC : dim ? faint : ink; maxLines: 1; weight: 1 }
+      background: sel ? hiC : alpha(hiC, 0)
+      Text { text: a; font: lcdFont; fontSize: 24; color: sel ? hiInk : dim ? faint : ink; maxLines: 1; weight: 1 }
       if v != "" {
-        Text { text: v; font: lcdFont; fontSize: 20; color: sel ? lcdC : faint; maxLines: 1 }
+        Text { text: v; font: lcdFont; fontSize: 20; color: sel ? hiInk : faint; maxLines: 1 }
       }
     }
   }
@@ -1598,17 +1483,17 @@ face "t9" {
       gap: 0
       padding: [8, 2]
       radius: 2
-      background: sel ? ink : alpha(ink, 0)
+      background: sel ? hiC : alpha(hiC, 0)
       Row {
         fill: width
         gap: 8
         align: center
-        Text { text: a; font: lcdFont; fontSize: 23; color: sel ? lcdC : ink; maxLines: 1; weight: 1 }
+        Text { text: a; font: lcdFont; fontSize: 23; color: sel ? hiInk : ink; maxLines: 1; weight: 1 }
         if v != "" {
-          Text { text: v; font: lcdFont; fontSize: 18; color: sel ? lcdC : faint; maxLines: 1 }
+          Text { text: v; font: lcdFont; fontSize: 18; color: sel ? hiInk : faint; maxLines: 1 }
         }
       }
-      Text { text: b; font: lcdFont; fontSize: 18; color: sel ? alpha(lcdC, 0.8) : faint; maxLines: 1 }
+      Text { text: b; font: lcdFont; fontSize: 18; color: sel ? alpha(hiInk, 0.8) : faint; maxLines: 1 }
     }
   }
 
@@ -1619,15 +1504,31 @@ face "t9" {
     Box {
       size: sz
       if it.kind == "app" {
-        if gpu {
-          Shader { fill: true; fallback: alpha(lcdC, 0); uniforms: { img: "mask:${it.key}", full: "icon:${it.key}", ink: on ? lcdC : ink, ghost: alpha(on ? lcdC : ink, 0), span: iconSpan }; code: iconCode }
-        } else {
-          Image { src: "mask:${it.key}"; tint: on ? lcdC : ink; fill: true }
+        Image { src: "icon:${it.key}"; fill: true }
+      } else if it.kind == "folder" {
+        // A folder as iOS draws it: a frosted plate with its first four apps in small.
+        Box {
+          fill: true
+          radius: sz * 0.24
+          background: alpha(ink, 0.2)
+          align: center
+          Column {
+            gap: sz * 0.07
+            align: center
+            for r in range(2) key r {
+              Row {
+                gap: sz * 0.07
+                for k, j in it.apps.drop(r * 2).take(2) key j {
+                  Image { src: "icon:${k}"; size: sz * 0.34 }
+                }
+              }
+            }
+          }
         }
       } else if gpu {
-        Shader { fill: true; fallback: alpha(lcdC, 0); uniforms: { bits: it.kind == "folder" ? (t9Bits.find(b => b.k == "folder")).b : it.id == "player" ? musicBits : it.id == "snake" ? snakeBits : (t9Bits.find(b => b.k == it.id)).b, inkc: on ? lcdC : ink, ghost: alpha(on ? lcdC : ink, 0) }; code: pxCode }
+        Shader { fill: true; fallback: alpha(lcdC, 0); uniforms: { bits: it.id == "player" ? musicBits : it.id == "snake" ? snakeBits : (t9Bits.find(b => b.k == it.id)).b, inkc: on ? hiInk : get(t9Cols, it.id, accC), ghost: alpha(ink, 0) }; code: pxCode }
       } else {
-        Text { text: sub(it.name, 0, 1); font: lcdFont; fontSize: sz * 0.7; color: on ? lcdC : ink; align: center; fill: true }
+        Text { text: sub(it.name, 0, 1); font: lcdFont; fontSize: sz * 0.7; color: on ? hiInk : get(t9Cols, it.id, accC); align: center; fill: true }
       }
     }
   }
@@ -1704,10 +1605,10 @@ face "t9" {
                   justify: center
                   padding: [2, 1]
                   radius: 3
-                  background: i == mSelC ? ink : alpha(ink, 0)
+                  background: i == mSelC ? hiC : alpha(hiC, 0)
                   DIcon { it: it; on: i == mSelC; sz: dIcon }
                   if dLabels {
-                    Text { text: it.name; font: lcdFont; fontSize: 13; color: i == mSelC ? lcdC : ink; align: center; maxLines: 1; fill: width }
+                    Text { text: it.name; font: lcdFont; fontSize: 13; color: i == mSelC ? hiInk : ink; align: center; maxLines: 1; fill: width }
                   }
                 }
               }
@@ -1746,7 +1647,7 @@ face "t9" {
                     height: dDockH - 6
                     radius: 3
                     align: center
-                    background: mN + j == mSelC ? ink : alpha(ink, 0)
+                    background: mN + j == mSelC ? hiC : alpha(hiC, 0)
                     DIcon { it: it; on: mN + j == mSelC; sz: dDockH - 10 }
                   }
                 }
@@ -1761,9 +1662,9 @@ face "t9" {
         height: 10
         for i in range(mPages) {
           if mFold == null && i == 0 {
-            rect(width / 2 + (i - (mPages - 1) / 2) * 11 - (i == mPg ? 3 : 2), 5 - (i == mPg ? 3 : 2), i == mPg ? 6 : 4, i == mPg ? 6 : 4, fill: i == mPg ? ink : alpha(ink, 0.3))
+            rect(width / 2 + (i - (mPages - 1) / 2) * 11 - (i == mPg ? 3 : 2), 5 - (i == mPg ? 3 : 2), i == mPg ? 6 : 4, i == mPg ? 6 : 4, fill: i == mPg ? accC : alpha(ink, 0.3))
           } else {
-            circle(width / 2 + (i - (mPages - 1) / 2) * 11, 5, i == mPg ? 3 : 2, fill: i == mPg ? ink : alpha(ink, 0.3))
+            circle(width / 2 + (i - (mPages - 1) / 2) * 11, 5, i == mPg ? 3 : 2, fill: i == mPg ? accC : alpha(ink, 0.3))
           }
         }
       }
@@ -1809,13 +1710,13 @@ face "t9" {
                 height: calCellH - 3
                 radius: 2
                 align: center
-                background: c.k == todayKey ? ink : alpha(ink, 0)
+                background: c.k == todayKey ? hiC : alpha(hiC, 0)
                 border: c.k == selKey ? 2 : 0
-                borderColor: c.k == todayKey ? lcdC : ink
-                Text { text: "${c.d}"; font: lcdFont; fontSize: 20; color: c.k == todayKey ? lcdC : ink; align: center }
+                borderColor: c.k == todayKey ? hiInk : accC
+                Text { text: "${c.d}"; font: lcdFont; fontSize: 20; color: c.k == todayKey ? hiInk : ink; align: center }
               }
               if calDots[i] {
-                Canvas { fill: true; circle(width / 2, height - 3, 1.8, fill: c.k == todayKey ? lcdC : ink) }
+                Canvas { fill: true; circle(width / 2, height - 3, 1.8, fill: c.k == todayKey ? hiInk : cRed) }
               }
             }
           }
@@ -1929,7 +1830,7 @@ face "t9" {
                 fill: width
                 height: 9
                 for b in range(20) {
-                  rect(b * width / 20, 0, width / 20 - 2, height, fill: b < round(clamp(w.p, 0, 100) / 5) ? ink : alpha(ink, 0.15))
+                  rect(b * width / 20, 0, width / 20 - 2, height, fill: b < round(clamp(w.p, 0, 100) / 5) ? (w.p >= 85 ? cRed : w.p >= 60 ? cYellow : cGreen) : alpha(ink, 0.15))
                 }
               }
               Text { text: w.v; font: lcdFont; fontSize: 16; color: faint; maxLines: 1 }
@@ -2041,7 +1942,7 @@ face "t9" {
               fill: width
               height: 7
               for b in range(25) {
-                rect(b * width / 25, 0, width / 25 - 2, height, fill: b < round(clamp(r.p, 0, 100) / 4) ? ink : alpha(ink, 0.15))
+                rect(b * width / 25, 0, width / 25 - 2, height, fill: b < round(clamp(r.p, 0, 100) / 4) ? accC : alpha(ink, 0.15))
               }
             }
           }
@@ -2098,10 +1999,70 @@ face "t9" {
         Row {
           fill: width
           align: center
-          Text { text: ["abc", "Abc", "ABC", "123"][txCase]; font: lcdFont; fontSize: 18; color: lcdC; background: ink; padding: [5, 0]; radius: 2; maxLines: 1 }
+          Text { text: ["abc", "Abc", "ABC", "123"][txCase]; font: lcdFont; fontSize: 18; color: hiInk; background: hiC; padding: [5, 0]; radius: 2; maxLines: 1 }
           Spacer { weight: 1 }
           Text { text: "# changes case"; font: lcdFont; fontSize: 17; color: faint; maxLines: 1 }
         }
+    }
+  }
+
+  // ---- the screen's field, from the Guide's pages (guide.owl), as it is there but for the grain's strength ----
+  // The field: one flat colour, with paper blotches and film grain that changes twelve times a second, and stars
+  // where `stars` says so.
+  component Paper(base, stars = 0) {
+    Shader {
+      fill: true
+      fallback: base
+      uniforms: { base: base, star: #F0E3C4, grain: 0.05, stars: stars }
+      code: """
+        uniform half4 base;
+        uniform half4 star;
+        uniform float grain;
+        uniform float stars;
+        float h21(float2 q) {
+          float3 p3 = fract(float3(q.xyx) * 0.1031);
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.x + p3.y) * p3.z);
+        }
+        float vn(float2 q) {
+          float2 i = floor(q);
+          float2 f = fract(q);
+          float2 u = f * f * (3.0 - 2.0 * f);
+          return mix(mix(h21(i), h21(i + float2(1.0, 0.0)), u.x), mix(h21(i + float2(0.0, 1.0)), h21(i + float2(1.0, 1.0)), u.x), u.y);
+        }
+        half4 main(float2 p) {
+          float t = floor(time * 12.0);
+          float paper = vn(p / 140.0) * 0.6 + vn(p / 31.0) * 0.4;
+          float g = h21(floor(p / 2.0) + float2(t * 17.0, t * 5.0));
+          // The grain in proportion to the field's brightness, against the Guide's mustard (#C9A640, 0.647): there
+          // it's a faint shimmer over still paper; added at full strength to a dark screen it drowned the paper
+          // (blotches 0.002 against grain 0.015 there; 0.0075 against about 0.014 on the mustard) and the whole
+          // screen seemed to move. Half as strong again as that proportion (it reads better), and on a
+          // field bright enough it's the Guide's grain as it was.
+          float3 c = float3(base.rgb) * (0.95 + paper * 0.09) + (g - 0.5) * grain * clamp(1.5 * dot(float3(base.rgb), float3(0.299, 0.587, 0.114)) / 0.647, 0.0, 1.0);
+          if (stars > 0.0) {
+            // A star in about one cell in six; each twinkles at its own pace, mostly dim with sharp bright flashes,
+            // and the brightest few flare into a four-point sparkle as they peak. Some burn warm.
+            float2 cell = floor(p / 48.0);
+            float r = h21(cell + 3.1);
+            if (r > 0.84) {
+              float2 sp = (cell + float2(0.2 + 0.6 * h21(cell + 7.7), 0.2 + 0.6 * h21(cell + 9.3))) * 48.0;
+              float2 dv = p - sp;
+              float d = length(dv);
+              float tw = 0.5 + 0.5 * sin(time * (0.9 + r * 3.0) + r * 61.0);
+              tw = tw * tw * tw;
+              float big = step(0.985, r);
+              float core = smoothstep(3.2 + 1.6 * tw + big * (3.0 + 3.0 * tw), 0.6, d);
+              float len = 6.0 + 26.0 * tw;
+              float flare = big * tw * (smoothstep(1.8, 0.0, abs(dv.x)) * smoothstep(len, 0.0, abs(dv.y)) + smoothstep(1.8, 0.0, abs(dv.y)) * smoothstep(len, 0.0, abs(dv.x)));
+              float warm = step(0.82, h21(cell + 5.5));
+              float3 sc = mix(float3(star.rgb), float3(1.0, 0.8, 0.42), warm * 0.65);
+              c = mix(c, sc, clamp((0.3 + 0.7 * tw) * core + flare, 0.0, 1.0) * stars);
+            }
+          }
+          return half4(half3(c), 1.0);
+        }
+      """
     }
   }
 
@@ -2110,27 +2071,10 @@ face "t9" {
       fill: true
       radius: 12
       clip: true
-      frost: num(tileFrost, 0) > 0 ? tileFrost : 16
-      background: alpha(lcdC, min(1, lcdA + (bl >= 1 ? 0.06 : bl > 0 ? 0.03 : 0)))
+      background: lcdC
       animate background: tween(450ms, "ease")
-      // 1 · the light guide's slow wash: it warms up as the light comes on and is the afterglow as it goes.
-      if gpu {
-        Shader { fill: true; fallback: alpha(background, 0); opacity: bl; animate opacity: tween(1600ms, "out"); uniforms: { glow: glowC, bg: background }; code: washCode }
-      } else {
-        Box { fill: true; opacity: bl; animate opacity: tween(1600ms, "out"); background: linear(0, 0, 0, 1, [alpha(glowC, 0), alpha(glowC, 0.04), alpha(glowC, 0.16)]) }
-      }
-      // 2 · three LEDs under the bottom edge: they snap on and off.
-      Box {
-        fill: true
-        opacity: bl
-        animate opacity: tween(140ms, "out")
-        Shader { fill: true; fallback: alpha(background, 0); uniforms: { glow: glowC, bg: background }; code: guideCode }
-      }
-      // 3 · the pixel grid under the ink, and the bezel's recess shadow under its top edge.
-      Shader { fill: true; fallback: alpha(background, 0); uniforms: { gap: alpha(background, 0.22), fg: foreground, wdp: lcdW }; code: gridCode }
-      if !gpu {
-        Box { fill: width; height: 10; background: linear(0, 0, 0, 1, [alpha(background, 0.28), alpha(background, 0)]) }
-      }
+      // 1 · the field: the Guide's Paper, its paper blotches and film grain, in the screen's colour.
+      Paper { base: lcdC }
       // 4 · the ink, which sits back while the light is off on the night screen.
       Column {
         fill: true

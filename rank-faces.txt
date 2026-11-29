@@ -1,0 +1,9 @@
+# The store's faces, best first, with their Elo, as tools/rank.py --faces rates them; CI publishes
+# them in this order after order.txt's pins, and puts faces not in it yet in the middle.
+# Generated, don't edit.
+zachatrocity/feed  # 1631
+s0ulx3/categorias  # 1566
+dillacorn/omagara  # 1500
+howieduhzit/spawn  # 1500
+virrann/daily-learning  # 1434
+howieduhzit/daybook  # 1369

@@ -34,9 +34,9 @@ jobs:
           java-version: 21
       - name: Order
         # The ids order.txt lists keep their place, and every other widget, face and app goes before
-        # its "...": the widgets rank.txt rates best first and the apps rank-apps.txt does (tools/rank.py),
-        # so "all" and every category tab open on the best, and in their middle whatever it hasn't rated
-        # yet, faces with the widgets, in a new shuffled order for every push. Seeded by the commit, so
+        # its "...": the widgets rank.txt rates best first, the faces rank-faces.txt does and the apps
+        # rank-apps.txt does (tools/rank.py), so "all" and every category tab open on the best, and in
+        # their middle whatever it hasn't rated yet, in a new shuffled order for every push. Seeded by the commit, so
         # re-running a push publishes the same order.
         run: |
           listed=$(sed 's/#.*//; s/[[:space:]]//g; /^$/d' order.txt)
@@ -49,7 +49,7 @@ jobs:
             half=$(( $(echo "$ranked" | grep -c . || true) / 2 ))
             { echo "$ranked" | head -n "$half"; echo "$unranked"; echo "$ranked" | tail -n +$((half + 1)); }
           }
-          rest=$({ place rank.txt widgets/*/*/ faces/*/*/; place rank-apps.txt apps/*/*/; } | grep .)
+          rest=$({ place rank.txt widgets/*/*/; place rank-faces.txt faces/*/*/; place rank-apps.txt apps/*/*/; } | grep .)
           grep -qx '\.\.\.' order.txt || echo ... >> order.txt
           { sed '/^\.\.\.$/,$d' order.txt; echo "$rest"; sed -n '/^\.\.\.$/,$p' order.txt; } > order.tmp
           mv order.tmp order.txt

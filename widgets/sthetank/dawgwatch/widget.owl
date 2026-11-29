@@ -3,7 +3,7 @@
 widget "dawgwatch" {
   meta {
     description: "Washington Huskies football dashboard: live score, live betting odds, ESPN win probability, stats, schedule, Big Ten standings, and team news"
-    version: "1.6"
+    version: "1.7"
     license: "MIT"
     category: "sport"
     owl: 19
@@ -44,8 +44,6 @@ widget "dawgwatch" {
   let highlightBg     = alpha(primaryColor, 0.30)
   let barFillColor    = secondaryColor
   let liveColor       = accentColor
-  let teamText        = foreground
-  let accentText      = mix(accentColor, foreground, 0.55)
 
   let teamInfo = schedule.team ?? {}
   let recordStr = teamInfo.recordSummary ?? "–"
@@ -203,7 +201,9 @@ widget "dawgwatch" {
   source liveOdds = http(fgIsLive && fgId != "" ? "${espnCore}/events/${enc(fgId)}/competitions/${enc(fgId)}/odds" : null) every 20s json timeout 15s status
   source preOdds = http(!fgIsLive && fgId != "" ? "${espnCore}/events/${enc(fgId)}/competitions/${enc(fgId)}/odds" : null) every 1h json timeout 15s status
   source gamePredictor = http(fgId != "" ? "${espnCore}/events/${enc(fgId)}/competitions/${enc(fgId)}/predictor" : null) every 1h json timeout 15s status
-  source gameSummary = http((fgIsLive || fgIsFinal) && fgId != "" ? "https://site.api.espn.com/apis/site/v2/sports/football/college-football/summary?event=${enc(fgId)}" : null) every 1h json timeout 20s status
+  source liveSummary = http(fgIsLive && fgId != "" ? "https://site.api.espn.com/apis/site/v2/sports/football/college-football/summary?event=${enc(fgId)}" : null) every 2m json timeout 20s status
+  source finalSummary = http(fgIsFinal && fgId != "" ? "https://site.api.espn.com/apis/site/v2/sports/football/college-football/summary?event=${enc(fgId)}" : null) every 1h json timeout 20s status
+  let gameSummary = fgIsLive ? liveSummary : finalSummary
   let gsTeamEntry = (gameSummary != null && gameSummary.ok ? gameSummary.out.leaders : []) .find(t => str(t.team.id ?? "") == "264")
   let gsLeaders = (gsTeamEntry.leaders ?? []).map(ld => ({
     cat: replace(ld.shortDisplayName ?? ld.displayName ?? "", " Yards", ""),

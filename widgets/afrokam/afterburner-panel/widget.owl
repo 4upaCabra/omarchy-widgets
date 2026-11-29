@@ -1,0 +1,173 @@
+widget "MSI Afterburner" {
+  meta {
+    owl: 16
+    description: "Monitor de rendimiento estilo Afterburner para Omarchy"
+    version: "1.0.0"
+    license: "MIT"
+    category: "system"
+  }
+  size: 4x3
+  minSize: 4x3
+  padding: 0
+  background: #0d0d0d
+
+  requires { pacman: ["coreutils", "gawk", "procps-ng"] }
+
+  strings {
+    en {
+      cpu: "CPU"
+      mem: "MEM"
+      disk: "DISK"
+      temp: "TEMP"
+      battery: "BATTERY"
+      brightness: "BRIGHTNESS"
+      storage: "STORAGE"
+      free: "free"
+    }
+    es {
+      cpu: "CPU"
+      mem: "MEM"
+      disk: "DISK"
+      temp: "TEMP"
+      battery: "BATERÍA"
+      brightness: "BRILLO"
+      storage: "ALMACENAMIENTO"
+      free: "libre"
+    }
+  }
+
+  // Two /proc/stat reads a second apart give the real CPU percentage.
+  source cpuRaw = cmd('read -r tag u1 n1 s1 i1 rest < /proc/stat; sleep 1; read -r tag u2 n2 s2 i2 rest < /proc/stat; b=$((u1+n1+s1)); a=$((u2+n2+s2)); d=$((a-b+i2-i1)); echo $(( d>0 ? (a-b)*100/d : 0 ))') every 5s
+  source memRaw = cmd("free -b | awk '/Mem:/ {print $2, $3}'") every 5s
+  source diskRaw = cmd("df -B1 --output=avail,pcent / | tail -1") every 5s
+  source bat = android.battery
+  source modes = android.modes
+
+  // Virtual coordinates 0..1000 in X and 0..690 in Y: the same scale on
+  // both axes for a 4x3 tile, with no stretching or gaps.
+  Canvas {
+    let sx = width / 1000
+    let sy = height / 690
+    let u = min(sx, sy)
+
+    let dark0 = #0b0b0d
+    let line = #3a3a42
+    let lineHi = #5b5b64
+    let txt = #d6d6dc
+    let white = #ffffff
+    let cyan = #00e5ff
+    let cyanDark = #007f96
+    let msiGreen = #76B900
+
+    let cpu = cpuRaw == null ? null : num(cpuRaw, 0)
+    let memTotal = num(words(memRaw)[0], 1)
+    let memUsed = num(words(memRaw)[1], 0)
+    let memPct = memTotal > 0 ? memUsed / memTotal * 100 : 0
+    let diskAvail = num(words(diskRaw)[0], 0)
+    let diskPctRaw = words(diskRaw)[1]
+    let diskPctNum = diskPctRaw == null ? -1 : num(replace(diskPctRaw, "%", ""), -1)
+    let diskPct = diskPctNum >= 0 ? diskPctNum : null
+    let temp = bat.temp
+    // No invented fallbacks: until a source arrives the value stays null,
+    // so the tile shows "…" rather than a decorative 50%.
+    let battery = bat.level
+    let brightness = modes.brightness
+    let storage = diskPct
+
+    // Classic window background and bevel.
+    rect(0, 0, width, height, fill: #0d0d0d)
+    rect(2 * u, 2 * u, width - 4 * u, height - 4 * u, stroke: alpha(white, 0.06), width: 1 * u)
+    line(0, 0, width, 0, stroke: lineHi, width: 2 * u)
+    line(0, 0, 0, height, stroke: lineHi, width: 2 * u)
+    line(0, height, width, height, stroke: dark0, width: 2 * u)
+    line(width, 0, width, height, stroke: dark0, width: 2 * u)
+    line(5 * u, 5 * u, width - 5 * u, 5 * u, stroke: alpha(white, 0.05), width: 1 * u)
+
+    // Four live data bars.
+    let bars = [
+      {label: str.cpu,  value: cpu == null ? "…" : "${round(cpu)}%",
+       fill: (cpu ?? 0) / 100},
+      {label: str.mem,  value: memRaw == null ? "…" : "${fixed(memUsed / 1073741824, 1)}G / ${fixed(memTotal / 1073741824, 1)}G",
+       fill: clamp(memPct / 100, 0, 1)},
+      {label: str.disk, value: diskRaw == null ? "…" : "${fmtBytes(diskAvail)} ${str.free}",
+       fill: clamp(diskPct / 100, 0, 1)},
+      {label: str.temp, value: temp == null ? "N/A" : "${round(temp)}°C",
+       fill: temp == null ? 0 : clamp(temp / 80, 0, 1)}
+    ]
+    for d, i in bars {
+      let y = 45 * sy + i * 78 * sy
+      text(d.label, 20 * sx, y + 25 * u, size: 26 * u, color: txt)
+      let g = msiGreen
+      for j in range(36) {
+        let bx = (100 + j * 16) * sx
+        if j < round(d.fill * 36) {
+          rect(bx, y + 15 * u, 13 * u, 20 * u, radius: 1 * u, fill: g)
+          line(bx + 1 * u, y + 16 * u, bx + 12 * u, y + 16 * u, stroke: alpha(white, 0.22), width: 0.8 * u)
+        } else {
+          rect(bx, y + 15 * u, 13 * u, 20 * u, radius: 1 * u, fill: #2a2a33)
+        }
+      }
+      text(d.value, 976 * sx, y + 26 * u, size: 34 * u, color: white, bold: true, align: end)
+    }
+
+    // Central panel: three controls backed by live phone data.
+    rect(16 * sx, 320 * sy, 968 * sx, 355 * sy, radius: 3 * u,
+         fill: linear(16 * sx, 320 * sy, 16 * sx, 675 * sy, [#242429, #1a1a1e]), stroke: line, width: 1.2 * u)
+    line(18 * sx, 322 * sy, 982 * sx, 322 * sy, stroke: alpha(white, 0.05), width: 1 * u)
+
+    let ctrls = [
+      {label: str.battery,    val: battery == null ? "…" : "${round(battery)}%",
+       frac: battery == null ? null : clamp(battery / 100, 0, 1), y: 370},
+      {label: str.brightness, val: brightness == null ? "…" : "${round(brightness)}%",
+       frac: brightness == null ? null : clamp(brightness / 100, 0, 1), y: 495},
+      {label: str.storage,    val: storage == null ? "…" : "${round(storage)}%",
+       frac: storage == null ? null : clamp(storage / 100, 0, 1), y: 620}
+    ]
+    for c, i in ctrls {
+      let y = c.y * sy
+      // Shared vertical center: labels and values are drawn at y + 8*u, so
+      // icons, slider and value box use exactly the same center.
+      let cy = y + 8 * u
+      let ix = 55 * sx
+
+      if i == 0 {
+        // Battery icon at the real level.
+        rect(ix - 18 * u, cy - 11 * u, 34 * u, 22 * u, radius: 2 * u, stroke: #a2a8b1, width: 1.8 * u)
+        rect(ix + 16 * u, cy - 5 * u, 4 * u, 10 * u, fill: #a2a8b1)
+        if c.frac != null {
+          rect(ix - 15 * u, cy - 8 * u, 28 * u * c.frac, 16 * u, fill: cyan)
+        }
+      } else if i == 1 {
+        // Sun icon for brightness.
+        circle(ix, cy, 9 * u, stroke: #a2a8b1, width: 2 * u)
+        for k in range(8) {
+          rotate(k * 45, ix, cy) { line(ix, cy - 13 * u, ix, cy - 19 * u, stroke: #a2a8b1, width: 1.6 * u) }
+        }
+      } else {
+        // Disk icon for storage.
+        rect(ix - 19 * u, cy - 13 * u, 38 * u, 26 * u, radius: 2 * u, stroke: #a2a8b1, width: 1.8 * u)
+        line(ix - 14 * u, cy - 5 * u, ix + 14 * u, cy - 5 * u, stroke: #a2a8b1, width: 1.2 * u)
+        circle(ix + 12 * u, cy + 7 * u, 2.5 * u, fill: #5fe08a)
+      }
+
+      text(c.label, 95 * sx, cy, size: 24 * u, color: txt, bold: true)
+
+      let tx = 330 * sx
+      let tw = 430 * u
+      let ty = cy - 6 * u
+      rect(tx, ty, tw, 12 * u, radius: 6 * u, fill: #0e0e12, stroke: #363640, width: 1 * u)
+      line(tx + 2 * u, ty + 2 * u, tx + tw - 2 * u, ty + 2 * u, stroke: alpha(white, 0.06), width: 1 * u)
+      if c.frac != null {
+        let kx = tx + c.frac * tw
+        circle(kx, ty + 6 * u, 11 * u,
+               fill: radial(kx - 2 * u, ty + 2 * u, 14 * u, [#8ffaff, cyan, cyanDark]),
+               stroke: #0a0a0c, width: 1 * u)
+        circle(kx - 2 * u, ty + 3 * u, 2.5 * u, fill: alpha(white, 0.75))
+      }
+
+      let bx = 800 * sx
+      rect(bx, cy - 22 * u, 150 * u, 44 * u, radius: 3 * u, fill: #0d0d11, stroke: #e8e8ee, width: 1.4 * u)
+      text(c.val, bx + 75 * u, cy, size: 30 * u, color: white, bold: true, align: center)
+    }
+  }
+}

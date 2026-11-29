@@ -1,9 +1,9 @@
 widget "My Matches – Football" {
-  page: 2
-  order: 1
   size: 6x4
   minSize: 3x3
-  meta { description: "Live football scores, standings and fixtures for your favourite clubs and national teams — matchday browsing, rivals, Europe tabs, Top-5 leagues and match reminders (ESPN)."; version: "5.3"; license: "MIT"; category: "sport"; owl: 9 }
+  meta { description: "Live football scores, standings and fixtures for your favourite clubs and national teams — matchday browsing, rivals, Europe tabs, Top-5 leagues and match reminders (ESPN)."; version: "5.4"; license: "MIT"; category: "sport"; owl: 9 }
+  // v5.4 : les abréviations passent en argument ($1) au lieu d'être collées
+  // dans les scripts ; games toutes les heures, extra toutes les 3 h ; page/order retirés.
   // v5.3 : partage débloqué — exigence store, toute valeur de widget dans une
   // commande passe par sh() hors guillemets : les 4 sources (games, seasonAll,
   // standings, liveM) exécutent maintenant cmd("bash -c ${sh(script)}") ; les
@@ -67,7 +67,7 @@ widget "My Matches – Football" {
   // fetchedAt change à chaque run pour que 'on games' détecte la fin du refresh
   // même si les matchs sont identiques (succès comme échec via status).
   let gamesScript = """    tmp=$(mktemp -d)
-    WANT='""" + favStr + """'
+    WANT=$1
     if [ -z "$WANT" ]; then printf '[]'; rm -rf "$tmp"; exit 0; fi
     CLUBS="fra.1 fra.2 fra.coupe_de_france uefa.europa uefa.europa.conf eng.1 esp.1 ger.1 ita.1 uefa.champions"
     NATS="uefa.nations fifa.worldq.uefa fifa.friendly"
@@ -277,13 +277,13 @@ PERLEOF
     cat "$tmp/games.json" | jq -c --argjson f "$(date +%s)" 'map(. + {fetchedAt: $f})'
     rm -rf "$tmp"
   """
-  source games = cmd("bash -c ${sh(gamesScript)}") every 15m json timeout 150s status
+  source games = cmd("bash -c ${sh(gamesScript)} _ ${sh(favStr)}") every 1h json timeout 150s status
 
   // Saison complete (12 h) : saison Aout-Juillet dynamique (annee en cours),
   // mois hors fenetre games, en complement sans chevauchement (pas de doublons).
   // L'ecran affiche 100 % de la saison en ALL comme par equipe.
   let seasonScript = """    tmp=$(mktemp -d)
-    WANT='""" + favStr + """'
+    WANT=$1
     if [ -z "$WANT" ]; then printf '[]'; rm -rf "$tmp"; exit 0; fi
     CLUBS="fra.1 fra.2 fra.coupe_de_france uefa.europa uefa.europa.conf eng.1 esp.1 ger.1 ita.1 uefa.champions"
     NATS="uefa.nations fifa.worldq.uefa fifa.friendly"
@@ -378,7 +378,7 @@ PERLEOF
     cat "$tmp/season.json"
     rm -rf "$tmp"
   """
-  source seasonAll = cmd("bash -c ${sh(seasonScript)}") every 12h json timeout 240s
+  source seasonAll = cmd("bash -c ${sh(seasonScript)} _ ${sh(favStr)}") every 12h json timeout 240s
 
   // Journees (position dans le calendrier de saison) : quasi fixes, toutes les 12 h.
   // Le schedule ESPN ne renvoie que les matchs joués : rounds exacts pour le passé,
@@ -408,7 +408,7 @@ PERLEOF
   """) every 12h json timeout 60s
   // Classements : changent au rythme des matchs joués, toutes les 6 h.
   let standingsScript = """    tmp=$(mktemp -d)
-    WANT='""" + favStr + """'
+    WANT=$1
     TABLES="fra.1 fra.2 uefa.europa uefa.europa.conf uefa.nations fifa.worldq.uefa eng.1 esp.1 ger.1 ita.1 uefa.champions"
     tagof() {
       if [ "$1" = "fra.1" ]; then printf 'L1'
@@ -459,7 +459,7 @@ PERLEOF
     cat "$tmp/merged.json"
     rm -rf "$tmp"
   """
-  source standings = cmd("bash -c ${sh(standingsScript)}") every 6h json timeout 60s
+  source standings = cmd("bash -c ${sh(standingsScript)} _ ${sh(favStr)}") every 6h json timeout 60s
 
   // Catalogue des équipes sélectionnables (recherche libre) : toutes les
   // équipes des 12 ligues suivies, 1 fois par jour. La recherche filtre
@@ -654,7 +654,7 @@ PERLEOF
     wait
     cat "$tmp/extra.json"
     rm -rf "$tmp"
-  """) every 30m json timeout 150s
+  """) every 3h json timeout 150s
 
   // Direct (toutes les 5 min) : scoreboards du jour et de la veille pour
   // Direct (v4.6) : à la minute et UNIQUEMENT les matchs en cours (ou au
@@ -673,7 +673,7 @@ PERLEOF
   let liveScript = """
     tmp=$(mktemp -d)
     now=$(date +%s)
-    WANT='""" + favStr + """'
+    WANT=$1
     LGD=$(jq -rcs --arg want "$WANT" --argjson now "$now" '
       ($want | split(",") | map(select(. != ""))) as $wl |
       map(if type == "object" then (.items // []) else . end) | add // []
@@ -720,7 +720,7 @@ PERLEOF
     jq -cs --argjson now "$now" '{at: $now, items: unique_by(.id)}' "$tmp"/*.jsonl 2>/dev/null || printf '{"at":%s,"items":[]}' "$now"
     rm -rf "$tmp"
   """
-  source liveM = cmd("bash -c ${sh(liveScript)}") every 1m json timeout 90s
+  source liveM = cmd("bash -c ${sh(liveScript)} _ ${sh(favStr)}") every 1m json timeout 90s
 
   // Phase finale des 3 coupes d'Europe (arbre du tournoi) : scoreboards des
   // mois de Fevrier a Mai de la saison en cours (mensuels comme extra, 12

@@ -1,0 +1,689 @@
+widget "smoke" {
+  size: 4x2
+  minSize: 3x2
+  padding: 10
+  fps: todayCount == 0 ? 1 : modes.saver ? (sinceTap < 1.5 ? 12 : 2) : (sinceTap < 1.5 ? 24 : 8)
+
+  meta {
+    owl: 23
+    description: "Pixel-terminal daily smoke tracker with animated ember sprite, smoke-free timer, 7/14-day pixel chart, and daily timestamp log"
+    version: "1.1"
+    license: "MIT"
+    category: "productivity"
+  }
+  requires { pacman: [] }
+
+  source now = clock every 1s
+  source modes = android.modes
+
+  state day = "" persist
+  state limit = 10 persist
+  state log = {} persist
+  state events = [] persist
+  state tapAt = -100
+  state press = ""
+  state confirmReset = 0
+
+  let validEvents = sort(events.filter(t => t != null))
+  let today = now != null ? fmtTime(now, "yyyyMMdd") : ""
+  let todayNoon = today != "" ? (parseTime(today, "yyyyMMdd") ?? now) + 43200 : null
+  let todayEvents = today != "" ? validEvents.filter(t => fmtTime(t, "yyyyMMdd") == today) : []
+  let todayCount = len(todayEvents)
+  let eventsByDay = today != "" ? groupBy(validEvents, t => fmtTime(t, "yyyyMMdd")) : {}
+
+  let compact = (tileWidth ?? 400) < 340
+  let sinceTap = todayCount > 0 ? (time >= tapAt ? time - tapAt : 1000) : 1000
+
+  // Archive past days from events into log when the calendar day changes, keeping 30 days of raw events.
+  when now != null && today != "" && today != day {
+    let pastKeys = keys(eventsByDay).filter(dk => dk != today)
+    log = reduce(pastKeys, (acc, dk) => set(acc, dk, len(get(eventsByDay, dk, []))), log)
+    events = validEvents.filter(t => t >= now - 30 * 86400)
+    confirmReset = 0
+    day = today
+  }
+
+  let lastAt = len(validEvents) > 0 ? last(validEvents) : 0
+  let cleanSec = lastAt > 0 && now != null ? max(0, now - lastAt) : 0
+  let cleanStr = lastAt == 0 ? "NO LOGS" : cleanSec < 60 ? "${cleanSec}s" : fmtDuration(cleanSec)
+  let cleanClock = lastAt == 0 ? "--:--:--" : cleanSec >= 86400 ? "${floor(cleanSec / 86400)}d ${pad(floor((cleanSec % 86400) / 3600), 2, "0")}:${pad(floor((cleanSec % 3600) / 60), 2, "0")}:${pad(cleanSec % 60, 2, "0")}" : "${pad(floor(cleanSec / 3600), 2, "0")}:${pad(floor((cleanSec % 3600) / 60), 2, "0")}:${pad(cleanSec % 60, 2, "0")}"
+  let avgGap = len(todayEvents) >= 2 ? max(0, floor((last(todayEvents) - first(todayEvents)) / (len(todayEvents) - 1))) : 0
+  let avgGapStr = len(todayEvents) < 2 ? "--" : avgGap < 60 ? "${avgGap}s" : fmtDuration(avgGap)
+
+  let ratio = limit > 0 ? todayCount / limit : 0
+  let statusColor = todayCount == 0 ? green : ratio <= 0.5 ? green : todayCount < limit ? yellow : todayCount == limit ? orange : red
+  let statusTag = todayCount == 0 ? "[CLEAN]" : todayCount < limit ? "[OK]" : todayCount == limit ? "[CAP]" : "[OVER +${todayCount - limit}]"
+  let remText = todayCount == 0 ? "${limit} BUDGET" : todayCount < limit ? "${limit - todayCount} LEFT" : todayCount == limit ? "AT LIMIT" : "+${todayCount - limit} OVER"
+
+  let WD = {"Mon": "M", "Tue": "T", "Wed": "W", "Thu": "T", "Fri": "F", "Sat": "S", "Sun": "S"}
+  let days14 = range(14).map(i => {
+    i: i,
+    k: 13 - i,
+    tDay: todayNoon != null ? todayNoon - (13 - i) * 86400 : null,
+    dk: todayNoon != null ? fmtTime(todayNoon - (13 - i) * 86400, "yyyyMMdd") : ""
+  }).map(b => {
+    i: b.i,
+    k: b.k,
+    v: b.dk == today ? todayCount : (len(get(eventsByDay, b.dk, [])) > 0 ? len(get(eventsByDay, b.dk, [])) : get(log, b.dk, 0)),
+    d: b.tDay != null ? get(WD, fmtTime(b.tDay, "EEE", null, "en"), "?") : "?",
+    dd: b.tDay != null ? fmtTime(b.tDay, "dd") : "--"
+  })
+  let days7 = drop(days14, 7).map(b => merge(b, {i: b.i - 7}))
+  let top7 = reduce(days7, (m, b) => max(m, b.v), max(limit, 1))
+  let top14 = reduce(days14, (m, b) => max(m, b.v), max(limit, 1))
+  let sum7 = sum(days7.map(b => b.v))
+  let avg7 = round(sum7 / 7, 1)
+  let underCap14 = len(days14.filter(b => b.v <= limit))
+
+  let cigLit = [
+    "..eEh..",
+    ".cEhEa.",
+    "cEaAAAc",
+    "waAAaas",
+    "HWWwwSR",
+    "HWWwwSR",
+    "HWwwsSR",
+    "HWWwwSR",
+    "HWWwwSR",
+    "HWwwsSR",
+    "HWWwwSR",
+    "HWWwwSR",
+    "HWwwsSR",
+    "HWWwwSR",
+    "HWWwwSR",
+    "HWwwsSR",
+    "HWWwwSR",
+    "HWWwwSR",
+    "HWwwsSR",
+    "HWWwwSR",
+    "Gggbbdd",
+    "kFfdfdD",
+    "kfFffDr",
+    "kFfdFfD",
+    "kffFffr",
+    "kFffFdD",
+    "kffFffr",
+    "kfddfdD"
+  ]
+  let cigClean = [
+    "HWWwwSR",
+    "HWWwwSR",
+    "HWwwsSR",
+    "HWWwwSR",
+    "HWWwwSR",
+    "HWwwsSR",
+    "HWWwwSR",
+    "HWWwwSR",
+    "HWwwsSR",
+    "HWWwwSR",
+    "HWWwwSR",
+    "HWwwsSR",
+    "HWWwwSR",
+    "HWWwwSR",
+    "HWwwsSR",
+    "HWWwwSR",
+    "HWWwwSR",
+    "HWwwsSR",
+    "HWWwwSR",
+    "HWWwwSR",
+    "Gggbbdd",
+    "kFfdfdD",
+    "kfFffDr",
+    "kFfdFfD",
+    "kffFffr",
+    "kFffFdD",
+    "kffFffr",
+    "kfddfdD"
+  ]
+
+  onTap: screen()
+
+  component EmberBox(lit) {
+    Box {
+      fill: true
+      background: alpha(color0, 0.7)
+      border: 1
+      borderColor: lit ? alpha(statusColor, 0.4) : alpha(green, 0.55)
+      radius: 4 * corners
+      clip: true
+
+      Canvas {
+        fill: true
+        let px = max(2, min(floor((width - 14) / 7), floor((height - 46) / 28), 3))
+        let cigW = 7 * px
+        let cigH = 28 * px
+        let ox = floor((width - cigW) / 2)
+        let oy = floor(height - 18 - cigH)
+
+        // Subtle CRT scanlines
+        for row in range(floor(height / 4)) {
+          rect(0, row * 4, width, 1, fill: alpha(foreground, 0.025))
+        }
+
+        // Terminal corner ticks
+        let tickCol = lit ? alpha(statusColor, 0.55) : alpha(green, 0.55)
+        rect(3, 3, 5, 1, fill: tickCol)
+        rect(3, 3, 1, 5, fill: tickCol)
+        rect(width - 8, 3, 5, 1, fill: tickCol)
+        rect(width - 4, 3, 1, 5, fill: tickCol)
+
+        if lit {
+          let pulse = 0.55 + 0.45 * sin(time * (sinceTap < 1.5 ? 12 : 3))
+          let tipX = ox + 3 * px
+
+          // Drop shadow behind cigarette body for depth
+          rect(ox + cigW, oy + 3 * px, max(2, px - 1), cigH - 3 * px, fill: alpha(#000000, 0.35))
+          rect(ox + 2, oy + cigH, cigW, max(2, px - 1), fill: alpha(#000000, 0.35))
+
+          // Layered ember glow halo at top tip
+          rect(ox - px, oy - px, cigW + 2 * px, 5 * px, fill: alpha(orange, 0.14 * pulse))
+          rect(ox, oy, cigW, 3 * px, fill: alpha(red, 0.16 * pulse))
+
+          // Rising wispy pixel smoke curls
+          for i in range(7) {
+            let p = (time * 0.35 + i / 7) % 1
+            let sx = floor(tipX + sin(p * 7.2 + i * 1.35) * px * 2.1)
+            let sy = floor(oy - px - p * max(14, oy - 7))
+            let sz = p > 0.55 ? px + 1 : px
+            rect(sx, sy, sz, px, fill: alpha(mix(muted, foreground, 0.55), (1 - p) * 0.78))
+            if p > 0.25 && i % 2 == 0 {
+              rect(sx + px, sy + px, max(1, px - 1), max(1, px - 1), fill: alpha(muted, (1 - p) * 0.42))
+            }
+          }
+
+          // Extra ember sparks right after +1
+          if sinceTap < 1.2 {
+            for i in range(7) {
+              let sp = sinceTap / 1.2
+              let sx = floor(tipX + (hash(i, 7) - 0.5) * px * 6)
+              let sy = floor(oy - sp * (18 + hash(i, 8) * 14) + sp * sp * 8)
+              rect(sx, sy, max(2, px - 1), max(2, px - 1), fill: alpha(i % 2 == 0 ? yellow : orange, 1 - sp))
+            }
+          }
+
+          sprite(cigLit, ox, oy, px, palette: {
+            k: mix(orange, foreground, 0.2),
+            F: mix(orange, yellow, 0.45),
+            f: orange,
+            d: mix(orange, color0, 0.22),
+            D: mix(orange, color0, 0.42),
+            r: mix(orange, color0, 0.56),
+            G: mix(yellow, foreground, 0.4),
+            g: yellow,
+            b: mix(yellow, color0, 0.35),
+            H: foreground,
+            W: mix(foreground, muted, 0.08),
+            w: mix(foreground, muted, 0.22),
+            s: mix(foreground, muted, 0.45),
+            S: muted,
+            R: mix(muted, color0, 0.38),
+            A: mix(muted, foreground, 0.2),
+            a: mix(muted, color0, 0.25),
+            c: mix(red, color0, 0.45),
+            e: red,
+            E: orange,
+            h: mix(yellow, foreground, pulse * 0.55)
+          })
+
+          text("LIT", width / 2, height - 9, size: 8, font: mono, bold: true, align: center, color: alpha(statusColor, 0.85))
+        } else {
+          // Drop shadow behind unlit cigarette
+          rect(ox + cigW, oy + 2, max(2, px - 1), cigH - 2, fill: alpha(#000000, 0.32))
+          rect(ox + 2, oy + cigH, cigW, max(2, px - 1), fill: alpha(#000000, 0.32))
+
+          sprite(cigClean, ox, oy, px, palette: {
+            k: mix(orange, muted, 0.2),
+            F: mix(yellow, muted, 0.35),
+            f: mix(orange, muted, 0.3),
+            d: mix(orange, color0, 0.35),
+            D: mix(orange, color0, 0.52),
+            r: mix(orange, color0, 0.62),
+            G: mix(yellow, foreground, 0.2),
+            g: mix(yellow, muted, 0.25),
+            b: mix(yellow, color0, 0.42),
+            H: foreground,
+            W: mix(foreground, muted, 0.12),
+            w: mix(foreground, muted, 0.28),
+            s: mix(foreground, muted, 0.5),
+            S: muted,
+            R: mix(muted, color0, 0.4)
+          })
+
+          text("CLEAN", width / 2, height - 9, size: 8, font: mono, bold: true, align: center, color: green)
+        }
+      }
+    }
+  }
+
+  component BarChart(days, topVal, showValues = false) {
+    Canvas {
+      fill: true
+      let labelH = showValues ? 22 : 14
+      let chartTop = showValues ? 14 : 4
+      let baseY = height - labelH
+      let chartH = max(10, baseY - chartTop)
+      let n = max(1, len(days))
+      let stepW = width / n
+      let barW = min(14, max(4, floor(stepW * (showValues ? 0.58 : 0.56))))
+
+      // Subtle 50% grid line & dashed pixel limit line
+      let limY = clamp(baseY - round(limit / topVal * chartH), chartTop, baseY - 1)
+      let midY = floor((limY + baseY) / 2)
+      for gx in range(floor(width / 8)) {
+        rect(gx * 8, midY, 2, 1, fill: alpha(border, 0.35))
+      }
+      let dashStep = showValues ? 6 : 5
+      let dashW = showValues ? 4 : 3
+      for dx in range(floor(width / dashStep)) {
+        rect(dx * dashStep, limY, dashW, 1, fill: alpha(orange, showValues ? 0.55 : 0.45))
+      }
+
+      for b in days {
+        let cx = b.i * stepW + stepW / 2
+        let bx = floor(cx - barW / 2)
+        let isToday = b.k == 0
+        if b.v > 0 {
+          let bh = max(showValues ? 4 : 3, round(b.v / topVal * chartH))
+          let col = b.v > limit ? red : isToday ? accent : green
+          rect(bx, baseY - bh, barW, bh, fill: alpha(col, isToday ? 0.92 : 0.68))
+          rect(bx, baseY - bh, barW, 2, fill: col)
+          if showValues {
+            text("${b.v}", cx, baseY - bh - 7, size: 8, font: mono, align: center, color: col)
+          }
+        } else {
+          rect(bx, baseY - 2, barW, 2, fill: alpha(green, isToday ? 0.75 : 0.38))
+        }
+        text(b.d, cx, height - (showValues ? 13 : 5), size: 8, font: mono, bold: isToday, align: center, color: isToday ? accent : muted)
+        if showValues {
+          text(b.dd, cx, height - 4, size: 7, font: mono, align: center, color: isToday ? accent : alpha(muted, 0.7))
+        }
+      }
+    }
+  }
+
+  Column {
+    fill: true
+    gap: 6
+
+    // Top terminal prompt & live clean timer
+    Row {
+      fill: width
+      align: center
+      gap: 6
+      Text {
+        text: "> smoke.log"
+        font: mono; bold: true; fontSize: compact ? 10 : 11; color: accent; maxLines: 1
+      }
+      Text {
+        text: statusTag
+        font: mono; bold: true; fontSize: compact ? 9 : 10; color: statusColor; maxLines: 1
+      }
+      Spacer { weight: 1 }
+      Text {
+        text: lastAt == 0 ? "LAST --:--" : "LAST ${cleanStr}"
+        font: mono; fontSize: compact ? 9 : 10; color: lastAt == 0 ? muted : green; maxLines: 1
+      }
+    }
+
+    // Main body: pixel ember sprite + counter/meter/chart + tactile buttons
+    Row {
+      weight: 1
+      fill: width
+      gap: compact ? 6 : 8
+
+      EmberBox { lit: todayCount > 0; width: compact ? 58 : 74; fill: height }
+
+      Column {
+        weight: 1
+        fill: height
+        gap: 4
+
+        // Counter row
+        Row {
+          fill: width
+          align: bottom
+          gap: 4
+          Text {
+            text: pad(todayCount, 2, "0")
+            font: mono; bold: true; fontSize: compact ? 22 : 26; color: statusColor; maxLines: 1
+          }
+          Text {
+            text: "/${limit}"
+            font: mono; fontSize: compact ? 11 : 13; color: muted; maxLines: 1; padding: [0, 0, 0, 3]
+          }
+          Spacer { weight: 1 }
+          Text {
+            text: remText
+            font: mono; bold: true; fontSize: compact ? 9 : 10; color: statusColor; maxLines: 1; padding: [0, 0, 0, 4]
+          }
+        }
+
+        // Segmented pixel block meter
+        Canvas {
+          fill: width
+          height: 9
+          let segs = clamp(limit, 5, 18)
+          let gap = 2
+          let segW = (width - (segs - 1) * gap) / segs
+          let filled = todayCount == 0 ? 0 : todayCount >= limit ? segs : max(1, round(todayCount / limit * segs))
+          for i in range(segs) {
+            let sx = i * (segW + gap)
+            let on = i < filled
+            let segC = todayCount > limit ? red : statusColor
+            rect(sx, 1, segW, height - 2, fill: on ? segC : alpha(border, 0.32))
+            if on {
+              rect(sx, 1, segW, 2, fill: mix(segC, foreground, 0.35))
+            }
+          }
+        }
+
+        // 7-day pixel bar chart
+        BarChart { days: days7; topVal: top7; fill: width; weight: 1 }
+      }
+
+      // Tactile pixel-terminal +1 / -1 buttons
+      Column {
+        width: compact ? 48 : 58
+        fill: height
+        gap: 5
+
+        Box {
+          weight: 2
+          fill: width
+          align: center
+          background: press == "plus" ? alpha(statusColor, 0.34) : alpha(statusColor, 0.14)
+          border: 1
+          borderColor: statusColor
+          radius: 4 * corners
+          onPress: { press = "plus"; haptic("light") }
+          onRelease: press = ""
+          onTap: {
+            if now != null {
+              events = drop(validEvents + [now], max(0, len(validEvents) + 1 - 500))
+              tapAt = time
+              confirmReset = 0
+              haptic("medium")
+            }
+          }
+          Column {
+            gap: 0
+            align: center
+            Text { text: "+1"; font: mono; bold: true; fontSize: compact ? 15 : 17; color: foreground; align: center }
+            Text { text: "LOG"; font: mono; bold: true; fontSize: 8; color: statusColor; align: center }
+          }
+        }
+
+        Box {
+          weight: 1
+          fill: width
+          align: center
+          background: press == "minus" && todayCount > 0 ? alpha(muted, 0.28) : alpha(surface, 0.75)
+          border: 1
+          borderColor: todayCount > 0 ? alpha(border, 0.9) : alpha(border, 0.3)
+          radius: 4 * corners
+          onPress: {
+            if todayCount > 0 {
+              press = "minus"
+              haptic("light")
+            }
+          }
+          onRelease: press = ""
+          onTap: {
+            if todayCount > 0 {
+              events = validEvents.filter(t => fmtTime(t, "yyyyMMdd") != today) + take(todayEvents, todayCount - 1)
+              confirmReset = 0
+              haptic("light")
+            }
+          }
+          Text { text: "-1"; font: mono; bold: true; fontSize: 12; color: todayCount > 0 ? foreground : muted; align: center }
+        }
+      }
+    }
+  }
+
+  screen {
+    title: "smoke.log"
+
+    Column {
+      scroll: true
+      fill: width
+      gap: 12
+      padding: 14
+
+      // Header terminal status card
+      Row {
+        fill: width
+        gap: 12
+        padding: 12
+        background: alpha(surface, 0.7)
+        border: 1
+        borderColor: alpha(statusColor, 0.45)
+        radius: 4 * corners
+        align: center
+
+        EmberBox { lit: todayCount > 0; width: 72; height: 116 }
+
+        Column {
+          weight: 1
+          gap: 3
+          Text { text: "$ status --today"; font: mono; fontSize: 10; color: accent }
+          Row {
+            align: bottom
+            gap: 6
+            Text { text: pad(todayCount, 2, "0"); font: mono; bold: true; fontSize: 32; color: statusColor }
+            Text { text: "/ ${limit}  ${statusTag}"; font: mono; fontSize: 12; color: muted; padding: [0, 0, 0, 5] }
+          }
+          Text {
+            text: lastAt == 0 ? "SMOKE-FREE: ${fmtTime(now, "EEE dd MMM")}" : "CLEAN FOR  ${cleanClock}"
+            font: mono; bold: true; fontSize: 12; color: lastAt == 0 ? green : foreground
+          }
+          Text { text: remText; font: mono; fontSize: 10; color: statusColor }
+        }
+      }
+
+      // Action buttons row
+      Row {
+        fill: width
+        gap: 8
+
+        Box {
+          weight: 2
+          padding: [10, 12]
+          align: center
+          background: alpha(statusColor, 0.16)
+          border: 1
+          borderColor: statusColor
+          radius: 4 * corners
+          onTap: {
+            if now != null {
+              events = drop(validEvents + [now], max(0, len(validEvents) + 1 - 500))
+              tapAt = time
+              confirmReset = 0
+              haptic("medium")
+            }
+          }
+          Text { text: "[ +1 LOG SMOKE ]"; font: mono; bold: true; fontSize: 12; color: foreground; align: center }
+        }
+
+        Box {
+          weight: 1
+          padding: [10, 12]
+          align: center
+          background: alpha(surface, 0.7)
+          border: 1
+          borderColor: todayCount > 0 ? border : alpha(border, 0.35)
+          radius: 4 * corners
+          onTap: {
+            if todayCount > 0 {
+              events = validEvents.filter(t => fmtTime(t, "yyyyMMdd") != today) + take(todayEvents, todayCount - 1)
+              confirmReset = 0
+              haptic("light")
+            }
+          }
+          Text { text: "[ -1 ]"; font: mono; bold: true; fontSize: 12; color: todayCount > 0 ? foreground : muted; align: center }
+        }
+
+        Box {
+          weight: 1
+          padding: [10, 12]
+          align: center
+          background: confirmReset > 0 && now != null && now - confirmReset <= 5 ? alpha(red, 0.25) : alpha(surface, 0.7)
+          border: 1
+          borderColor: confirmReset > 0 && now != null && now - confirmReset <= 5 ? red : alpha(border, 0.5)
+          radius: 4 * corners
+          onTap: {
+            if confirmReset > 0 && now != null && now - confirmReset <= 5 {
+              events = validEvents.filter(t => fmtTime(t, "yyyyMMdd") != today)
+              if today != "" { log = remove(log, today) }
+              confirmReset = 0
+              haptic("medium")
+            } else if now != null {
+              confirmReset = now
+              haptic("light")
+            }
+          }
+          Text {
+            text: confirmReset > 0 && now != null && now - confirmReset <= 5 ? "CONFIRM?" : "RESET"
+            font: mono; bold: true; fontSize: 11; color: confirmReset > 0 && now != null && now - confirmReset <= 5 ? red : muted; align: center
+          }
+        }
+      }
+
+      // 4-tile summary row
+      Row {
+        fill: width
+        gap: 8
+
+        Column {
+          weight: 1; padding: 8; gap: 2
+          background: alpha(surface, 0.5); border: 1; borderColor: alpha(border, 0.6); radius: 4 * corners
+          Text { text: "7D AVG"; font: mono; fontSize: 9; color: muted }
+          Text { text: "${avg7}"; font: mono; bold: true; fontSize: 16; color: avg7 <= limit ? green : red }
+        }
+        Column {
+          weight: 1; padding: 8; gap: 2
+          background: alpha(surface, 0.5); border: 1; borderColor: alpha(border, 0.6); radius: 4 * corners
+          Text { text: "7D TOTAL"; font: mono; fontSize: 9; color: muted }
+          Text { text: "${sum7}"; font: mono; bold: true; fontSize: 16; color: foreground }
+        }
+        Column {
+          weight: 1; padding: 8; gap: 2
+          background: alpha(surface, 0.5); border: 1; borderColor: alpha(border, 0.6); radius: 4 * corners
+          Text { text: "UNDER CAP"; font: mono; fontSize: 9; color: muted }
+          Text { text: "${underCap14}/14d"; font: mono; bold: true; fontSize: 16; color: accent }
+        }
+        Column {
+          weight: 1; padding: 8; gap: 2
+          background: alpha(surface, 0.5); border: 1; borderColor: alpha(border, 0.6); radius: 4 * corners
+          Text { text: "AVG GAP"; font: mono; fontSize: 9; color: muted }
+          Text { text: avgGapStr; font: mono; bold: true; fontSize: 14; color: foreground; maxLines: 1 }
+        }
+      }
+
+      // 14-day pixel history chart
+      Column {
+        fill: width
+        padding: 12
+        gap: 6
+        background: alpha(surface, 0.55)
+        border: 1
+        borderColor: alpha(border, 0.65)
+        radius: 4 * corners
+
+        Row {
+          fill: width
+          Text { text: "$ history --days 14"; font: mono; bold: true; fontSize: 11; color: accent; weight: 1 }
+          Text { text: "cap: ${limit}"; font: mono; fontSize: 10; color: orange }
+        }
+
+        BarChart { days: days14; topVal: top14; showValues: true; fill: width; height: 124 }
+      }
+
+      // Daily budget config
+      Row {
+        fill: width
+        padding: 10
+        gap: 6
+        align: center
+        background: alpha(surface, 0.55)
+        border: 1
+        borderColor: alpha(border, 0.65)
+        radius: 4 * corners
+
+        Text { text: "DAILY CAP"; font: mono; bold: true; fontSize: 11; color: muted; weight: 1; maxLines: 1 }
+        Box {
+          width: 38; height: 32; align: center
+          background: alpha(surface, 0.9); border: 1; borderColor: border; radius: 3 * corners
+          onTap: { limit = max(1, limit - 5); haptic("light") }
+          Text { text: "-5"; font: mono; fontSize: 11; color: foreground; align: center }
+        }
+        Box {
+          width: 38; height: 32; align: center
+          background: alpha(surface, 0.9); border: 1; borderColor: border; radius: 3 * corners
+          onTap: { limit = max(1, limit - 1); haptic("light") }
+          Text { text: "-1"; font: mono; fontSize: 11; color: foreground; align: center }
+        }
+        Text { text: pad(limit, 2, "0"); font: mono; bold: true; fontSize: 15; color: accent; width: 32; align: center }
+        Box {
+          width: 38; height: 32; align: center
+          background: alpha(surface, 0.9); border: 1; borderColor: border; radius: 3 * corners
+          onTap: { limit = min(50, limit + 1); haptic("light") }
+          Text { text: "+1"; font: mono; fontSize: 11; color: foreground; align: center }
+        }
+        Box {
+          width: 38; height: 32; align: center
+          background: alpha(surface, 0.9); border: 1; borderColor: border; radius: 3 * corners
+          onTap: { limit = min(50, limit + 5); haptic("light") }
+          Text { text: "+5"; font: mono; fontSize: 11; color: foreground; align: center }
+        }
+      }
+
+      // Today's timestamp log
+      Column {
+        fill: width
+        padding: 12
+        gap: 6
+        background: alpha(surface, 0.55)
+        border: 1
+        borderColor: alpha(border, 0.65)
+        radius: 4 * corners
+
+        Row {
+          fill: width
+          Text { text: "$ tail -n today.log"; font: mono; bold: true; fontSize: 11; color: accent; weight: 1 }
+          Text { text: "${len(todayEvents)} entries"; font: mono; fontSize: 10; color: muted }
+        }
+
+        if len(todayEvents) == 0 {
+          Text { text: "> clean day so far — no smokes logged."; font: mono; fontSize: 11; color: green; padding: [4, 0] }
+        } else {
+          for t, idx in reverse(todayEvents) key "${t}-${idx}" {
+            let numIdx = len(todayEvents) - idx
+            let prevT = numIdx >= 2 ? todayEvents[numIdx - 2] : 0
+            let gapS = prevT > 0 ? max(0, t - prevT) : 0
+            let gapLabel = prevT == 0 ? "first today" : gapS < 60 ? "+${gapS}s" : "+${fmtDuration(gapS)}"
+            Row {
+              fill: width
+              gap: 8
+              Text { text: "#${pad(numIdx, 2, "0")}"; font: mono; bold: true; fontSize: 11; color: accent; width: 32 }
+              Text { text: fmtTime(t, "HH:mm:ss"); font: mono; fontSize: 11; color: foreground; weight: 1 }
+              Text { text: gapLabel; font: mono; fontSize: 10; color: muted }
+            }
+          }
+        }
+      }
+
+      Box {
+        fill: width
+        padding: [10, 12]
+        align: center
+        background: alpha(surface, 0.7)
+        border: 1
+        borderColor: border
+        radius: 4 * corners
+        onTap: close()
+        Text { text: ":q  close"; font: mono; bold: true; fontSize: 12; color: muted; align: center }
+      }
+    }
+  }
+}

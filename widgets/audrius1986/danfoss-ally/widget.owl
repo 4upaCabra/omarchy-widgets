@@ -1,0 +1,150 @@
+widget "danfoss ally" {
+  size: 6x6
+  minSize: 3x4
+
+  // Room temperatures from the Danfoss Ally Open API (not from the app's private data).
+  // The keys are entered on the phone and stored encrypted; they are not in this file.
+  meta { owl: 17; description: "Danfoss Ally room temperatures; keys are entered on the phone"; version: "1.2"; license: "MIT"; category: "home" }
+
+  state key = null secret
+  state apiSecret = null secret
+  state authResult = null
+  state token = null secret
+  state tokenLife = 3600
+  state authAt = null
+  state problem = ""
+  state showHelp = false
+
+  let tokenUrl = "https://api.danfoss.com/oauth2/token"
+
+  source now = clock every 1m
+  // A null URL waits until an access token is available.
+  source rooms = http(token == null ? null : "https://api.danfoss.com/ally/devices", {Authorization: "Bearer ${token}"}) every 1m timeout 15s json status
+
+  // post() answers arrive asynchronously: handle the result here, where it really lands.
+  on authResult {
+    if value != null {
+      if value.ok {
+        token = value.out.access_token
+        tokenLife = num(value.out.expires_in ?? 3600)
+        authAt = now
+        problem = ""
+      } else {
+        token = null
+        problem = "Sign-in failed (${value.code}): ${value.err}"
+      }
+      // Clear the answer so the next one, even if identical, triggers again.
+      authResult = null
+    }
+  }
+
+  on rooms {
+    // Expired access token - get a new one, but don't loop on a bad key.
+    if value.code == 401 && key != null && apiSecret != null && (authAt == null || now - authAt > 30s) {
+      authResult = post(tokenUrl, "grant_type=client_credentials", {Authorization: "Basic ${toBase64(key + ":" + apiSecret)}", "Content-Type": "application/x-www-form-urlencoded"})
+    }
+  }
+
+  // Refresh before the token expires (80% of its lifetime), while the page is live.
+  every 5m {
+    if key != null && apiSecret != null && token != null && authAt != null && now - authAt > max(60, tokenLife * 0.8) {
+      authResult = post(tokenUrl, "grant_type=client_credentials", {Authorization: "Basic ${toBase64(key + ":" + apiSecret)}", "Content-Type": "application/x-www-form-urlencoded"})
+    }
+  }
+
+  let devices = rooms.ok ? (rooms.out.result ?? []) : []
+  let list = devices
+    .filter(d => d.status != null)
+    .map(d => ({
+      name: trim(d.name ?? "Room"),
+      temp: first(d.status.filter(s => s.code == "local_temperature" || s.code == "temp_current").map(s => num(s.value) / (s.code == "local_temperature" ? 100 : 10))),
+      target: first(d.status.filter(s => contains(["manual_mode_fast", "temp_set", "at_home_setting", "leaving_home_setting"], s.code)).map(s => num(s.value) / 10)),
+      humidity: first(d.status.filter(s => s.code == "humidity_value").map(s => num(s.value) / 10)),
+      battery: first(d.status.filter(s => s.code == "battery_percentage").map(s => num(s.value))),
+      online: d.online == true
+    }))
+    .filter(r => r.temp != null || r.target != null)
+    .sortBy(r => lower(r.name))
+
+  Column {
+    gap: 10
+    padding: 12
+
+    Row {
+      Text { text: "Danfoss Ally"; style: title; weight: 1 }
+      Text { text: "⚙"; color: muted; onTap: showHelp = !showHelp }
+    }
+
+    if showHelp {
+      Column {
+        gap: 8
+        Text { text: "Follow the guide at developer.danfoss.com/get-started to get API keys. Enable Danfoss Ally API and use the same email address as in the Ally app."; style: small; color: muted; maxLines: 4 }
+        Button { text: "Open API guide"; onTap: url("https://developer.danfoss.com/get-started") }
+        Input { placeholder: "Consumer Key"; password: true; onSubmit: key = trim(value) }
+        Input { placeholder: "Consumer Secret"; password: true; onSubmit: apiSecret = trim(value) }
+        Button { text: "Connect"; onTap: authResult = post(tokenUrl, "grant_type=client_credentials", {Authorization: "Basic ${toBase64(key + ":" + apiSecret)}", "Content-Type": "application/x-www-form-urlencoded"}) }
+        if problem != "" { Text { text: problem; style: small; color: red } }
+        Text { text: "Delete keys"; style: small; color: red; onTap: { key = null; apiSecret = null; token = null; tokenLife = 3600; authAt = null; problem = ""; showHelp = false } }
+        Text { text: "Back to temperatures"; style: small; color: accent; onTap: showHelp = false }
+      }
+    } else {
+      if token == null {
+        Column {
+          gap: 8
+          Text { text: "Room temperatures from the Danfoss cloud"; style: muted }
+          Text { text: "You need two keys from developer.danfoss.com. Create an app, enable Danfoss Ally API, and use the same email address as in the app."; style: small; color: muted; maxLines: 5 }
+          Text { text: "Press Enter after pasting each field."; style: small; color: muted }
+          Button { text: "How to get keys"; onTap: showHelp = true }
+          Input { placeholder: "Consumer Key"; password: true; onSubmit: key = trim(value) }
+          Input { placeholder: "Consumer Secret"; password: true; onSubmit: apiSecret = trim(value) }
+          Button { text: "Connect"; onTap: authResult = post(tokenUrl, "grant_type=client_credentials", {Authorization: "Basic ${toBase64(key + ":" + apiSecret)}", "Content-Type": "application/x-www-form-urlencoded"}) }
+          if problem != "" { Text { text: problem; style: small; color: red } }
+        }
+      } else {
+        Row {
+          Text { text: rooms == null ? "loading…" : rooms.code == 401 ? "Session expired - reconnecting…" : rooms.ok ? "${len(list)} rooms" : "API error ${rooms.code}"; style: muted; weight: 1 }
+          Text { text: "refresh"; style: small; color: accent; onTap: refresh() }
+        }
+        if problem != "" { Text { text: problem; style: small; color: red } }
+        if rooms != null && !rooms.ok && rooms.code != 401 {
+          Text { text: rooms.err ?? "Could not get data from Danfoss."; style: small; color: red; maxLines: 2 }
+        }
+        Column {
+          scroll: true
+          onPull: refresh()
+          weight: 1
+          gap: 6
+          if rooms.ok == true && len(list) == 0 {
+            Text { text: "No rooms found. Check that the Ally app has thermostats."; style: muted }
+          }
+          for r in list {
+            Box {
+              background: surface
+              radius: 10
+              padding: [10, 12]
+              onTap: androidApp("com.danfoss.ally")
+              Row {
+                Column {
+                  weight: 1
+                  gap: 2
+                  Text { text: r.name; maxLines: 1 }
+                  Text { text: r.target != null ? "set to ${fixed(r.target, 1)}°" : (r.online ? "online" : "offline"); style: small; color: muted }
+                }
+                Column {
+                  Text { text: r.temp != null ? "${fixed(r.temp, 1)}°" : "—"; style: title; color: accent }
+                  Text {
+                    text: (r.humidity != null ? "${int(r.humidity)}% RH" : "") + (r.humidity != null && r.battery != null ? " · " : "") + (r.battery != null ? "${int(r.battery)}% batt" : "")
+                    style: small
+                    color: muted
+                    visible: r.humidity != null || r.battery != null
+                  }
+                }
+              }
+            }
+          }
+        }
+        Button { text: "Open Danfoss Ally"; onTap: androidApp("com.danfoss.ally") }
+      }
+    }
+  }
+}

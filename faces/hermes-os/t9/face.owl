@@ -12,7 +12,7 @@ face "t9" {
   meta {
     owl: 24
     description: "A classic candybar on a modern phone: raised rubber keys, a colour screen in your theme with film grain. T9 spells apps and dials; Menu opens your apps, calendar, agents, tasks, inbox and Snake"
-    version: "3.1"
+    version: "3.2"
     license: "MIT"
     category: "productivity"
   }
@@ -434,7 +434,6 @@ face "t9" {
   // android.media is pushed every second while playing (its position): what changes per track goes through lets,
   // so only the blocks and the times follow the second.
   let mPlaying = m.playing == true
-  let mArt = m.art
   let mTitle = m.title
   let mArtist = m.artist
   let mPkg = m.package
@@ -773,7 +772,7 @@ face "t9" {
 
   // Frames a second: 20 at least, as the Guide's pages run, so the screen's film grain changes twelve times a second
   // as it does there; more for Snake and for a line typing itself in.
-  fps: view == "snake" && sPlay ? (modes.saver ? 20 : 30) : revealK != "" && revealN > 1 ? (modes.saver ? 20 : 30) : 20
+  fps: view == "snake" && sPlay ? (modes.saver ? 20 : 30) : revealK != "" && revealN > 1 ? (modes.saver ? 15 : 30) : (modes.saver ? 4 : 20)
 
   // ---- triggers ----
   // One clock for every countdown. A jump means home is back (the screen was off or an app was in front): the light

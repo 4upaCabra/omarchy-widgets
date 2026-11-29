@@ -405,7 +405,8 @@ def parse_verdicts(text, n):
 def grok_call(jobs):
     """One Grok call. Returns (verdicts or None, usage or None, error note)."""
     payload = json.dumps(grok_blocks(jobs))
-    if len(payload) > 900_000:
+    # execve rejects one argument longer than MAX_ARG_STRLEN (32 pages: 512KiB on 16K pages).
+    if len(payload) >= os.sysconf("SC_PAGE_SIZE") * 32 - 4096:
         return None, None, "split"
     cmd = ["grok", "--prompt-json", payload, "--model", MODEL_ID, "--output-format", "json",
            "--reasoning-effort", "low", "--system-prompt-override", GROK_SYSTEM,
@@ -415,6 +416,10 @@ def grok_call(jobs):
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=240)
     except subprocess.TimeoutExpired:
         return None, None, "timeout"
+    except OSError as e:
+        if e.errno == 7:  # E2BIG: the payload still exceeded the argument limit
+            return None, None, "split"
+        raise
     raw = (r.stdout or "").strip()
     err = (r.stderr or "").strip()
     blob = (err or raw)[-400:]

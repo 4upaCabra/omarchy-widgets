@@ -1,0 +1,547 @@
+widget "hijriDaysUntil" {
+  size: 3x4
+  minSize: 3x3
+
+  requires { pacman: ["coreutils"] }
+
+  meta {
+    owl: 11
+    description: "Counts days to upcoming Islamic dates in the next year, nearest first. Uses the Umm al-Qura (Saudi) Hijri calendar; other sightings may differ by a day. Tap to add or edit."
+    version: "1.1"
+    license: "MIT"
+    category: "time"
+  }
+
+  // Dates are a JSON file; coreutils is all the writing needs.
+  source now = clock every 1m
+
+  // The dates live in a file, so editing this widget never loses them.
+  source saved = file("~/.local/share/omalauncher/hijriDaysUntil.json") json
+  // Built-in Islamic dates for a fresh install, until the file exists (delete it to get them back).
+  // A date is fixed; a rule is worked out each year: "hijri" with a Hijri month and day,
+  // "easter", or "nth" with a Gregorian month, a weekday and which one of that weekday.
+  let defaults = [
+    { id: "islamicnewyear", rule: "hijri", month: 1, day: 1, label: "☪️ Islamic New Year" },
+    { id: "ashura", rule: "hijri", month: 1, day: 10, label: "🕋 Ashura" },
+    { id: "mawlid", rule: "hijri", month: 3, day: 12, label: "🌙 Mawlid" },
+    { id: "isra", rule: "hijri", month: 7, day: 27, label: "✨ Isra & Mi'raj" },
+    { id: "baraa", rule: "hijri", month: 8, day: 15, label: "🌕 Laylat al-Bara'ah" },
+    { id: "ramadan", rule: "hijri", month: 9, day: 1, label: "🌙 Ramadan begins" },
+    { id: "qadr", rule: "hijri", month: 9, day: 27, label: "📿 Laylat al-Qadr" },
+    { id: "eidfitr", rule: "hijri", month: 10, day: 1, label: "🕌 Eid Al-Fitr" },
+    { id: "arafah", rule: "hijri", month: 12, day: 9, label: "⛰️ Day of Arafah" },
+    { id: "eidadha", rule: "hijri", month: 12, day: 10, label: "🐑 Eid Al-Adha" },
+    { id: "ghadir", rule: "hijri", month: 12, day: 18, label: "🕌 Eid Al-Ghadir" }
+  ]
+  let fileEvents = (saved == null || saved == "") ? defaults : saved
+
+  // Optimistic copy: a change shows at once, before the file write lands.
+  state local = null
+  let events = local ?? fileEvents
+
+  // [{ id, rule: "hijri", month, day, label }] or a fixed date, an "easter" or an "nth" rule.
+  state draftRule = "hijri"         // "hijri", "", "easter" or "nth"
+  state draftMonth = 9              // Hijri month of a hijri rule
+  state draftHDay = "1"             // Hijri day of a hijri rule
+  state draftFields = { month: 5, weekday: "Sun", n: 2 }
+  state draftDate = ""
+  state draftLabel = ""
+  state draftYearly = false
+  state editId = ""
+  state draftError = ""
+  state cal = ""                    // Gregorian month the picker shows, "" = this month
+  state tab = "list"                // the screen's view: "list" or "add"/"edit"
+
+  // Drop the optimistic copy once the file has caught up with it.
+  when local != null && toJson(fileEvents) == toJson(local) { local = null }
+
+  let todayStr = fmtTime(now, "yyyy-MM-dd")
+  let y = int(fmtTime(now, "yyyy"))
+  let today = parseTime(todayStr)
+  // Keep the tile to the next twelve months, so every yearly Hijri festival is always there.
+  let horizon = parseTime(fmtTime(now + 365 * 86400, "yyyy-MM-dd"))
+  let palette = [accent, green, yellow, orange, cyan, magenta, blue, red]
+  let weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+  // This year and the next: enough for any Gregorian rule to have one still to come.
+  let yy2 = [y, y + 1]
+  let months = ["Muharram", "Safar", "Rabi al-Awwal", "Rabi ath-Thani", "Jumada al-Ula", "Jumada ath-Thani", "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhu al-Qadah", "Dhu al-Hijjah"]
+  let shortMonths = ["Muh", "Saf", "Rab I", "Rab II", "Jum I", "Jum II", "Raj", "Sha", "Ram", "Shaw", "Dhu Q", "Dhu H"]
+
+  // Umm al-Qura (Saudi) month starts as Julian day numbers, twelve per Hijri year,
+  // from 1 Muharram 1446 on (Aladhan's calendar, the same dates prayer apps use).
+  // Years outside this table fall back to the civil 30-year cycle below.
+  let uaqBase = 1446
+  let uaqStarts = [
+    // 1446
+    2460499, 2460528, 2460558, 2460588, 2460618, 2460647, 2460677, 2460707, 2460736, 2460765, 2460795, 2460824,
+    // 1447
+    2460853, 2460883, 2460912, 2460942, 2460972, 2461002, 2461031, 2461061, 2461090, 2461120, 2461149, 2461179,
+    // 1448
+    2461208, 2461237, 2461267, 2461296, 2461326, 2461356, 2461385, 2461415, 2461445, 2461474, 2461504, 2461533,
+    // 1449
+    2461563, 2461592, 2461621, 2461651, 2461680, 2461710, 2461739, 2461769, 2461799, 2461828, 2461858, 2461888,
+    // 1450
+    2461917, 2461947, 2461976, 2462006, 2462035, 2462064, 2462094, 2462123, 2462153, 2462182, 2462212, 2462242,
+    // 1451
+    2462271, 2462301, 2462331, 2462360, 2462390, 2462419, 2462448, 2462478, 2462507, 2462537, 2462566, 2462596,
+    // 1452
+    2462625, 2462655, 2462685, 2462715, 2462744, 2462774, 2462803, 2462832, 2462862, 2462891, 2462921, 2462950,
+    // 1453
+    2462980, 2463009, 2463039, 2463069, 2463099, 2463128, 2463157, 2463187, 2463216, 2463246, 2463275, 2463305,
+    // 1454
+    2463334, 2463363, 2463393, 2463423, 2463453, 2463482, 2463512, 2463541, 2463571, 2463600, 2463630, 2463659,
+    // 1455
+    2463689, 2463718, 2463747, 2463777, 2463807, 2463836, 2463866, 2463895, 2463925, 2463955, 2463984, 2464014,
+    // 1456
+    2464043, 2464073, 2464102, 2464131, 2464161, 2464190, 2464220, 2464249, 2464279, 2464309, 2464339, 2464368,
+    // 1457
+    2464398, 2464427, 2464457, 2464486, 2464515, 2464545, 2464574, 2464603, 2464633, 2464663, 2464692, 2464722
+  ]
+
+  // Hijri years covering this Gregorian year and the next, plus a draft row for the picker's preview.
+  let hy = range(y - 580, y - 574)
+  let pday = clamp(num(draftHDay) ?? 1, 1, 30)
+  let hijriRules = events.filter(e => e.rule == "hijri").map(e => ({ id: e.id, month: e.month, day: e.day, label: e.label })) + [{ id: "__draft", month: draftMonth, day: pday, label: "" }]
+  let hpairs = flatten(hijriRules.map(e => hy.map(yy => ({ e: e, yy: yy }))), 1)
+
+  // Hijri date to Julian day number: Umm al-Qura where the table reaches, civil 30-year cycle beyond it.
+  let civilJdn = hpairs.map(p => p.e.day + ceil(29.5 * (p.e.month - 1)) + (p.yy - 1) * 354 + floor((3 + 11 * p.yy) / 30) + 1948439)
+  let uaqIndex = hpairs.map(p => (p.yy - uaqBase) * 12 + p.e.month - 1)
+  let jdn = uaqIndex.map((i, k) => i >= 0 && i < len(uaqStarts) ? uaqStarts[i] + hpairs[k].e.day - 1 : civilJdn[k])
+  // Julian day number back to a Gregorian "YYYY-MM-DD", so the countdown works in local days.
+  let ja = jdn.map(v => v + 32044)
+  let jb = ja.map(v => floor((4 * v + 3) / 146097))
+  let jc = ja.map((v, i) => v - floor(146097 * jb[i] / 4))
+  let jds = jc.map(v => floor((4 * v + 3) / 1461))
+  let je = jc.map((v, i) => v - floor(1461 * jds[i] / 4))
+  let jm = je.map(v => floor((5 * v + 2) / 153))
+  let gday = je.map((v, i) => v - floor((153 * jm[i] + 2) / 5) + 1)
+  let gmonth = jm.map(v => v + 3 - 12 * floor(v / 10))
+  let gyear = jb.map((v, i) => 100 * v + jds[i] - 4800 + floor(jm[i] / 10))
+  let hdates = jdn.map((v, i) => ({ id: hpairs[i].e.id, label: hpairs[i].e.label, month: hpairs[i].e.month, day: hpairs[i].e.day, when: "${gyear[i]}-${pad(gmonth[i], 2, "0")}-${pad(gday[i], 2, "0")}", hijri: "${hpairs[i].e.day} ${months[hpairs[i].e.month - 1]} ${hpairs[i].yy}" }))
+
+  // Today in Hijri, for the header: Gregorian date to Julian day, then to Hijri.
+  let tgA = floor((14 - int(sub(todayStr, 5, 7))) / 12)
+  let tgY = int(sub(todayStr, 0, 4)) + 4800 - tgA
+  let tgM = int(sub(todayStr, 5, 7)) + 12 * tgA - 3
+  let tgJd = int(sub(todayStr, 8, 10)) + floor((153 * tgM + 2) / 5) + 365 * tgY + floor(tgY / 4) - floor(tgY / 100) + floor(tgY / 400) - 32045
+  // The last Umm al-Qura month that has begun; outside the table, the civil calendar.
+  let uaqNow = last(range(len(uaqStarts)).filter(i => uaqStarts[i] <= tgJd))
+  let civilY = floor((30 * (tgJd - 1948440) + 10646) / 10631)
+  let civilStart = (civilY - 1) * 354 + floor((3 + 11 * civilY) / 30) + 1948440
+  let civilM = min(12, floor((tgJd - civilStart) / 29.5) + 1)
+  let thY = uaqNow == null ? civilY : uaqBase + floor(uaqNow / 12)
+  let thM = uaqNow == null ? civilM : uaqNow % 12 + 1
+  let thD = uaqNow == null ? tgJd - (ceil(29.5 * (thM - 1)) + civilStart) + 1 : tgJd - uaqStarts[uaqNow] + 1
+  let todayHijri = "${thD} ${months[thM - 1]} ${thY}"
+
+  // Easter, by the anonymous Gregorian algorithm, for both years.
+  let ea = map(yy2, yy => yy % 19)
+  let eb = map(yy2, yy => floor(yy / 100))
+  let ec = map(yy2, yy => yy % 100)
+  let ed = map(range(2), i => floor(eb[i] / 4))
+  let ee = map(range(2), i => eb[i] % 4)
+  let ef = map(range(2), i => floor((eb[i] + 8) / 25))
+  let eg = map(range(2), i => floor((eb[i] - ef[i] + 1) / 3))
+  let eh = map(range(2), i => (19 * ea[i] + eb[i] - ed[i] - eg[i] + 15) % 30)
+  let ei = map(range(2), i => floor(ec[i] / 4))
+  let ej = map(range(2), i => ec[i] % 4)
+  let el = map(range(2), i => (32 + 2 * ee[i] + 2 * ei[i] - eh[i] - ej[i]) % 7)
+  let em = map(range(2), i => floor((ea[i] + 11 * eh[i] + 22 * el[i]) / 451))
+  let emonth = map(range(2), i => floor((eh[i] + el[i] - 7 * em[i] + 114) / 31))
+  let eday = map(range(2), i => (eh[i] + el[i] - 7 * em[i] + 114) % 31 + 1)
+  let easter = map(range(2), i => "${yy2[i]}-${pad(emonth[i], 2, "0")}-${pad(eday[i], 2, "0")}")
+
+  // Their dates this year and next, for each entry that has a rule.
+  let ruleDates = map(events.filter(e => e.rule != null), e => ({ id: e.id, dates: e.rule == "hijri" ? hdates.filter(h => h.id == e.id).map(h => h.when) : e.rule == "easter" ? easter : map(yy2, yy => "${yy}-${pad(e.month, 2, "0")}-${pad(1 + (indexOf(weekdays, e.weekday) - indexOf(weekdays, fmtTime(parseTime("${yy}-${pad(e.month, 2, "0")}-01"), "EEE", null, "en")) + 7) % 7 + 7 * (e.n - 1), 2, "0")}") }))
+
+  // The next occurrence of every date, as a "YYYY-MM-DD" string.
+  let nexts = map(events, e => merge(e, { when: e.rule != null ? first((find(ruleDates, r => r.id == e.id) ?? { dates: [] }).dates.filter(d => d >= todayStr)) : e.yearly ? (sub(e.date, 5, 10) >= sub(todayStr, 5, 10) ? "${y}-${sub(e.date, 5, 10)}" : "${y + 1}-${sub(e.date, 5, 10)}") : e.date }))
+  // Local midnight, in seconds; a Feb 29 in a common year counts as Mar 1.
+  let all = map(nexts, e => merge(e, { target: parseTime(e.when) ?? (sub(e.when, 5, 10) == "02-29" ? parseTime("${sub(e.when, 0, 4)}-03-01") : null), htext: e.rule == "hijri" ? (find(hdates, h => h.id == e.id && h.when == e.when) ?? {}).hijri : null }))
+  let shown = all.filter(e => e.target != null && e.target >= today && e.target <= horizon).sortBy(e => e.target)
+
+  // The Hijri date the picker is choosing, and what it falls on.
+  let selDraft = first(hdates.filter(h => h.id == "__draft" && h.when >= todayStr))
+  let selHijriText = draftRule != "hijri" ? "" : selDraft == null ? "…" : "${months[draftMonth - 1]} ${pday} · ${fmtTime(parseTime(selDraft.when), "d MMM yyyy", null, "en")}"
+
+  // The Gregorian date picker's month.
+  let ym = cal == "" ? fmtTime(now, "yyyy-MM") : cal
+  let cy = int(sub(ym, 0, 4))
+  let cm = int(sub(ym, 5, 7))
+  let prevYm = cm == 1 ? "${cy - 1}-12" : "${cy}-${pad(cm - 1, 2, "0")}"
+  let nextYm = cm == 12 ? "${cy + 1}-01" : "${cy}-${pad(cm + 1, 2, "0")}"
+  let calFirst = parseTime("${ym}-01")
+  let lead = indexOf(weekdays, fmtTime(calFirst, "EEE", null, "en"))
+  let dim = round((parseTime("${nextYm}-01") - calFirst) / 86400)
+  let sel = parseTime(draftDate)
+  let selWhen = draftYearly ? (sub(draftDate, 5, 10) >= sub(todayStr, 5, 10) ? "${y}-${sub(draftDate, 5, 10)}" : "${y + 1}-${sub(draftDate, 5, 10)}") : draftDate
+  let selNext = parseTime(selWhen) ?? (sub(selWhen, 5, 10) == "02-29" ? parseTime("${sub(selWhen, 0, 4)}-03-01") : null)
+  let selDays = selNext == null ? null : round((selNext - today) / 86400)
+  let selShow = sel == null ? null : (draftYearly ? (selNext ?? sel) : sel)
+  let selInfo = selDays == null ? "" : selDays < 0 ? " · past" : " · ${selDays}d"
+  let selText = draftDate == "" ? "" : sel == null ? "invalid date" : "${fmtTime(selShow, "EEE d MMM yyyy", null, "en")}${selInfo}"
+
+  onTap: { cal = ""; tab = "list"; screen() }
+
+  Column {
+    gap: 8
+    fill: true
+    Row {
+      Text { text: "hijri days until"; style: label; weight: 1 }
+      Text { text: "+"; style: title; color: accent; onTap: { cal = ""; draftRule = "hijri"; draftMonth = 9; draftHDay = "1"; draftFields = { month: 5, weekday: "Sun", n: 2 }; draftDate = ""; draftLabel = ""; draftYearly = false; draftError = ""; editId = ""; tab = "add"; screen() } }
+    }
+    Text { text: todayHijri; style: label; color: muted }
+    if len(shown) == 0 {
+      Column {
+        gap: 2
+        weight: 1
+        align: center
+        justify: center
+        Text { text: len(events) == 0 ? "no dates yet" : "nothing soon"; style: small; align: center }
+        Text { text: len(events) == 0 ? "tap to add one" : "tap to see all"; style: muted; align: center }
+      }
+    } else {
+      Column {
+        gap: 8
+        weight: 1
+        scroll: true
+        for e in shown key e.id {
+          let days = round((e.target - today) / 86400)
+          let span = max(round((horizon - today) / 86400), 1)
+          let col = palette[floor(hash(e.id) * len(palette))]
+          Column {
+            gap: 3
+            Row {
+              gap: 6
+              align: center
+              Text { text: "${days}d"; bold: true; color: col; width: 46; maxLines: 1 }
+              Text { text: e.label; style: small; weight: 1; maxLines: 1 }
+            }
+            // A grey track, with the color draining away as the date comes nearer.
+            Canvas {
+              height: 4
+              fill: width
+              rect(0, 0, width, 4, fill: alpha(muted, 0.28), radius: 4 * corners)
+              rect(0, 0, max(width * clamp(days / span, 0.03, 1), 5), 4, fill: col, radius: 4 * corners)
+            }
+          }
+        }
+      }
+    }
+  }
+
+  screen {
+    title: "hijri days until"
+    Column {
+      gap: 12
+      padding: [12, 8]
+      fill: true
+
+      // Tabs and save status.
+      Row {
+        gap: 16
+        Text { text: "dates"; style: title; color: tab == "list" ? accent : muted; onTap: tab = "list" }
+        Text { text: editId == "" ? "add" : "edit"; style: title; color: tab == "add" ? accent : muted; onTap: { if tab != "add" { editId = ""; draftRule = "hijri"; draftMonth = 9; draftHDay = "1"; draftFields = { month: 5, weekday: "Sun", n: 2 }; draftDate = ""; draftLabel = ""; draftYearly = false; draftError = ""; tab = "add" } } }
+        Spacer { weight: 1 }
+        Text { text: local != null ? "saving…" : (tab == "add" ? (draftRule == "hijri" ? selHijriText : selText) : todayHijri); style: small; color: local != null ? accent : (tab == "add" && ((draftRule == "" && sel == null && draftDate != "") || (draftRule == "hijri" && selDraft == null)) ? red : muted) }
+      }
+
+      // One scrolling view for both tabs, so long lists scroll under the tabs.
+      Column {
+        gap: 12
+        weight: 1
+        scroll: true
+
+        if tab == "add" {
+          Column {
+            gap: 12
+
+            // What kind of date this is. Hijri dates are worked out each year.
+            Row {
+              gap: 4
+              wrap: true
+              for k in [{ id: "hijri", name: "☪ hijri" }, { id: "", name: "📅 fixed" }, { id: "nth", name: "🔁 nth" }, { id: "easter", name: "🐣 easter" }] {
+                Text {
+                  text: k.name
+                  style: small
+                  padding: [4, 6]
+                  radius: 6 * corners
+                  color: draftRule == k.id ? background : muted
+                  background: draftRule == k.id ? accent : alpha(surface, 0.6)
+                  onTap: { draftRule = k.id; draftError = ""; if k.id == "" { cal = "" }; if k.id == "nth" { draftFields = { month: 5, weekday: "Sun", n: 2 } } }
+                }
+              }
+            }
+            Text { text: "Hijri dates are calculated; a local moon sighting can differ by a day."; style: label; color: muted }
+
+            // Hijri month and day: no Gregorian calendar to pick from.
+            if draftRule == "hijri" {
+              Column {
+                gap: 4
+                padding: 10
+                background: alpha(surface, 0.6)
+                radius: 12 * corners
+                Row {
+                  Text { text: "‹"; style: title; width: 44; align: center; onTap: draftMonth = draftMonth == 1 ? 12 : draftMonth - 1 }
+                  Text { text: months[draftMonth - 1]; weight: 1; align: center; bold: true }
+                  Text { text: "›"; style: title; width: 44; align: center; onTap: draftMonth = draftMonth == 12 ? 1 : draftMonth + 1 }
+                }
+                Grid {
+                  columns: 4
+                  gap: 4
+                  for i in range(12) {
+                    Text {
+                      text: shortMonths[i]
+                      style: small
+                      align: center
+                      padding: 6
+                      color: draftMonth == i + 1 ? background : foreground
+                      background: draftMonth == i + 1 ? accent : alpha(foreground, 0)
+                      radius: 6 * corners
+                      onTap: draftMonth = i + 1
+                    }
+                  }
+                }
+                Row {
+                  gap: 8
+                  align: center
+                  Text { text: "day"; style: label; width: 40 }
+                  Text { text: "‹"; style: title; width: 44; align: center; onTap: draftHDay = "${clamp(num(draftHDay) - 1, 1, 30)}" }
+                  Text { text: draftHDay; bold: true; width: 36; align: center }
+                  Text { text: "›"; style: title; width: 44; align: center; onTap: draftHDay = "${clamp(num(draftHDay) + 1, 1, 30)}" }
+                  Text { text: selHijriText; style: small; color: muted; weight: 1 }
+                }
+              }
+            }
+
+            // Fixed dates still get the Gregorian calendar.
+            if draftRule == "" {
+              Column {
+                gap: 4
+                padding: 10
+                background: alpha(surface, 0.6)
+                radius: 12 * corners
+                Row {
+                  Text { text: "‹"; style: title; width: 44; align: center; onTap: cal = prevYm }
+                  Text { text: fmtTime(calFirst, "MMMM yyyy", null, "en"); weight: 1; align: center; bold: true }
+                  Text { text: "›"; style: title; width: 44; align: center; onTap: cal = nextYm }
+                }
+                Grid {
+                  columns: 7
+                  gap: 2
+                  for w in ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"] {
+                    Text { text: w; style: label; color: muted; align: center; height: 20 }
+                  }
+                  for i in range(lead + dim) {
+                    let day = i - lead + 1
+                    let ds = "${ym}-${pad(day, 2, "0")}"
+                    let istoday = ds == todayStr
+                    let issel = ds == draftDate
+                    Text {
+                      text: i < lead ? "" : "${day}"
+                      style: small
+                      align: center
+                      height: 34
+                      color: issel ? background : (istoday ? accent : foreground)
+                      background: issel ? accent : (istoday ? alpha(accent, 0.18) : alpha(foreground, 0))
+                      radius: 8 * corners
+                      onTap: { if i >= lead { draftDate = ds; draftError = "" } }
+                    }
+                  }
+                }
+              }
+            }
+
+            // The nth weekday of a Gregorian month, for the old movable dates.
+            if draftRule == "nth" {
+              Column {
+                gap: 6
+                padding: 10
+                background: alpha(surface, 0.6)
+                radius: 12 * corners
+                Row {
+                  gap: 6
+                  Text { text: "month"; style: label; width: 48 }
+                  Text { text: "‹"; style: title; width: 36; align: center; onTap: draftFields = set(draftFields, "month", draftFields.month == 1 ? 12 : draftFields.month - 1) }
+                  Text { text: fmtTime(parseTime("2026-${pad(draftFields.month, 2, "0")}-01"), "MMM", null, "en"); weight: 1; align: center }
+                  Text { text: "›"; style: title; width: 36; align: center; onTap: draftFields = set(draftFields, "month", draftFields.month == 12 ? 1 : draftFields.month + 1) }
+                }
+                Row {
+                  gap: 6
+                  Text { text: "day"; style: label; width: 48 }
+                  for w in weekdays {
+                    Text { text: sub(w, 0, 2); style: small; padding: [4, 5]; color: draftFields.weekday == w ? background : muted; background: draftFields.weekday == w ? accent : alpha(foreground, 0); radius: 6 * corners; onTap: draftFields = set(draftFields, "weekday", w) }
+                  }
+                }
+                Row {
+                  gap: 6
+                  Text { text: "which"; style: label; width: 48 }
+                  for n in range(1, 6) {
+                    Text { text: "${n}"; style: small; width: 30; align: center; color: draftFields.n == n ? background : muted; background: draftFields.n == n ? accent : alpha(foreground, 0); radius: 6 * corners; onTap: draftFields = set(draftFields, "n", n) }
+                  }
+                }
+              }
+            }
+
+            // Label and the fixed-date yearly flag.
+            Column {
+              gap: 8
+              Row {
+                gap: 8
+                Text { text: editId == "" ? "new date" : "edit date"; style: label; color: muted; weight: 1 }
+                if editId != "" {
+                  Text { text: "cancel"; style: small; color: accent; onTap: { editId = ""; draftRule = "hijri"; draftMonth = 9; draftHDay = "1"; draftFields = { month: 5, weekday: "Sun", n: 2 }; draftDate = ""; draftLabel = ""; draftYearly = false; draftError = ""; tab = "list" } }
+                }
+              }
+              if draftRule == "hijri" || draftRule == "easter" || draftRule == "nth" {
+                Text { text: "🔁"; style: title; color: accent }
+                Text { text: "every year"; weight: 1; color: muted }
+              } else {
+                Row {
+                  gap: 8
+                  Input { text: draftDate; placeholder: "YYYY-MM-DD"; weight: 1; onChange: draftDate = value }
+                  Text { text: "today"; style: small; color: accent; onTap: draftDate = todayStr }
+                }
+                Row {
+                  gap: 8
+                  Text { text: "+1w"; style: small; color: accent; onTap: draftDate = fmtTime(now + 7 * 86400, "yyyy-MM-dd") }
+                  Text { text: "+1m"; style: small; color: accent; onTap: draftDate = fmtTime(now + 30 * 86400, "yyyy-MM-dd") }
+                  Text { text: "+1y"; style: small; color: accent; onTap: draftDate = fmtTime(now + 365 * 86400, "yyyy-MM-dd") }
+                }
+                Row {
+                  gap: 8
+                  Text { text: draftYearly ? "☑" : "☐"; style: title; color: draftYearly ? accent : muted; onTap: draftYearly = !draftYearly }
+                  Text { text: "every year"; weight: 1; onTap: draftYearly = !draftYearly }
+                }
+              }
+              Input { text: draftLabel; placeholder: "label, emoji welcome 🎂"; onChange: draftLabel = value }
+              Button {
+                text: editId == "" ? "add" : "save"
+                onTap: {
+                  if draftRule == "hijri" {
+                    let entry = { id: editId == "" ? "${now}-${random(100000)}" : editId, rule: "hijri", month: draftMonth, day: pday, label: trim(draftLabel) == "" ? "Hijri date" : trim(draftLabel) }
+                    let next = editId == "" ? events + [entry] : map(events, x => x.id == editId ? entry : x)
+                    local = next
+                    run("mkdir -p ~/.local/share/omalauncher && cp -f ~/.local/share/omalauncher/hijriDaysUntil.json ~/.local/share/omalauncher/hijriDaysUntil.json.bak 2>/dev/null; printf '%s' ${sh(toJson(next))} > ~/.local/share/omalauncher/hijriDaysUntil.json.tmp && mv ~/.local/share/omalauncher/hijriDaysUntil.json.tmp ~/.local/share/omalauncher/hijriDaysUntil.json")
+                    editId = ""
+                    draftRule = "hijri"
+                    draftMonth = 9
+                    draftHDay = "1"
+                    draftFields = { month: 5, weekday: "Sun", n: 2 }
+                    draftDate = ""
+                    draftLabel = ""
+                    draftYearly = false
+                    draftError = ""
+                    haptic()
+                    tab = "list"
+                  } else if draftRule == "easter" || draftRule == "nth" {
+                    let entry = merge({ id: editId == "" ? "${now}-${random(100000)}" : editId, rule: draftRule, label: trim(draftLabel) == "" ? (draftRule == "easter" ? "Easter" : "celebration") : trim(draftLabel) }, draftRule == "nth" ? draftFields : {})
+                    let next = editId == "" ? events + [entry] : map(events, x => x.id == editId ? entry : x)
+                    local = next
+                    run("mkdir -p ~/.local/share/omalauncher && cp -f ~/.local/share/omalauncher/hijriDaysUntil.json ~/.local/share/omalauncher/hijriDaysUntil.json.bak 2>/dev/null; printf '%s' ${sh(toJson(next))} > ~/.local/share/omalauncher/hijriDaysUntil.json.tmp && mv ~/.local/share/omalauncher/hijriDaysUntil.json.tmp ~/.local/share/omalauncher/hijriDaysUntil.json")
+                    editId = ""
+                    draftRule = "hijri"
+                    draftMonth = 9
+                    draftHDay = "1"
+                    draftFields = { month: 5, weekday: "Sun", n: 2 }
+                    draftDate = ""
+                    draftLabel = ""
+                    draftYearly = false
+                    draftError = ""
+                    haptic()
+                    tab = "list"
+                  } else if sel == null {
+                    draftError = draftDate == "" ? "pick a date" : "not a date: use YYYY-MM-DD"
+                  } else {
+                    let entry = { id: editId == "" ? "${now}-${random(100000)}" : editId, date: draftDate, label: trim(draftLabel) == "" ? fmtTime(sel, "d MMM", null, "en") : trim(draftLabel), yearly: draftYearly }
+                    let next = editId == "" ? events + [entry] : map(events, x => x.id == editId ? entry : x)
+                    local = next
+                    run("mkdir -p ~/.local/share/omalauncher && cp -f ~/.local/share/omalauncher/hijriDaysUntil.json ~/.local/share/omalauncher/hijriDaysUntil.json.bak 2>/dev/null; printf '%s' ${sh(toJson(next))} > ~/.local/share/omalauncher/hijriDaysUntil.json.tmp && mv ~/.local/share/omalauncher/hijriDaysUntil.json.tmp ~/.local/share/omalauncher/hijriDaysUntil.json")
+                    editId = ""
+                    draftRule = "hijri"
+                    draftMonth = 9
+                    draftHDay = "1"
+                    draftFields = { month: 5, weekday: "Sun", n: 2 }
+                    draftDate = ""
+                    draftLabel = ""
+                    draftYearly = false
+                    draftError = ""
+                    haptic()
+                    tab = "list"
+                  }
+                }
+              }
+              if draftError != "" {
+                Text { text: draftError; style: small; color: red }
+              }
+            }
+          }
+        } else {
+          // The saved dates, upcoming first, past ones after them.
+          Column {
+            gap: 10
+            if len(all) == 0 {
+              Box {
+                height: (screenHeight ?? 0) * 0.55
+                fill: width
+                align: center
+                Column {
+                  gap: 4
+                  align: center
+                  Text { text: "no dates yet"; style: title; align: center }
+                  Text { text: "tap add to start"; style: muted; align: center }
+                }
+              }
+            } else {
+              for e in all.sortBy(x => x.target != null && x.target >= today ? x.target : 999999999999 + (x.target ?? 0)) key e.id {
+                let past = e.target != null && e.target < today
+                let dtxt = e.rule == "hijri" ? "${e.htext ?? "…"} · ${e.target == null ? "…" : fmtTime(e.target, "d MMM", null, "en")}" : e.rule != null ? "${e.target == null ? "…" : fmtTime(e.target, "d MMM", null, "en")} · yearly" : e.yearly ? "${fmtTime(parseTime(e.date), "d MMM", null, "en")} · yearly" : e.date
+                Row {
+                  gap: 8
+                  align: center
+                  Text { text: past ? "past" : (e.target == null ? "?" : "${round((e.target - today) / 86400)}d"); style: label; color: past ? muted : accent; width: 48 }
+                  Column {
+                    gap: 0
+                    weight: 1
+                    onTap: { editId = e.id; draftRule = e.rule ?? ""; draftMonth = e.rule == "hijri" ? e.month : 9; draftHDay = e.rule == "hijri" ? "${e.day}" : "1"; draftFields = e.rule == "nth" ? { month: e.month, weekday: e.weekday, n: e.n } : { month: 5, weekday: "Sun", n: 2 }; draftDate = e.date ?? ""; draftLabel = e.label; draftYearly = e.yearly ?? true; draftError = ""; cal = e.target == null ? "" : fmtTime(e.target, "yyyy-MM"); tab = "add" }
+                    Row {
+                      gap: 6
+                      Text { text: e.label; maxLines: 1; weight: 1; color: past ? muted : foreground }
+                      Text { text: "✎"; style: label; color: muted }
+                    }
+                    Text { text: dtxt; style: label; color: muted }
+                  }
+                  if e.rule != null {
+                    Text { text: "auto"; style: label; color: muted; width: 30; align: center }
+                  } else {
+                    Text {
+                      text: e.yearly ? "☑" : "☐"
+                      style: title
+                      color: e.yearly ? accent : muted
+                      onTap: {
+                        let next = map(events, x => x.id == e.id ? merge(x, { yearly: !x.yearly }) : x)
+                        local = next
+                        run("mkdir -p ~/.local/share/omalauncher && cp -f ~/.local/share/omalauncher/hijriDaysUntil.json ~/.local/share/omalauncher/hijriDaysUntil.json.bak 2>/dev/null; printf '%s' ${sh(toJson(next))} > ~/.local/share/omalauncher/hijriDaysUntil.json.tmp && mv ~/.local/share/omalauncher/hijriDaysUntil.json.tmp ~/.local/share/omalauncher/hijriDaysUntil.json")
+                      }
+                    }
+                  }
+                  Text {
+                    text: "✕"
+                    style: title
+                    color: muted
+                    onTap: {
+                      let next = events.filter(x => x.id != e.id)
+                      local = next
+                      run("mkdir -p ~/.local/share/omalauncher && cp -f ~/.local/share/omalauncher/hijriDaysUntil.json ~/.local/share/omalauncher/hijriDaysUntil.json.bak 2>/dev/null; printf '%s' ${sh(toJson(next))} > ~/.local/share/omalauncher/hijriDaysUntil.json.tmp && mv ~/.local/share/omalauncher/hijriDaysUntil.json.tmp ~/.local/share/omalauncher/hijriDaysUntil.json")
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

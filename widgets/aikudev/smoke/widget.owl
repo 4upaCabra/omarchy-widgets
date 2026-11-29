@@ -2,12 +2,12 @@ widget "smoke" {
   size: 4x2
   minSize: 3x2
   padding: 10
-  fps: todayCount == 0 ? 1 : modes.saver ? (sinceTap < 1.5 ? 12 : 2) : (sinceTap < 1.5 ? 24 : 8)
+  fps: modes.saver ? (sinceTap < 1.5 ? 12 : 1) : todayCount == 0 ? 1 : (sinceTap < 1.5 ? 24 : 4)
 
   meta {
     owl: 23
     description: "Pixel-terminal daily smoke tracker with animated ember sprite, smoke-free timer, 7/14-day pixel chart, and daily timestamp log"
-    version: "1.1"
+    version: "1.2"
     license: "MIT"
     category: "productivity"
   }
@@ -211,10 +211,10 @@ widget "smoke" {
             G: mix(yellow, foreground, 0.4),
             g: yellow,
             b: mix(yellow, color0, 0.35),
-            H: foreground,
-            W: mix(foreground, muted, 0.08),
-            w: mix(foreground, muted, 0.22),
-            s: mix(foreground, muted, 0.45),
+            H: #f2efe8,
+            W: mix(#f2efe8, muted, 0.08),
+            w: mix(#f2efe8, muted, 0.22),
+            s: mix(#f2efe8, muted, 0.45),
             S: muted,
             R: mix(muted, color0, 0.38),
             A: mix(muted, foreground, 0.2),
@@ -241,10 +241,10 @@ widget "smoke" {
             G: mix(yellow, foreground, 0.2),
             g: mix(yellow, muted, 0.25),
             b: mix(yellow, color0, 0.42),
-            H: foreground,
-            W: mix(foreground, muted, 0.12),
-            w: mix(foreground, muted, 0.28),
-            s: mix(foreground, muted, 0.5),
+            H: #f2efe8,
+            W: mix(#f2efe8, muted, 0.12),
+            w: mix(#f2efe8, muted, 0.28),
+            s: mix(#f2efe8, muted, 0.5),
             S: muted,
             R: mix(muted, color0, 0.4)
           })

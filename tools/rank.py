@@ -31,8 +31,8 @@ screen.
   tools/rank.py report                     print the ranking with both ratings
   tools/rank.py --apps ...                 any of the above for the apps
   tools/rank.py --faces ...                any of the above for the faces
-  tools/rank.py --screens ...              only widgets that open a full screen (a screen block),
-                                           into rank-screens.txt beside the rank file; CI doesn't read it
+  tools/rank.py --screens ...              pair only widgets that open a full screen (a screen block);
+                                           their votes join the rest and the whole rank file is refitted
   tools/rank.py --model grok-4.7 ...       the same, judged by Grok, into rankings/grok-4.7/
 
 Runs the judge 8 at a time; a round over every widget is about 170 calls, over
@@ -88,9 +88,6 @@ else:
     VOTES = f"{base}/rank{SUFFIX}-votes.jsonl"
     RANK = f"{base}/rank{SUFFIX}.txt"
     IMG = f"{REPO}/collage/rank{SUFFIX}-{MODEL_ID}"
-if SCREENS:
-    # A subset: its order must never replace the full rank file CI and the store read. The votes are ordinary pairs.
-    RANK = f"{os.path.dirname(RANK)}/rank-screens.txt"
 THEME = "tokyo-night"
 BOX = 560
 QS = ("looks", "useful")
@@ -192,9 +189,9 @@ def opens_screen(w):
         return any(re.match(r"[ \t]*screen \{\s*$", line) for line in f)
 
 
-if SCREENS:
-    W = {i: w for i, w in W.items() if opens_screen(w)}
 IDS = sorted(W)
+# What new pairs are drawn from. Every vote is fitted over all of IDS, so each run rewrites the whole rank file.
+POOL = [i for i in IDS if opens_screen(W[i])] if SCREENS else IDS
 
 
 def image(w):
@@ -576,7 +573,7 @@ def print_grok_usage():
 
 def rounds(n):
     if SCREENS:
-        print(f"{len(IDS)} full-screen widgets", flush=True)
+        print(f"pairing {len(POOL)} full-screen widgets", flush=True)
     votes = load()
     rated = {i for v in votes for i in (v["a"], v["b"])}
     for _ in range(n):
@@ -585,7 +582,7 @@ def rounds(n):
         rating, _ = ratings(votes)
         # Swiss: neighbours by rating, with some noise so the same neighbours don't meet every round;
         # widgets never judged yet are spread through the field at random.
-        field = sorted(IDS, key=lambda i: rating[i] + random.gauss(0, 0.3) if i in rated else random.gauss(0, 1.5))
+        field = sorted(POOL, key=lambda i: rating[i] + random.gauss(0, 0.3) if i in rated else random.gauss(0, 1.5))
         left, pairs = list(field), []
         while len(left) > 1:
             a = left.pop(0)
@@ -634,12 +631,7 @@ def order(votes=None):
     best = sorted(rated, key=lambda i: -rating[i])
     os.makedirs(os.path.dirname(RANK), exist_ok=True)
     with open(RANK, "w") as f:
-        if SCREENS:
-            whose = "tools/rank.py" if MODEL_ID == CLAUDE else MODEL_ID
-            f.write(f"# {whose}'s ranking of full-screen widgets (each has a screen page), best first, with their Elo.\n"
-                    "# Widgets with no screen page are not in this set. A separate set from Claude's rank.txt,\n"
-                    "# which CI still uses for the published order. Generated, don't edit.\n")
-        elif MODEL_ID == CLAUDE:
+        if MODEL_ID == CLAUDE:
             if KIND == "widgets":
                 f.write("# The store's widgets, best first, with their Elo, as tools/rank.py rates them; CI publishes them\n"
                         "# in this order after order.txt's pins, and puts widgets not in it yet in the middle. Generated, don't edit.\n")

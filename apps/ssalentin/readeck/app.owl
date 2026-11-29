@@ -2,7 +2,7 @@ app "readeck" {
   edge: true
   statusBar: true
 
-  meta { owl: 18; description: "A Readeck client for a server or an export: lists, labels, search, a reader with pictures, notes and bulk changes. Summary and tidy-up use Claude Code, which sends the text to Anthropic"; version: "2.4.1"; license: "MIT"; category: "news" }
+  meta { owl: 18; description: "A Readeck client for a server or an export: lists, labels, search, a reader with pictures, notes and bulk changes. Summary and tidy-up use Claude Code, which sends the text to Anthropic"; version: "2.4.2"; license: "MIT"; category: "news" }
 
   title: ""
   back: readId != "" || showMenu || showSearch || showAdd || picking || view == "setup" || view == "all" || label != ""
@@ -2847,6 +2847,8 @@ echo ready""") every 1h
               Image { src: icServer; size: 16; tint: accent }
               Text { text: "READECK SERVER"; font: sans; fontSize: 11; fontWeight: 700; letterSpacing: 0.8; color: subFg; weight: 1; maxLines: 1 }
               Box {
+                width: 90
+                align: center
                 padding: [8, 2]
                 radius: 999
                 background: !offline ? alpha(green, 0.14) : alpha(subFg, 0.14)
@@ -2907,7 +2909,10 @@ echo ready""") every 1h
                 }
                 Text { text: "Connect & Sync"; font: sans; fontSize: 13; fontWeight: 700; color: background; maxLines: 1 }
               }
+              // A fixed width: a Box in a Row otherwise takes the whole row, and squeezes
+              // the weighted "Connect & Sync" beside it to nothing.
               Box {
+                width: 120
                 align: center
                 padding: [14, 10]
                 radius: 8 * corners
@@ -2933,6 +2938,8 @@ echo ready""") every 1h
                 gap: 8
                 Text { text: "Credentials stored locally on device"; font: sans; fontSize: 11.5; color: subFg; weight: 1 }
                 Box {
+                  width: 130
+                  align: center
                   padding: [12, 7]
                   radius: 8 * corners
                   background: alpha(red, 0.12)

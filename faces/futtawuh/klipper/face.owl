@@ -1,0 +1,688 @@
+face "klipper" {
+  // Klipper / Moonraker printer monitor, a port of the "3D PrinterMon minimal" Plasma plasmoid.
+  // Data comes from the bridge below, a small Python script run in Linux (Moonraker is plain ws:// and http:// on the LAN).
+  meta { owl: 23; description: "Klipper 3D printer monitor over Moonraker: temperatures, print status, fans, MCU load, sensors, output pins and macros"; version: "1.1"; license: "MIT"; category: "home" }
+  requires { pacman: ["python", "python-websockets"] }
+
+  state ip = "" persist
+  state port = 7125 persist
+  state nonce = 0          // bumped by refresh, restarts the bridge
+  state sent = null        // the answer to the last gcode sent
+  state egg = false
+
+  // The Moonraker bridge, run with python3 -c: discovers the printer's objects over HTTP, subscribes on its
+  // WebSocket, merges the updates and prints one JSON line a second. With --gcode it sends a gcode script.
+  let bridge = """
+import asyncio
+import json
+import sys
+import time
+import urllib.request
+
+import websockets
+
+IGNORED_MACROS = [
+    "set_", "park", "client", "status_", "knomi", "m109", "m190", "variables",
+    "_klicky", "_exit", "_point", "probe", "_umbil", "_deploy", "test", "_home",
+    "_retract", "print_start", "print_end",
+]
+HIST = 30
+BASE_OBJECTS = ["extruder", "heater_bed", "fan", "toolhead", "virtual_sdcard",
+                "print_stats", "motion_report", "system_stats", "webhooks"]
+FAN_PREFIXES = ("heater_fan ", "fan_generic ", "controller_fan ", "temperature_fan ")
+
+
+def emit(obj):
+    print(json.dumps(obj, separators=(",", ":")), flush=True)
+
+
+def http_get(url, timeout=3):
+    with urllib.request.urlopen(url, timeout=timeout) as r:
+        return json.loads(r.read().decode())
+
+
+class Bridge:
+    def __init__(self, ip, port):
+        self.ip, self.port = ip, port
+        self.base = f"http://{ip}:{port}"
+        self.name = None
+        self.connected = False
+        self.error = ""
+        self.status = {}
+        self.objects = {"sensors": [], "fans": [], "pins": [], "mcus": [], "heaters": []}
+        self.macros = []
+        self.discovered = False
+        self.fan_hist, self.sys_hist, self.sensor_hist = {}, {}, {}
+        self.last_cpu = None
+        self.host_cpu = None
+
+    # ── discovery ────────────────────────────────────────────
+    def fetch_name(self):
+        try:
+            v = http_get(f"{self.base}/server/database/item?namespace=mainsail&key=general")
+            self.name = (v.get("result", {}).get("value", {}) or {}).get("printername") or "Printer"
+        except Exception:
+            if self.name is None:
+                self.name = None
+
+    def discover(self):
+        res = http_get(f"{self.base}/printer/objects/list")
+        objs = res["result"]["objects"]
+        o = {"sensors": [], "fans": [], "pins": [], "mcus": [], "heaters": []}
+        macros = []
+        for name in objs:
+            if name.startswith("temperature_sensor "):
+                o["sensors"].append(name)
+            elif name.startswith(FAN_PREFIXES):
+                o["fans"].append(name)
+            elif name.startswith("output_pin "):
+                o["pins"].append(name)
+            elif name.startswith("mcu"):
+                o["mcus"].append(name)
+            elif name.startswith("heater_generic "):
+                o["heaters"].append(name)
+            elif name.startswith("gcode_macro "):
+                m = name[len("gcode_macro "):]
+                if not any(i in m.lower() for i in IGNORED_MACROS):
+                    macros.append(m)
+        self.objects, self.macros, self.discovered = o, macros, True
+
+    def subscription(self):
+        names = BASE_OBJECTS + [n for v in self.objects.values() for n in v]
+        return {n: None for n in names}
+
+    # ── derived values ───────────────────────────────────────
+    def heater(self, key):
+        h = self.status.get(key)
+        if not h:
+            return None
+        return {"temp": h.get("temperature"), "target": h.get("target"),
+                "power": round((h.get("power") or 0) * 100)}
+
+    def update_cpu(self):
+        st = self.status.get("system_stats") or {}
+        if st.get("cpu_usage") is not None:
+            self.host_cpu = st["cpu_usage"]
+            return
+        cpu, now = st.get("cputime"), time.monotonic()
+        if cpu is None:
+            return
+        if self.last_cpu is None:
+            self.last_cpu = (cpu, now)
+            return
+        dc, dt = cpu - self.last_cpu[0], now - self.last_cpu[1]
+        if dt >= 1.0:
+            self.host_cpu = max(0.0, min(100.0, dc / dt * 100))
+            self.last_cpu = (cpu, now)
+
+    def snapshot(self, sample):
+        s = self.status
+        ps = s.get("print_stats") or {}
+        vs = s.get("virtual_sdcard") or {}
+        th = s.get("toolhead") or {}
+        mr = s.get("motion_report") or {}
+        progress = vs.get("progress") or 0
+        dur = ps.get("print_duration") or 0
+        eta = None
+        if 0.01 < progress < 1:
+            eta = int(dur / progress - dur)
+
+        sensors = {}
+        for n in self.objects["sensors"]:
+            if n in s:
+                sensors[n.replace("temperature_sensor ", "")] = round(s[n].get("temperature") or 0)
+        fans = {}
+        if "fan" in s:
+            fans["part cooling"] = round((s["fan"].get("speed") or 0) * 100)
+        for n in self.objects["fans"]:
+            if n in s:
+                fans[n.split(" ", 1)[1]] = round((s[n].get("speed") or 0) * 100)
+        pins = {}
+        for n in self.objects["pins"]:
+            if n in s:
+                pins[n.replace("output_pin ", "")] = round((s[n].get("value") or 0) * 100)
+        mcus = {}
+        for n in self.objects["mcus"]:
+            if n in s:
+                ls = s[n].get("last_stats") or {}
+                load = ls.get("mcu_awake")
+                mcus["main mcu" if n == "mcu" else n.replace("mcu ", "")] = round(load * 100, 1) if load is not None else 0.0
+
+        self.update_cpu()
+        sys_vals = {"host cpu": self.host_cpu} if self.host_cpu is not None else {}
+        for k in sorted(mcus):
+            sys_vals[k] = mcus[k]
+        sensors_graph = {k: v for k, v in sensors.items() if k.lower() != "chamber"}
+        if sample:
+            for hist, vals in ((self.fan_hist, fans), (self.sys_hist, sys_vals), (self.sensor_hist, sensors_graph)):
+                for k, v in vals.items():
+                    h = hist.setdefault(k, [])
+                    h.append(v)
+                    del h[:-HIST]
+
+        chamber = None
+        for n in ("heater_generic chamber", "temperature_sensor chamber"):
+            if n in s:
+                chamber = self.heater(n) if n.startswith("heater") else {"temp": s[n].get("temperature"), "target": None, "power": None}
+                break
+
+        pos = th.get("position") or [None] * 4
+        return {
+            "connected": self.connected,
+            "ip": self.ip, "port": self.port,
+            "name": self.name,
+            "error": self.error,
+            "klippy": (s.get("webhooks") or {}).get("state"),
+            "state": ps.get("state") if self.connected else None,
+            "file": ps.get("filename") or "",
+            "progress": progress,
+            "duration": dur,
+            "eta": eta,
+            "layer": (ps.get("info") or {}).get("current_layer"),
+            "layers": (ps.get("info") or {}).get("total_layer"),
+            "pos": pos[:3],
+            "vel": mr.get("live_velocity"),
+            "extruder": self.heater("extruder"),
+            "bed": self.heater("heater_bed"),
+            "chamber": chamber,
+            "hostCpu": self.host_cpu,
+            "fans": [{"name": k, "v": v} for k, v in fans.items()],
+            "sys": [{"name": k, "v": v} for k, v in sys_vals.items()],
+            "sensors": [{"name": k, "v": v} for k, v in sensors_graph.items()],
+            "pins": [{"name": k, "v": v} for k, v in pins.items()],
+            "fanHist": [self.fan_hist.get(k, []) for k in fans],
+            "sysHist": [self.sys_hist.get(k, []) for k in sys_vals],
+            "sensorHist": [self.sensor_hist.get(k, []) for k in sensors_graph],
+            "macros": self.macros,
+        }
+
+    # ── loops ────────────────────────────────────────────────
+    async def ticker(self):
+        # hold the first line until connected or failed, so the face doesn't flash "offline"
+        for _ in range(40):
+            if self.connected or self.error:
+                break
+            await asyncio.sleep(0.1)
+        n = 0
+        while True:
+            emit(self.snapshot(sample=self.connected and n % 2 == 0))
+            n += 1
+            await asyncio.sleep(1)
+
+    async def run(self):
+        asyncio.create_task(self.ticker())
+        while True:
+            if not self.discovered:
+                try:
+                    await asyncio.to_thread(self.fetch_name)
+                    await asyncio.to_thread(self.discover)
+                    self.error = ""
+                except Exception as e:
+                    self.connected = False
+                    self.error = f"no answer from {self.ip}:{self.port}"
+                    await asyncio.sleep(8)
+                    continue
+            try:
+                async with websockets.connect(f"ws://{self.ip}:{self.port}/websocket",
+                                              open_timeout=5, ping_interval=20,
+                                              max_size=8 * 1024 * 1024) as ws:
+                    await ws.send(json.dumps({"jsonrpc": "2.0", "method": "server.connection.identify",
+                                              "params": {"client_name": "omalauncher klipper face",
+                                                         "version": "1.0.0", "type": "web",
+                                                         "url": "https://github.com/SimonSchubert/omalauncher"},
+                                              "id": 1}))
+                    await self.subscribe(ws)
+                    self.connected, self.error = True, ""
+                    async for msg in ws:
+                        await self.handle(ws, json.loads(msg))
+            except Exception as e:
+                self.error = "websocket closed" if self.connected else f"websocket: {type(e).__name__}"
+            self.connected = False
+            await asyncio.sleep(2)
+
+    async def subscribe(self, ws):
+        await ws.send(json.dumps({"jsonrpc": "2.0", "method": "printer.objects.subscribe",
+                                  "params": {"objects": self.subscription()}, "id": 2}))
+
+    async def handle(self, ws, m):
+        method = m.get("method")
+        if method == "notify_status_update":
+            for key, val in (m.get("params") or [{}])[0].items():
+                self.status.setdefault(key, {}).update(val)
+        elif m.get("id") == 2 and "result" in m:
+            self.status = m["result"].get("status", {})
+        elif method == "notify_klippy_ready":
+            self.connected = True
+            # objects may have changed with the config: rediscover, then subscribe again
+            try:
+                await asyncio.to_thread(self.discover)
+            except Exception:
+                pass
+            await self.subscribe(ws)
+        elif method in ("notify_klippy_shutdown", "notify_klippy_disconnected"):
+            self.connected = False
+
+
+async def idle():
+    while True:
+        emit({"connected": False, "idle": True})
+        await asyncio.sleep(30)
+
+
+def gcode(ip, port, script):
+    req = urllib.request.Request(f"http://{ip}:{port}/printer/gcode/script",
+                                 data=json.dumps({"script": script}).encode(),
+                                 headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            print("ok", r.status)
+    except Exception as e:
+        print(f"error: {e}")
+        sys.exit(1)
+
+
+def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "--gcode":
+        _, _, ip, port, script = sys.argv[:5]
+        gcode(ip.strip(), int(port), script)
+        return
+    ip = sys.argv[1].strip() if len(sys.argv) > 1 else ""
+    port = int(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2].isdigit() else 7125
+    try:
+        asyncio.run(Bridge(ip, port).run() if ip else idle())
+    except (KeyboardInterrupt, BrokenPipeError):
+        pass
+
+
+if __name__ == "__main__":
+    main()
+"""
+  source k = stream("python3 -c ${sh(bridge)} ${sh(ip)} ${int(port)} ${int(nonce)}") json
+
+  let on = ip != "" && k.connected == true && k.ip == ip && k.port == port
+  let st = lower(k.state ?? "")
+  let done = st == "complete" || st == "cancelled"
+  let pct = (k.progress ?? 0) * 100
+
+  // Theme palettes for the graphs, in the order the plasmoid used them.
+  let fanColors = [cyan, blue, green, orange, magenta]
+  let sysColors = [magenta, blue, cyan, orange]
+  let senColors = [green, cyan, blue, orange]
+
+  // System load graph: a dynamic baseline, padded 15%.
+  let sysAll = flatten(k.sysHist ?? [])
+  let sysMin = len(sysAll) > 0 ? min(sysAll) : 0
+  let sysMax = len(sysAll) > 0 ? max(sysAll) : 0
+  let sysPad = max((sysMax - sysMin) * 0.15, 1)
+  let sysLo = max(0, sysMin - sysPad)
+  let sysHi = max(sysMax + sysPad, sysLo + 2)
+  // Sensor graph: 0 to the highest reading ×1.15, rounded up to 10.
+  let senAll = flatten(k.sensorHist ?? [])
+  let senHi = ceil(max(10, len(senAll) > 0 ? max(senAll) : 10) * 1.15 / 10) * 10
+
+  let win = alpha(background, max(tileOpacity, 0.75))
+  let chip = alpha(foreground, 0.07)
+
+  on k.state {
+    if value != null && lower(value) == "complete" && lower(old ?? "") != "complete" {
+      notify("Print Completed", "${k.name ?? "printer"} finished: ${k.file}")
+    }
+  }
+
+  background: alpha(background, 0.35)
+  padding: [10, 6, 10, 0]
+
+  // ── components ─────────────────────────────────────────
+  component Head(label, note = "") {
+    Row {
+      gap: 6
+      align: center
+      Text { text: "┤"; font: mono; color: border; fontSize: 12 }
+      Text { text: label; font: mono; bold: true; color: accent; fontSize: 11; letterSpacing: 1.5 }
+      Text { text: "├"; font: mono; color: border; fontSize: 12 }
+      Text { text: note; font: mono; color: muted; fontSize: 10; weight: 1; align: end; maxLines: 1 }
+    }
+  }
+
+  component Stat(label, value, dot = blue, tint = foreground) {
+    Row {
+      gap: 7
+      align: center
+      Text { text: "●"; font: mono; color: dot; fontSize: 8 }
+      Text { text: label; font: mono; color: muted; fontSize: 12; width: 76; maxLines: 1 }
+      Text { text: value; font: mono; color: tint; fontSize: 12; maxLines: 1; padding: [6, 2]; background: alpha(foreground, 0.07); radius: 3 * corners }
+    }
+  }
+
+  component Pill(label, dot) {
+    Row {
+      gap: 4
+      align: center
+      padding: [6, 2]
+      background: alpha(foreground, 0.07)
+      radius: 3 * corners
+      Text { text: "●"; font: mono; color: dot; fontSize: 7 }
+      Text { text: label; font: mono; fontSize: 10; maxLines: 1 }
+    }
+  }
+
+  component Heater(label, h, warm, hot) {
+    Row {
+      let t = h.temp
+      let tint = t == null || t <= 35 ? foreground : t <= warm ? mix(yellow, orange, (t - 35) / (warm - 35)) : mix(orange, red, min((t - warm) / (hot - warm), 1))
+      Stat {
+        label: label
+        dot: orange
+        tint: tint
+        value: h == null ? "---°C → ---°C  [---%]" : "${pad(fixed(t, 1), 5, " ")}°C → ${h.target == null ? "---" : fixed(h.target, 1)}°C  [${h.power == null ? "--" : h.power}%]"
+      }
+    }
+  }
+
+  component Graph(series, colors, lo = 0, hi = 100) {
+    Canvas {
+      height: 70
+      fill: width
+      let rng = max(hi - lo, 0.001)
+      rect(0, 0, width, height, radius: 3 * corners, fill: alpha(foreground, 0.05))
+      for g in [0.25, 0.5, 0.75] {
+        line(4, 4 + (height - 8) * g, width - 4, 4 + (height - 8) * g, stroke: alpha(border, 0.5), width: 0.5)
+      }
+      for s, i in series {
+        if len(s) > 1 {
+          path(s.map((v, j) => [4 + j / 29 * (width - 8), 4 + (height - 8) * (1 - clamp((v - lo) / rng, 0, 1))]), stroke: colors[i % len(colors)], width: 1.5, cap: round)
+        }
+      }
+      text(fixed(hi, 0), width - 6, 10, size: 8, align: end, color: muted)
+      text(fixed(lo, 0), width - 6, height - 10, size: 8, align: end, color: muted)
+    }
+  }
+
+  // ── layout ─────────────────────────────────────────────
+  Column {
+    fill: true
+    gap: 8
+
+    // ── header: name, refresh, ip ──
+    Column {
+      gap: 6
+      padding: [12, 10]
+      background: win
+      frost: tileFrost
+      border: borderWidth
+      borderColor: on ? accent : border
+      radius: 8 * corners
+      Row {
+        align: center
+        gap: 8
+        Text { text: "▌"; font: mono; color: accent; fontSize: 16 }
+        Text {
+          text: ip == "" ? "klipper" : ((k.ip == ip ? k.name : null) ?? "Fetching Printer Name...")
+          font: mono; bold: true; fontSize: 17; color: accent; weight: 1; maxLines: 1
+          onLongPress: egg = !egg
+        }
+        Text {
+          text: "[ ↻ ]"; font: mono; color: foreground; fontSize: 13; padding: [6, 4]
+          onTap: { nonce = nonce + 1; sent = null }
+        }
+      }
+      if egg && contains(lower(k.name ?? ""), "vt") || egg && contains(lower(k.name ?? ""), "dent") {
+        Text { text: "  Trident is <3"; font: mono; color: magenta; fontSize: 11 }
+      }
+      Row {
+        align: center
+        gap: 7
+        Text { text: "●"; font: mono; color: on ? green : red; fontSize: 8 }
+        Text { text: "ip addr"; font: mono; color: muted; fontSize: 12; width: 76 }
+        Row {
+          weight: 1
+          align: center
+          gap: 4
+          padding: [8, 2]
+          background: chip
+          border: 1
+          borderColor: alpha(foreground, 0.15)
+          radius: 3 * corners
+          Text { text: "›"; font: mono; color: accent; fontSize: 13 }
+          Input {
+            weight: 1
+            text: ip == "" ? "" : (port == 7125 ? ip : "${ip}:${port}")
+            placeholder: "printer ip[:port]…"
+            fontSize: 13
+            underline: false
+            onSubmit: {
+              if contains(value, ":") {
+                ip = trim(split(value, ":")[0])
+                port = int(num(split(value, ":")[1], 7125))
+              } else {
+                ip = trim(value)
+                port = 7125
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // ── monitor ──
+    Column {
+      weight: 1
+      scroll: true
+      onPull: nonce = nonce + 1
+      gap: 8
+
+      if !on {
+        Column {
+          gap: 6
+          padding: [12, 12]
+          background: win
+          frost: tileFrost
+          border: borderWidth
+          borderColor: border
+          radius: 8 * corners
+          Head { label: "OFFLINE" }
+          Text {
+            font: mono; fontSize: 12; color: muted
+            text: ip == "" ? "> enter the printer's ip above and press enter" : k == null ? "> starting bridge…" : k.error != "" && k.error != null ? "> ${k.error}" : "> connecting to ${ip}:${port}…"
+          }
+          if ip != "" && k.klippy != null && k.klippy != "ready" {
+            Text { text: "> klippy: ${k.klippy}"; font: mono; fontSize: 12; color: yellow }
+          }
+          Text { text: "_"; font: mono; color: accent; fontSize: 12; opacity: 0.8 }
+        }
+      } else {
+        // TEMPERATURES
+        Column {
+          gap: 4
+          padding: [12, 10]
+          background: win
+          frost: tileFrost
+          border: borderWidth
+          borderColor: border
+          radius: 8 * corners
+          Head { label: "TEMPERATURES" }
+          Heater { label: "extruder"; h: k.extruder; warm: 150; hot: 300 }
+          Heater { label: "bed"; h: k.bed; warm: 57; hot: 120 }
+          Heater { label: "chamber"; h: k.chamber; warm: 57; hot: 70 }
+        }
+
+        // PRINT STATUS
+        Column {
+          gap: 4
+          padding: [12, 10]
+          background: win
+          frost: tileFrost
+          border: borderWidth
+          borderColor: border
+          radius: 8 * corners
+          Head { label: "PRINT STATUS"; note: k.layers ? "layer ${k.layer}/${k.layers}" : "" }
+          Row {
+            gap: 8
+            align: center
+            Stat {
+              label: "state"
+              value: upper(k.state ?? "unknown")
+              tint: st == "printing" ? green : st == "paused" ? yellow : st == "error" || st == "cancelled" ? red : foreground
+            }
+            if done {
+              Text {
+                text: "[ clear ]"; font: mono; fontSize: 11; color: magenta; padding: [6, 3]
+                onTap: sent = run("python3 -c ${sh(bridge)} --gcode ${sh(ip)} ${int(port)} SDCARD_RESET_FILE")
+              }
+            }
+          }
+          Stat { label: "file"; value: k.file == "" ? "N/A" : (len(k.file) > 28 ? "${sub(k.file, 0, 25)}..." : k.file) }
+          Row {
+            gap: 7
+            align: center
+            let cells = 18
+            let full = int(clamp(pct / 100 * cells, 0, cells))
+            Text { text: "●"; font: mono; color: blue; fontSize: 8 }
+            Text { text: "progress"; font: mono; color: muted; fontSize: 12; width: 76 }
+            Text {
+              font: mono; fontSize: 12; maxLines: 1
+              spans: [
+                {text: "[", color: muted},
+                {text: pad("", full, "█"), color: pct >= 100 ? green : blue},
+                {text: pad("", cells - full, "░"), color: alpha(foreground, 0.2)},
+                {text: "] ", color: muted},
+                {text: "${fixed(pct, 1)}%", color: foreground}
+              ]
+            }
+          }
+          Stat { label: "eta"; value: k.eta == null ? "N/A" : fmtDuration(k.eta) }
+          Stat { label: "position"; value: k.pos[0] == null ? "X:---- Y:---- Z:----" : "X:${fixed(k.pos[0], 2)} Y:${fixed(k.pos[1], 2)} Z:${fixed(k.pos[2], 2)}" }
+          Stat { label: "velocity"; value: k.vel == null ? "---- mm/s" : "${fixed(k.vel, 1)} mm/s" }
+        }
+
+        // FAN SPEEDS
+        if len(k.fans ?? []) > 0 {
+          Column {
+            gap: 6
+            padding: [12, 10]
+            background: win
+            frost: tileFrost
+            border: borderWidth
+            borderColor: border
+            radius: 8 * corners
+            Head { label: "FAN SPEEDS" }
+            Flow {
+              gap: 4
+              for f, i in k.fans key f.name {
+                Pill { label: "${lower(f.name)}  ${f.v}%"; dot: fanColors[i % 5] }
+              }
+            }
+            Graph { series: k.fanHist; colors: fanColors }
+          }
+        }
+
+        // SYSTEM LOAD
+        Column {
+          gap: 6
+          padding: [12, 10]
+          background: win
+          frost: tileFrost
+          border: borderWidth
+          borderColor: border
+          radius: 8 * corners
+          Head { label: "SYSTEM LOAD" }
+          Flow {
+            gap: 4
+            for m, i in k.sys ?? [] key m.name {
+              Pill { label: m.name == "host cpu" ? "host cpu  ${k.hostCpu == null ? "----" : fixed(k.hostCpu, 1)}%" : "${lower(m.name)}  ${fixed(m.v, 1)}%"; dot: sysColors[i % 4] }
+            }
+          }
+          Graph { series: k.sysHist ?? []; colors: sysColors; lo: sysLo; hi: sysHi }
+        }
+
+        // SYSTEM TEMPS
+        if len(k.sensors ?? []) > 0 {
+          Column {
+            gap: 6
+            padding: [12, 10]
+            background: win
+            frost: tileFrost
+            border: borderWidth
+            borderColor: border
+            radius: 8 * corners
+            Head { label: "SYSTEM TEMPS" }
+            Flow {
+              gap: 4
+              for s, i in k.sensors key s.name {
+                Pill { label: "${lower(s.name)}  ${s.v}°C"; dot: senColors[i % 4] }
+              }
+            }
+            Graph { series: k.sensorHist; colors: senColors; hi: senHi }
+          }
+        }
+
+        // OUTPUT PINS
+        if len(k.pins ?? []) > 0 {
+          Column {
+            gap: 4
+            padding: [12, 10]
+            background: win
+            frost: tileFrost
+            border: borderWidth
+            borderColor: border
+            radius: 8 * corners
+            Head { label: "OUTPUT PINS" }
+            for p in k.pins key p.name {
+              Stat { label: lower(p.name); value: "${p.v}%"; dot: magenta }
+            }
+          }
+        }
+
+        // MACROS
+        if len(k.macros ?? []) > 0 {
+          Column {
+            gap: 4
+            padding: [12, 10]
+            background: win
+            frost: tileFrost
+            border: borderWidth
+            borderColor: border
+            radius: 8 * corners
+            Head { label: "MACROS"; note: "tap to run" }
+            for m in k.macros key m {
+              Row {
+                gap: 7
+                align: center
+                padding: [8, 7]
+                background: chip
+                radius: 3 * corners
+                onTap: { haptic("light"); sent = run("python3 -c ${sh(bridge)} --gcode ${sh(ip)} ${int(port)} ${sh(m)}") }
+                Text { text: "▸"; font: mono; color: orange; fontSize: 12 }
+                Text { text: lower(m); font: mono; fontSize: 12; weight: 1; maxLines: 1 }
+              }
+            }
+          }
+        }
+      }
+      Spacer { height: 2 }
+    }
+
+    // ── status bar ──
+    Row {
+      gap: 6
+      align: center
+      padding: [10, 6]
+      background: win
+      frost: tileFrost
+      border: borderWidth
+      borderColor: border
+      radius: 8 * corners
+      onTap: if on { url("http://${ip}") }
+      Text { text: "●"; font: mono; color: on ? green : red; fontSize: 8 }
+      Text {
+        weight: 1; font: mono; fontSize: 11; maxLines: 1
+        color: on ? green : red
+        text: on ? "ws  ${ip}:${port}" : "disconnected — enter ip and press enter"
+      }
+      if sent != null {
+        Text { text: trim(sent) == "" ? "sent" : sub(trim(sent), 0, 24); font: mono; fontSize: 10; color: startsWith(trim(sent), "ok") ? green : red; maxLines: 1 }
+      }
+    }
+    Spacer { height: screenInset }
+  }
+}

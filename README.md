@@ -35,6 +35,20 @@ By hand:
    100 KB each, named like `tokyo-night.webp`); the launcher's debug build makes them with
    `scripts/store-previews.sh`. This goes for faces and apps as much as widgets: anything that uses
    theme colors (`accent`, `foreground` and the rest) gets `previews/`, not only `preview.png`.
+   A widget with a `screen { }` (settings, a forecast, a full list) can show it in the store beside
+   its tile: a `screens.txt` beside `widget.owl` says what to draw, one line per picture, the states
+   to set first. The first line is the tile; from a line with `screen = true` on it draws the screen
+   at the phone's size, until a line sets `screen = false`. Each line starts from the one before:
+
+   ```
+   # The tile, then the screen's forecast and its settings (scripts/store-previews.sh).
+   wait = 0
+   screen = true; view = "week"
+   view = "settings"; city = "Lyon"
+   ```
+
+   The pictures go in `screens/<n>/<theme>.webp` (from 2, under 100 KB each), drawn in the same
+   run as `previews/`.
 4. Check it locally: `java -jar tools/owl.jar review . widgets/<you>/<name>/widget.owl`
 5. Open a pull request. The **review** check runs the same rules and writes a summary of what the
    widget runs and installs; a maintainer reviews it and merges.
@@ -142,8 +156,8 @@ Check them all with `java -jar tools/owl.jar review . faces/<you>/<name>/*.owl`.
 
 ## Rules
 
-- One folder per widget, and only `widget.owl`, `preview.png`, `README.md` and `previews/<theme>.webp` in it
-  (`face.owl` for a face, with its `page-2.owl`, ... and `screens/<page>/<theme>.webp` if it has several pages;
+- One folder per widget, and only `widget.owl`, `preview.png`, `README.md`, `previews/<theme>.webp`, `screens.txt`
+  and `screens/<n>/<theme>.webp` in it (`face.owl` for a face, with its `page-2.owl`, ... if it has several pages;
   `app.owl` for an app).
 - You can only add or change widgets, faces and apps under your own username.
 - `meta` needs a `description` (10-200 characters), a `version` and a `license`. Add a `category`
@@ -175,6 +189,8 @@ CI summary lists them all, with anything risky flagged.
 widgets/<author>/<name>/widget.owl    the widget
 widgets/<author>/<name>/preview.png   optional screenshot
 widgets/<author>/<name>/previews/     optional screenshots per Omarchy theme (<theme>.webp)
+widgets/<author>/<name>/screens.txt   optional: more pictures to draw, its screen { } among them
+widgets/<author>/<name>/screens/      those pictures, from 2 on, per theme (<n>/<theme>.webp)
 faces/<author>/<name>/face.owl        a face, with preview.png and previews/ like a widget's
 faces/<author>/<name>/page-2.owl      a face's second page, if it has more; its pictures in screens/2/
 apps/<author>/<name>/app.owl          an app, with preview.png and previews/ like a widget's

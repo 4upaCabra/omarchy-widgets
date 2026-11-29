@@ -1,8 +1,8 @@
 app "Skilibre" {
   meta {
     owl: 23
-    description: "Carve down an endless pixel-art mountain. Race through slalom gates, take ski jumps, and outrun a yeti, a brown bear, and an avalanche."
-    version: "1.1.0"
+    description: "Carve down an endless pixel-art mountain. Race through slalom gates, catch air off ski jumps, and dodge a yeti, a brown bear, an avalanche, and a snowmobile chase."
+    version: "1.2.0"
     license: "MIT"
     category: "games"
   }
@@ -30,6 +30,9 @@ app "Skilibre" {
     <path fill="#183348" d="M144 80h28v12h-28z"/>
   </svg>"""
 
+  // Pre-rendered snow plumes and crest from the burial artwork.
+  asset avalancheWave = base64"iVBORw0KGgoAAAANSUhEUgAAAgAAAAEwCAYAAADB6snKAAAh5UlEQVR42u3d21PjSJqHYVMUBszJnKGgumu6gZ6Y3b3Zu43YP372ZiZiImY2dqqnpwuYbqjiYMCAbYxPUHgvwFVtoUSZqZSUqXyfm24oI2xZFspf5vdp5LzZ6xdCTI2/LmThtnsf+v39yvWLP3d3H/5z2+uLod+fKxUzeX31Vm/o673Ty0KhUCiMvc5mf4s0W53Q7+9sLhnZ/vLMZKLP/+Km/fK/N9qJ/v6ttXLo94ujr6x4f3ufH4xsZ79Se/r8fQ7991ana+T37GyEH3eL0xOp7K/LZkfr53aPq4VCoVAoTYxn+n7ftjuB/bk89PXSjNp+/NPPn5QePzU5kenrT+o4VD3+ZI+jtI4bO85GAAAgVa9deaJba/Mv/vs/jy6cfiNECUaQbUmBbSP7pEfwMEM0oofeiD79929ZciR7wfFoMRIAAABIALLn+khelWiNQtBgrcDICActvjI1lx+X6ePS9rn9rPdP3JG568dHWkwfh6LtiY7DpPcbCQAAACQA+Rkx51c+I4C05vZNs2VVP8cl++clqqv8dbdXvelwfBh025arXpCtsqg3b0kAAADwPgFIut5fVNeflLTr+4N1/a6NIxq34SNv3Xp/V0fyiHkiIQmJGMnJrTWYzrhePinNltx5YaYkV0XUzLgKImmyVQmDfgG6fxf41AIA4OOFO7vALd27O6XHj4+NsdMcYMtqflVR/RL+ut9K9fmktarf1EhuMILr9x8bst608pWgpd0vgP4SJAAAAMBUApD2XH5W0p7TT5xli293j6pqV/SbXNHDX7bW9bt6vkqrv8RAaomU5n4jAQAAgAQAtlLtGGhpAJCZYPIwPztlZLuuzt2b9tf9E8EIVi/BsW0u31am6/tFxPX9TgUAuSW6eysJAAAAeJ4A+DK37y+9a2rRXL0rc/IXjfaLI37u9oc4PlYbRrYzMR7et6Rt6P71rhH1JXl2Vsvo5gKuVJn89PFM8PgVEgAAALxPALL6xaK7/sXt9Z+7Vfxxx/8RF8rlmdLQ17WbllXPX7VqQDTiR74M6ufjjpR8ldacvvz7sxzxfl/wpiWABAAAABIAIJkRue/2K7VYP8+aBTdsr88b2c7ff62wMwuFwt7JU6/7QJRJdQkJAAAAMJUA7FeuNUco80684GCdvPyV/SJHi4feH54nst3J8aJVrzNuQiEimqtnTv5lsh0AbZvLBwkAAABwLQFAunQTCVl01jJre33ByHaOrpq52i9z08PVJPWmZdUkx2bXrkxIJjjT42Oa5wW9JPbt4iwf0gyOF1cSrd3jcxIAAABIABwbETMXrxoBqGUAqvXz141bJ3dL1Jw3q+7dGpEnPZJPm2o1gSgxUK2ft+XugyfXjwnZ1GT4vQ6OYyZoGwvTuf58vB4dHfr6/vPn0MeRAAAAQAIQZ0SlNmc19nr4V9/d231PgqTn6hMLADw9sAfJxEIg0egb/j2zk3ojyHa3p/j5qnG2cmAkjuBIVq+D33Rpcvh9MJzItXrcA4cEAAAAXxMA3bp/RuLZmpoYZyeoXPErjriTqv//OrJckDzer5zaz74kTrqr++Nuv9m948NsIVvWtJAAAACA6ASAXeAoS4ZaC3Pcdc9n9/fhq4vjJlS3nS47V8Ony8bQ15MR70M7sJ9du+veZFHvT9hexJoaUfXBbdvuzovBu7sOVGs3JAAAAIAEwCm9u/sXv1Yeuc8yci8UzHX2w6MtQ6vm/4+74QHKRMHwcnmGBAAAAFiWAAT7AsiyvX+AyLRgjknk6m6481Xcjl3VmzZHvwTdOn/d7TbaPXZ6DLZ29kuaqc6Bxs5vgTp+6/aXYl+BPUv7cAST4LOrhtLPkwAAAEACkJ5my+wIdLw45tSOH/H890ONaufAScmR8OhIvCMhKn8raa7S1q0i+NzvGxkhw64RuC8WZtTWZlWu6kNf72yukAAAAABLE4Cgnc14c9qH5zW39rzhIfjSjNqaAtV638U5O+6e1Wz7VR+uWqWg3DmQKGhI0h3+hMc1Hf6G6Nb3x91+O+t7BKT8eSQBAACABABpuaw3M/39slUEg6TAlYEidf1qupbeFU21n8D+6TVvps5IWHGtRdvzDo1TitVbqp0DB+fZ08u6kee7Xi6RAAAAAEcSgOUZtTrS3SO1OW1RZ6S0VAUJQNz6frwsqbp+Edfr+rdYPa/Elbn8qKqIQZ+A0VfDY0Tb6/sT21+afQMWDXdcVV3lH4UEAAAAHxOAyXEzIcDF9U2mL0S2iuBLUuDY6mfVVf6626veCOasWC3uFNm+AWOjo7F+Tymh1dpR22317nmTYb+Ez5tRc/wkAAAA4HkCMJLwJUrc+v7kLswY0qqo1uSqFrJeW5E02+f0o6oglPsEeIZ6fMXjjY5+Tv+dIQEAAMDHBCCrX6y6yl93excp3/XuonaTqwNEtV8AsnFwLlc3HHfOP2v/e3D+8oiUqgUrJd3ZT6RtyVqRk2qNBAAAAFiSAPg6E35+LXff5NX52VRH0q6z/XhyvS4fgDuiEgjTdf0kAAAAIDoBiBqynV01cvWCbesXYLq+X0RY329pBFC/DX++9PrXQ0c/M/Y07znA2oRkR9K2CVZH/KWhd++XuHX+JAAAACAkAUh4JA2/nEt2hFyZn2FnWaiU0WptOvvFs8fdEEECAAAApBIA052KTNf3i6RV329rJ6fU5vQlRVU5BPsE2LpfdTvlsTbB7pEwc/DwwWmtRQIAAAAiEgBa4r+sciXXYW1tcY6dpYLjbshhNV61zcgrO3Zo0nP5P7wZTlo+nLhxbwPb5+hHX4WPBU31+m97tsbjL7tHQ19nXe9PAgAAAL4mALYMxNLu2R8lqsph77g69PWgX4Jqxz/b5vJtDwCi5uiZi4eLI3AgjOqcPgkAAACITgDYBbDR/PRwNcl1s23189WtHhgojoV/FLfXzKxef+j3pR5HPT5+66ejaiLb/cPm0vDnp1KLtT1TaxVcsXt0rvR40RoEEgAAAHxOAE4v64IrB7U5bdvm8p2/0gvUz0de6W343aEx7kgcwAsjbU/X2MRNKGxFAgAAgI8JwMgIBdkQU00gZHHc6ZkYG9X6ufef4s3lfr9adnJ/3d2ZXdMwNsayKWicRwVz9ln3ByABAADAxwQg/SshxTltx+46KBox+z4374uipSNE1WqCvUp43fx+zHr6LcM9+YOdAYN+PBweeW2/WYz1+w4u6la9r+WpCSPbuWn3Yv387GRR6fF//aWi9XvGXruRwMzPTg99fd1oZvt3SZBAkAAAAOBjAuDbTKxqAiHLljntpObsTatcNYxur8jcrNf2Pe30J3vWubxpWfW8VasJoqp7XF2lr1rPbxoJAAAAPiYAUZeQohGza3PzjMzT9Wbp5bsjnl4OJwA7G0uxft9NJ3wO87Jhx8jHVEc/mDU/Na42Ej3RqypIrHqAYppEdXs9I9spTQyvkWh1ela8PhIAAAC8TACebCyXh/7h+KJmx8j56IJ3CbmnW99vavudu8+pvE7dufpO786K90m1imDv5LJQKBQK89MTVh9/3EXTTyQAAAD4mACMaE4i+TYy31x+eQ73uFrjaPqNkZiTk4uKI6bdY7VOd1QNqPnX2ePxPfJK7n3tP/RTfX5x6/tt/zxkRbW+39R2G+2elfvD1HFWb4W/voPKJQkAAABIOAFgF5ixsVSWepwrSYHs6xk4CdxN8uQy3Y5pslUEg6RgaXZKMPLocjAX9KsWRB0Es6K6yj/u9q5vOX6SdHevVoWh2zlwrvT4Pp/3ernenyQAAAD4mACIGti9XZEbAXw6d6MDl+zrwSNTjQ3j1vfb/vqALI63i/qtV/tPtkohqmOg6ferXNJLmAbVIUHBfgEDq/MzJAAAAMBQAsAuQBYWDddFi7Z32eyYHYnQ0Q8aKlc3Uo9bW4g30qOeP5xqR7+zhOf+ZasJREkBCQAAACABiOu4anbV+oagF/5moOMi7Hq/p0tmkomkO/tFSauzn/bzs6SzX9JsGekNJFXXH8XWun7V9ylvSAAAAPAxAYh7H/tvVvM557Qdc/V6u3fv9Os/suReEKZFVSWcXDc5Kxgg2zGQkVhgv1GeYpRq34Ag3VX+ututtbqpHhckAAAA+JgAsAtgcgQNM2yfwxeO4COqJEx1CjTd4U+Ezn7DrJ/LF1RBfFC8V4htKlcNqcetLcySAAAAgIgEgBknOUuKdet//nCk9Pi3OakOWEzpvuem6/sBG5xeyo30Rkf9Hru5PqKXpVpFovr3nAQAAAAfE4CDM7Xeye8cWfX/KeNV7LJVBHueXMkCNrB1Tj9qpJdWnwBfRswgAQAAwN8EYGdjWeqBu8cXj//j+KKBbVtXsXu+GCPtOX1Rvb+pXv+uruKHHX45G66WCM756/b8t30Vf1qSqu8PEtX12/J3hAQAAAAfEwD1C4x8DlWXDK9eF22vKhjpjhSox0D+/P3gLPT7cedqqc8HnpOtIiEBAADA5wRgZXYy9B/OG232Too+nst1SPtmZT6V36vb8Y/6fDW6nfFMrVUAQo/L0yu943J9Idf7JfU5fdn9LkjUPl3ekAAAAIBAAiD7QNVqge/WzdZjHp5d5/INUO0XwM3CkMoIsOL25021bp76ccvfT81EAgUSAAAAoJkAuD6Chh12FTsfpn33waiRL3PvUDqeNDv4RfX6F42I8zYHL+r5HzexsXUunwQAAAAknwAktdrflqnqpZTuTldNafU7SwDiGSQQ06UJdoaFI2Pm4h99/vyglQxk/r4yV08CAAAALE8Aktrwv07l5r6+X2cOX8WBZDVE3Ls2iubqd3Ky5qLZGk5sXEsEXFmlPzlRHPq63bGzF31e7rbHCBwkAAAAIN0EIKpfwJe7Cg5YOqldtayjXVS1w15wxC65X9+tDScFBxW7RhCqVQOMvNPV7d2pjThevXxg/uvp+Ht46Hu9X9+ulEO/f6LY6x2an/Oc9JF4uzgT+romxoskAAAAkABkhFXtbu1X20bksIupkdCHoyqfX3gv6bUpJAAAAJAAZO9XwRy0bse/KnenA+Coq8D5a3K8mMjvaXd7Tu0X+kiQAAAAAFcTAO5ux34Fgr5dLRcKhULh8Kzm9PNPytbqnNHtvf94YeV+/CZQDfHx3M7jwdU+EiQAAACQAJh3VK0PfV0KzGEdV4frWsfHwp9S8MrvmxUzV9h7iqva3bn7oF4E8N262hzaL6duXPmqvi5Z5/XbXJ0QVuamlB7/6eLlEdncpN6c9WBEFdU3IMie/gFEcFnsx7x0dIzrm5V5qfMWCQAAACQAYs86+EkKjvi33pi5X3Xv/iEXb8AedfWwwKCjX9SIPi2yq7kZ8QHqBkkfCQAAACQA7o2ctze4m2AYZiDZH1mMyJHN8VZ8PRrr53X7CyzNTGa8n83u6X6hn+vjb/foMcnf2VwmAQAAwNsEQHdu35TZCb0rz0G1gGpdaNzqgaTm7Pt9w1eeKQ1Bvs/JyPCfh5WnK+NVxRFQaejr0VE3swbd+mrdVf662623X+5Y925t3sr9W220rX7/VfsK7J/VUz3PDHy7Ovz+fnS0T4Tq60wKCQAAAD4mALIPLCXUg1r7ilWxmmD/5CrREbxpOxvL8RKFQp+jOwOsNciWbJLxraE+ImmPvDneo/4uxEsk906qXu1XEgAAAEgAwFgUv7VeLik9/n9+/FXqcX/4dj3R5314fu3F+6NanfC1bwCfD84z7u/XD5/OSQAAAEDKCYCpzn542dLMhNLj//TzJ7WR1OZyrvbXTwenmfzeqCqC3aOzTAdO1PO7NXCNW98f9/f07j87vR/LpaLiYaH3gr61rPpkR/J8TgIAAICPCcD8zGNP4Oub8Lua/f7tSqFQ0K8T1q3z191uo9OzYscar+tXvQKUrCIY9IHwZSZPtc7f1wFoUvX9IlH1/Z4GANa7qLe0fm5lbnhtzUHFjjUrqlUE+09rSlw5nlZmJ0kAAADwPgHw7QUPOghG6d7dZzoyR7pUV/vLbue01mLn5sB5nfdxaKSs2zkw4RE51JAAAADgYwIwuA+4qNOf7ty/dVesktUKg46BaVNd5a+7vepNh6PeAv+IqFL4t3fr7KQEHZypzTmXJsaNjohhhuoq/7jbq7WSXavy88fzVPcfCQAAAD4mALoj5bzberMU6+f3Mr7LoqrBfaKjbGe8huGnw1OnjyvZKoS+o7dySHs1v6qoPghfOwXmU2Rdf0r6ObtViWwVg+5d/nYS6tNCAgAAAAlAtKTq+qOkX9/fD4zoq7k8AFT7BRQsu8tg1Ija1Or+DMZInJ1yKK3Ofln5+4HcHPZhu5uL1ytbpbD/JVlK5nMdrO8nAQAAAOYSAF98upCrW6Wu329J1fn/dFiRetzUZHi1R9ye/7bP5SPfI2akgwQAAAASgOTZ0qtffIUaXgXx48GZ1vZM1/eLUN9v94helWhtw5e7CcJLtqziT4rpuv4oSdf12+q80SYBAACABACQIFsNEbePAiw/DjTr5beZA4bHDs9qVj0fEgAAAEgAYAvb5vSjqh12DXc+/OfH8FXwsp30BrgbX77lvXMf1Lgyp995ugfP8/ObXlXZYE6fBAAAAEQnAKq9/21fxQ87VW/UrlCX58PvrnZ9G56MzE9NsJMlRsbMwYdL625/eV/FD8HxE/jc/XhQseJ5kQAAAOBjAsAuCBes+9ft+OdrfX4/ouf11mrZ6O+7bOrtZ9m6etW1B2l5uzw8MpXtYJkV5uyB9Inu9koCAAAACYA5+ydXWj+nuiYB1kYACL0SP8t0PzMCH/Z26TFB0U2QEjt/nsVLckytWRAR3fUvbq9/XzvzZYUEAAAAEoD80k0kEh8RKtbP5/3ug8XXetekouqAKINqg4vrOmcDANn+PRDM1ev2ByABAAAAzxOA4MiYOXjPrjgNd/DL75U5d+EDsravuYZly7L+F//+bm3o66z6ApAAAADgYwLw6tXwNcAvlVroA79bK6d0hefWXH3e5+QHyjNTSo9Pe1W1bl+BfcvuzhX0w9uX+w9QbBFPX/o4qUccf3PsTA/tp1RVI1obQAIAAADUE4Ct9XnJEbBf9cMTxbGhr0V3b0qbrXP2pjv7Qc/mktpI9Kha9+J1RlmYDr+XxFXTzU6ecfsIRBkfHwv9/qfLhpHtv12cdWI/P/TNZHDFsceCvN7dfarPnwQAAAAfEwB2QT5H5LbRre83tf3e/UOmr/+HzRW9H+wzy+/Cfkl6xO2KLUNrxbp3Zj+vac3Vx73b5j8O0602IgEAAIAEAACAbO17es8K2X4FpvYPCQAAAD4mANOC1ZzPrhRe6V0rPDw8sJdhvcE9AVTJ3kPA1pn8DUdWW7uyPzFsckwvZB6X/Lsk0u3aUbU1PzWu9Pi/7MmN7IuB/apbPUACAACAjwmA7ANl+wUM7J9eW/EC1xdmUv19v1bs7GSo2snPF6r9C4KdA3d0V/dHOLm6SWS7b1L+PKTlw6fh+9PvvNV7X0b4SHjpwZKqEtUqgr2ntQDfa1YfkAAAAEACkENMFiYyEka6x9f2upm7dN527njPFN7P+dK41mauW10nXu5nS9doqfYT2Bfcwyarkbkr5yESAAAASADERNUCza7dI4q0A4B3qwtW7oeaoRFJ0h39ZGXd2S+r48u35xvXm7La2pc/vv9V6nFJrf1wdQTuK9VV/rrbu77tJvK5JgEAAIAEwDzV/gErcyWrxzwnlwmtzl6c4Wh0UjZj6tnJotbP7Z3qVamsz0+n+vqSuv955Mg+onpg90u1gd+Li3Tr+01tv53yXfNsJ3tXz82lWRIAAABIABDLlqHVoa1uj53poFpL7X0rl4rstARH6EChYE9df9JkqxP2BPcOIAEAAIAEwODIWLdzoK9Ta569bltW8Ssf15L9EgYdA9uBZKedcdKj2k/gy5oBy49P1dX+sts5qd1qfV7Lk24kPZe3Ha/OO9bX86f8d4YEAAAAEgAGwnHpzvGq3t95fYGqAadHIusLTj1fGmoO2z1+uUphe2M5ledx5dkIXiTYt+D9wbnWdkzX9UeJqu9P+nNMAgAAAAnAV7Z3+DPlNKG7rilfwUrOTakmBaa5OnfvmtmE5pBF222001mbsCcYOQdX99u62l/2efUf7MhM6OiH3zq+bJAAAABAAmCZi0ZL6fHLs6VEnseWo6tF64KRHHf7QxyVWlPqcWtlsx0DTa3uFxGu8vdM0p39ouSls1/ac/qyRNUPJAAAAPiYANgy1x/VN+BLn4CglDs+JdXJTbRdYae5Puuy0/T+47mXr1u2WuFrvwCOy0JBvNbh+chsiZ2FzJAAAADgYwLg+gvwdbxxeh0+J1uaHLfi+Q064elybc2Ca3X9ef88Zj23L6oW+Ho3wXydv7KawxfV++t2/LN1Dp8EAAAAkAAEVa6bXrxhUdUJJ57sB1PiJhWyZjPqDZ9WfT8AEgAAAEACYP+ImZHu036iTwAMOKsPz73f3LaHvlbt8EedPmy0p9iR1da7EJIAAABAAuAeU2XHSdX3iwjr+4EQts/li6og/rZ/zJtn4PxVa4evTjfV6z8vnfh8sxfz3jAkAAAAkAC4o/jUu/rmqZOhqP5ddlX8SaDR4B823KzrfjM/rfX6bZPW6ny4LVhXL2Lr3QWBLJEAAABAAmBwBCfq3Z+QrdU53k1G3ECiZBMHeW71Atyv6J0nTK1VkCWaG9+mKowEAAAAEgDEwmr+fGl3w9/PuL3+fe3I959bG4VC4Ws1gGgEnfQcvfmRO2zwH+8ej5tBMtHu2Pk5i7tanwQAAACYSwDSnqsHAF9G6N+tvTzn3O/z3jMST99aeZoEAAAAbxMAW5/YwtRE6PfPn3qND/oARCm+HtX6/T8dX8V6/sF6fLht//Qqke1uBdYW7Cn+nrhrE+D4cRmxKj/t1fdwCwkAAAAkAOmJGsE3e+G9qUUd/4yPzDT7Cuyf1RN9Xh+rjUS3Xw7ct170Prhuuhh+/ImqAJ6NvA3VE/ctnwTeSyj5gJq5ieHPZb3jVlWJbv8AJHP+uWl1SQAAACABsIzrnf32n1abbiXceWrb8BzfRb3FpwLGzUxNhn5/eaYU+v1fKnat1o5azc/IOx2Nppnz0+z043HX7vjdx4UEAAAAEgD4ru9JYbLodS5ND49Uq8223Ah3Ykzrefztl8rQ1yOyz//pv6bn6HuG7wsftdbHleOtT8G+lXY2l7V+rlK7zdV+mJ9SWxs36IdAAgAAAAmAgSuRktyVyO3d53gjC836flPb791/5uhxUOdplX+nK/f4kYSfj+pq3rQ7me1sLMX6+Wary0EHWGZw3iEBAACABACmDPoVnFw3pR7fasuNlIpFubnmyaLeW1vv3Gn93JzmHHj6CYCZkTiS9btVtzocfryoGdnON8tl3vwYlmcmpR63e3ShtN3NRTNVaWf1W6vOPyQAAACQAMgTre6NO7fvOtn+BT+fXGuN7JOm2ldg76nOmDXSflicnlB6/O5xVenx6/MzudhPuqvT2125BG5mPN754qZ7Z8V+MlXXn9T7M0gKsjq/qa7uV90uCQAAAD4mAOWS3hVG645V8DaMwJGOmYTWOIi2e9MxM0IzXdevPNKSrCJQTQqQb7oJCtSQAAAA4GMCkNTkhuu9/G2lu7o/7vbbUXcFZBFAquL2J4hb358YS46jT9Wa0e2tzpWkHncmeS+Owdz026WyV8e97Cp/3e1c3LSVjsvzhtsdBUkAAADwMgHI+JI76Y5+sujsF09DcVXx7Hi8JOPqtuPlfpatF9btGKi6yl93e5fNjt0RgIB9c9N6+2umaEcLmIYjn7vjq3ro98dev471OSUBAAAA6ScATN3CnXGL+ZEy7HJak+ucuVaetup5y87x625HtDbAtvP3yVUjV8djVOLza+Vaa7tJ1feLXN92SQAAAMBTApCXF5L2HH6wk5+vdDsHZm0mo3sXxK3v//HwLJfHEf0C9BxV6y/+++aSHdVY1PXbiQQAAAAvEwAWAVgxMvYOx10mI2jfj5+jy3o+3m/JEXWr3XPi9Ziq7xcR1vc7SjSnTwIAAAAkEgBkajKjetzIzn54kale/WkxXd8vIq7vd3skDeQRCQAAAD4mAFFTaZ3PD6HfN9Xrnw58no6gFROI6SJhFb6q1OX6BazOxesXYKq+X0S297+uvC+1SXpuP6rOX7ffiKk5fBIAAACgngCwHNttrs3ly1ZHPO8XYPY4dW0OPyu2zelHVTs87xPg9/ntWLLqYWNxloPdQyQAAAB4mQA4coG8fxavftfUmgWk6/7+MeGo3Q8nHfT6h5SMzm9Jz+3LElU57B5dxNpPp7Ubpd8XJW91+iQAAADA4gQAgHVEPf91O/65Vp8P+Gzv5FLr51STURIAAAB8TACoAXiZ6K5/pnr905HP7ytwJOP+qb/IceD+9Kpz1LbM5SfN9r8Dz9YsRKDDIwkAAAAQJQC6Pxi1Kp9V94A7ntfPR4ywfLv7IBBClBS6kgSSAAAA4GUCEDH5Mz4yMvR1t+/mqoG4fQQyu8J81hFPjam1Cq5cebt2BY5HqgmENc9bcm7a+jnpfrL7w9U5+bv78DVaY6/tLKBTXbtEAgAAgI8JQD+h9Z+ujriheMUZM6GIPECfrrRLrx+vVRudnt37Q7N6IO5I2fc5+f/+/dvQ7//xx4Ncvl7VVfFRdjYWQr//4Tj8eA7eZfFM8u6Mru4f284DppAAAADgYwIg+ocfNsLnUN8fXbLXYD1XrsBFxseGP5rdO7v6ReRlzp56cT9G5En7r52N0O//effYiu2RAAAAgK8JwOjYmNIPTBbHtH7R1kr4/ab3zxtO7rhKPZ27V81Mjlv9POM+P1XzY2N8akM02nexfn5tIZ99OzZXFl7891bvc6LbH3hTnjJ6/pP9vXHJ/n14szTPhzDEcnnG6u2RAAAA4GMCwC54lLeEAvAJn1P2H0gAAABAnASAK8J4SBSQp+OP4xkQM/05SOtzRQIAAAAJgDtXSADg6wgRIAEAAAB2JwBcoSNPmBMHQAIAAABIAMBIEPk7/mw5nlfmSka3d15veXVcuLr/SNxIAAAAgKkEgCtqN3AFDI5nIFum/16apvr3lwQAAAAfEwDbr5BIFBgh2jhCNP08GBEzQuT8h7SRAAAAQALAFTpX6ABs51tiRBJGAgAAAEgA7JBWomD7FTBz2Pk4/kxz9XhGvnG+IgEAAIAEgCs4roBt2n++vY8ct+D8grTfDxIAAABIAABGJL9F1QjHi40jWEbSMIEEAAAAEgCAEQnstTI1NmJyez+e1PvsP3v2H1VVJAAAACDpBMD0FeH57V0qV9R5vYLjChgcz3Bdbs/Phv9emiZKZETvBwkAAAA+JgC2XyH5NkfHCDEe2xMPRsT5HsFy/oNLSAAAACAB8GDE6eiaBwD+ITECCQAAACABsOoK3bNEgRFJvo8/00jIwPmKBAAAAJAAcAXH/gPA+QVZvh8kAAAAkAAAjEiGtkfVCMcLkFMkAAAAkAAAAJANEjcSAAAAQALAFTBXwOB4BkACAAAASADACPG3rO+kyIgYAAkAAAAgAQAADCExAgkAAAAgAQAjEgDgfEUCAAAAFHF1hFwxXQXACILjheMFJAAAAAAAAAAAAMAh/w8iOYqCRicffAAAAABJRU5ErkJggg=="
+
   state mode = "ready"
   // Keep the legacy score for installs that recorded a best before distance was saved.
   state best = 0 persist
@@ -37,6 +40,10 @@ app "Skilibre" {
   state restart = 0
   state seed = 18
   state lives = 3
+  state godMode = false
+  state godModeUsed = false
+  state heartTaps = 0
+  state lastHeartTap = null
   state avalancheGap = null
   state burialStartGap = 0
   state burialTime = 0
@@ -74,6 +81,8 @@ app "Skilibre" {
   state traffic = []
   state trafficAt = 0
   state trafficGroup = 0
+  state chaseStart = null
+  state chaseTravel = 0
 
   let touchWidth = screenWidth ?? 400
   let fieldWidth = min(touchWidth, (screenHeight ?? 800) * 0.9)
@@ -87,16 +96,55 @@ app "Skilibre" {
   let score = floor(distance * 0.65) + bonus
   let savedScore = bestRun.score ?? best
   let savedMeters = bestRun.meters ?? 0
-  let improvedRecord = score > savedScore || meters > savedMeters
+  let improvedRecord = !godModeUsed && (score > savedScore || meters > savedMeters)
   let recordToSave = improvedRecord ? {score: max(score, savedScore), meters: max(meters, savedMeters)} : bestRun
   let bestLabel = "Best ${recordToSave.score ?? savedScore} pts · ${recordToSave.meters ?? savedMeters} m"
   let ink = #183348
   let snow = #fcfeff
   let snowShade = #e8f0f7
   let gold = #f6b552
-  let beastStartMeters = 1800
+  let beastStartMeters = 1500
   let beastEscapeMeters = beastStartMeters + 300
   let avalancheStartMeters = 3000
+  let chaseStartMeters = 3500
+  let chaseLengthMeters = 300
+  let chasePace = 301
+  let chaseMeters = chaseStart == null ? -1 : chaseTravel * metersPerUnit
+  let overtakeLength = 30
+  let flankEntryLength = 24
+  let firingStart = overtakeLength + flankEntryLength
+  let counterShotLength = 10
+  let secondTakedown = chaseLengthMeters + counterShotLength + 3
+  let escapeLength = 30
+  let chaseEndMeters = secondTakedown + escapeLength
+  let chaseLeadGap = min(220, (viewDepth - riderLine) * 0.84)
+  let flankGap = min(36, riderLine * 0.25)
+  let flankOffset = 55
+  let chaseCenterX = chaseStart.x + slopeWidth / 2
+  let chaseCenterZ = chaseStart.z + chaseTravel
+  let burstCount = ceil((chaseLengthMeters - counterShotLength - firingStart) / 40)
+  let shotCues = flatten([-1, 1].map(side =>
+    flatten(range(burstCount).map(cycle => range(3).map(index => {
+      side: side, at: firingStart + cycle * 40 - (side > 0 ? 10 : 0) + 16 + index * 2.5,
+      travel: 8, counter: false
+    }))) + [{side: side, at: (side < 0 ? chaseLengthMeters : secondTakedown) - counterShotLength,
+      travel: counterShotLength, counter: true}]))
+  // Each shot uses the endpoints at its scheduled launch and impact on the slope.
+  let chaseShots = chaseMeters < firingStart ? [] : shotCues.filter(shot =>
+    shot.at <= chaseMeters && shot.at + shot.travel + 2 >= chaseMeters).map(shot => merge(shot, {
+      flankAt: shot.at + (shot.counter ? shot.travel : 0),
+      bondAt: shot.at + (shot.counter ? 0 : shot.travel)
+    })).map(shot => merge(shot, {weave: sin(min(shot.flankAt, chaseLengthMeters) / 14 + shot.side) * 9
+    })).map(shot => merge(shot, {
+      flankX: chaseCenterX + shot.side * (flankOffset + shot.weave - (shot.counter ? 0 : 8)),
+      flankZ: chaseStart.z + shot.flankAt / metersPerUnit - flankGap + shot.side * 5 + shot.weave * 0.35 - (shot.counter ? 0 : 2),
+      bondX: chaseCenterX + sin(min(shot.bondAt, chaseLengthMeters) / 13) * 27 + shot.side * (shot.counter ? 9 : 22),
+      bondZ: chaseStart.z + shot.bondAt / metersPerUnit + chaseLeadGap + (shot.counter ? -7 : 12)
+    })).map(shot => merge(shot, {
+      fromX: shot.counter ? shot.bondX : shot.flankX, fromZ: shot.counter ? shot.bondZ : shot.flankZ,
+      toX: shot.counter ? shot.flankX : shot.bondX, toZ: shot.counter ? shot.flankZ : shot.bondZ
+    }))
+  let cabinStartMeters = 4500
   let burialSweepTime = 0.84
   let burialTotalTime = burialSweepTime + 0.36
   let caveZ = beastStartMeters / metersPerUnit + 75
@@ -105,6 +153,7 @@ app "Skilibre" {
   let bearCaveZ = bearStartZ + 55
   let bearScale = 0.85
   let snowballWindup = 0.8
+  let snowballExitMargin = 35
   let slalomSpacing = 4
   let gateHalfWidth = 22
   let skiJumpSpacing = 1000 / metersPerUnit
@@ -114,6 +163,8 @@ app "Skilibre" {
   // Generate only the rows and sections near the camera. Section boundaries are
   // invisible and have no effect on movement.
   let rowLength = 85
+  let firstCabinRow = ceil((cabinStartMeters / metersPerUnit + rowLength - 92) / rowLength)
+  let cabinRowSpacing = 10
   let firstRow = max(0, ceil((distance - riderLine - 40 - 92) / rowLength))
   let lastRow = floor((distance + viewDepth - riderLine + 40 - 92) / rowLength)
   // Keep kilometre jumps on the slalom route and leave its gates in place.
@@ -153,6 +204,7 @@ app "Skilibre" {
 
   on restart {
     bestRun = recordToSave
+    godModeUsed = godMode
     seed = random(10000)
     lives = 3
     avalancheGap = null
@@ -189,10 +241,17 @@ app "Skilibre" {
     traffic = []
     trafficAt = 0
     trafficGroup = 0
+    chaseStart = null
+    chaseTravel = 0
     fingers = []
     centerPress = null
     hopQueued = false
     mode = "run"
+  }
+
+  on mode {
+    heartTaps = 0
+    lastHeartTap = null
   }
 
   // Save either record during longer runs as well as on pause and game over.
@@ -213,6 +272,7 @@ app "Skilibre" {
       let nextCarve = lerp(carve, wantedHeading, min(1, step * grip))
       let oldDistance = distance
       let oldRider = rider
+      let previousChase = chaseMeters
       recovery = max(0, recovery - step)
       tucked = recovery <= 0 && !airborne && steer == 0 && abs(nextCarve) < 0.18
       // Heading splits speed into travel across the slope and travel down it.
@@ -228,6 +288,15 @@ app "Skilibre" {
       carve = nextCarve
       distance = distance + speed * downhill * step
       stride = stride + step
+      if chaseStart == null && oldDistance * metersPerUnit < chaseStartMeters && meters >= chaseStartMeters {
+        let corner = rider - cameraX < slopeWidth / 2 ? slopeWidth - 20 : 20
+        chaseStart = {x: cameraX, z: distance, passingX: cameraX + corner}
+      } else if previousChase >= 0 && previousChase < chaseEndMeters {
+        // Ease the formation's pace toward the skier while keeping its route on the slope.
+        let chaseGap = chaseCenterZ - oldDistance
+        let formationPace = clamp(chasePace - chaseGap * 5, 0, 365)
+        chaseTravel = chaseTravel + formationPace * step
+      }
       calloutFor = max(0, calloutFor - step)
       if avalancheGap == null && meters >= avalancheStartMeters {
         avalancheGap = riderLine + 16
@@ -361,11 +430,29 @@ app "Skilibre" {
           // The tumble slows the bear briefly while keeping its heading.
           let rollStep = step * lerp(0.52, 1, clamp((age - 0.16) / (snowballWindup - 0.16), 0, 1))
           bear = merge(bear, {x: bear.x + bear.vx * rollStep, z: bear.z + bear.vz * rollStep, age: age})
-          if bear.z > distance + viewDepth + 32 || bear.z - bear.rolledAt > 1500 { bear = null }
+          if bear.z > distance - riderLine + viewDepth + snowballExitMargin { bear = null }
         }
       }
       let snowballHit = bear != null && bear.rolledAt != null && bear.age >= snowballWindup && !bear.hit && lift < 18
         && dist([bear.x, bear.z], [rider, distance]) < 16
+      let chaseStep = chaseMeters - previousChase
+      let shotWindows = chaseShots.filter(shot => shot.at + shot.travel >= previousChase).map(shot => merge(shot, {
+        enter: clamp((shot.at - previousChase) / max(0.001, chaseStep), 0, 1),
+        leave: clamp((shot.at + shot.travel - previousChase) / max(0.001, chaseStep), 0, 1)
+      })).map(shot => merge(shot, {
+        flightFrom: clamp((previousChase + chaseStep * shot.enter - shot.at) / shot.travel, 0, 1),
+        flightTo: clamp((previousChase + chaseStep * shot.leave - shot.at) / shot.travel, 0, 1)
+      })).map(shot => ({
+        x: lerp(shot.fromX, shot.toX, shot.flightFrom) - lerp(oldRider, rider, shot.enter),
+        z: lerp(shot.fromZ, shot.toZ, shot.flightFrom) - lerp(oldDistance, distance, shot.enter),
+        endX: lerp(shot.fromX, shot.toX, shot.flightTo) - lerp(oldRider, rider, shot.leave),
+        endZ: lerp(shot.fromZ, shot.toZ, shot.flightTo) - lerp(oldDistance, distance, shot.leave),
+        radius: shot.counter ? 10 : 7
+      })).map(hit => merge(hit, {dx: hit.endX - hit.x, dz: hit.endZ - hit.z}))
+      // Check the closest point over the frame to catch fast shots between frames.
+      let shotHit = lift < 12 && any(shotWindows.map(hit => merge(hit, {
+        nearest: clamp(-(hit.x * hit.dx + hit.z * hit.dz) / max(0.001, hit.dx * hit.dx + hit.dz * hit.dz), 0, 1)
+      })), hit => dist([hit.x + hit.dx * hit.nearest, hit.z + hit.dz * hit.nearest], [0, 0]) < hit.radius)
       if takingOff {
         skiJumpEnd = crossing.at + skiJumpDistance
         airtime = 0
@@ -384,7 +471,7 @@ app "Skilibre" {
           calloutFor = 0.95
         }
       }
-      if !jumpProtected && (recovery <= 0 || avalancheGap != null) && (blocked || trafficHit != null || snowballHit) {
+      if !godMode && !jumpProtected && (recovery <= 0 || avalancheGap != null) && (blocked || trafficHit != null || snowballHit || shotHit) {
         if snowballHit { bear = merge(bear, {hit: true}) }
         lives = max(0, lives - 1)
         haptic(avalancheGap != null || lives == 0 ? "strong" : "medium")
@@ -434,7 +521,7 @@ app "Skilibre" {
         hunterZ = hunterZ + chaseSpeed * step
         let gap = distance - hunterZ
         let separation = abs(rider - hunterX)
-        if !jumpProtected && huntTime > 0.8 && abs(gap) <= 12 && separation < 12 && lift < 19 {
+        if !godMode && !jumpProtected && huntTime > 0.8 && abs(gap) <= 12 && separation < 12 && lift < 19 {
           haptic("strong")
           lives = 0
           reason = "Caught by the yeti"
@@ -445,7 +532,7 @@ app "Skilibre" {
         }
       }
 
-      if mode == "run" && bear != null && bear.rolledAt == null && bear.age > 0.8 && !jumpProtected
+      if mode == "run" && !godMode && bear != null && bear.rolledAt == null && bear.age > 0.8 && !jumpProtected
         && lift < 19 && dist([bear.x, bear.z], [rider, distance]) < 13 * bearScale {
         haptic("strong")
         lives = 0
@@ -486,6 +573,29 @@ app "Skilibre" {
   let stone = [
     "....lllll....", "...llmmmmr...", "..lmmmmmmrr..", ".lmmmmmmrrrr.",
     ".lmmmrrrrddr.", "lmmrrrrddddrr", "rrrrddddddddr", ".dddddddddd.."
+  ]
+  let cabin = [
+    "...................sss....",
+    "...................ccc....",
+    "...........ss......ccc....",
+    "..........ssss.....ccc....",
+    ".........ssssss....ccc....",
+    "........sshhhsss...ccc....",
+    ".......sshhhhhhss..ccc....",
+    "......sshhhhhhhhss.ccc....",
+    ".....sshhhhhhhhhhssccc....",
+    "....sshhhhhhhhhhhhsscc....",
+    "...sshhhhhhhhhhhhhhss.....",
+    "..sshhhhhhhhhhhhhhhhss....",
+    ".rrrrrrrrrrrrrrrrrrrrrr...",
+    "..blbbbbbbbbbbbbbbbbbdb...",
+    "..blddwddbldddlwwwlbbdb...",
+    "..blwwgwwbldddlwgwlnndb...",
+    "..blddwddbldkdlwwwlbbdb...",
+    "..blnnnnnnldddlnnnnnndb...",
+    "..blbbbbbbldddlbbbbbbdb...",
+    "..ddddddddddddddddddddd...",
+    ".sssssssssshhhssssssssss.."
   ]
   let skier = [
     "......hhhh......", ".....hwwhhh.....", ".....hwwhhh.....", ".....hiiiii.....",
@@ -538,8 +648,23 @@ app "Skilibre" {
     ".ii.rraaor..ii..", ".....ppppp......", "....pp..ppp.....",
     "...pp....pp.....", "..ggggggggggg...", ".ggggggggggggg.."
   ]
+  let snowmobile = [
+    ".......ddddddd.......", "......dtttttttd......", "......dthhhttd.......",
+    ".....dddiiidddd......", "....daadaaadraad.....", "...daaaadaadaaaad....",
+    "...daaaarrrdaaaad....", "...idddrrrrrdddid....", ".....drggggrd........",
+    "....ddrggggrdd.......", "....drggrggrrd.......", "...ddrrrrrrrrdd......",
+    "...drrrhhhrrrrd......", "...drhhhhhhhrrd......", ".ddidrrrrrrrrdiddd...",
+    ".dii.drrrrrrd.iid....", ".dii..dddddd..iid....", ".dii..........iid....",
+    ".diii.........iiid...", "..dd...........dd...."
+  ]
+  let bondColors = {d: #172c40, i: #7796a8, t: #e4ebf3, h: #fff1b8,
+    a: #25435d, r: #c08723, g: #f4c965}
+  let henchmanColors = merge(bondColors, {i: #55667f, t: #5a6982, h: #ffad9b,
+    a: #333c52, r: #842f42, g: #cb5363})
   let pineColors = {h: #fafffc, l: #bde5dd, s: #73b7a9, g: #184c3b, t: #2c7959, b: #9b7758, d: #534136}
   let rockColors = {l: #e2edf1, m: #9eacbc, r: #6f8197, d: #47546f}
+  let cabinColors = {s: #f1f8fc, h: #c4ddeb, r: #52362e, c: #765049, b: #ab714a,
+    l: #cf9964, n: #8a563c, d: #5a392f, w: #ffcf70, g: #ffe6a3, k: #f2ab5a}
   let skiColors = {h: #f2ddac, w: #ffffff, i: ink, r: #9f2442, o: #ff7045, a: #e94642, p: #294d94, g: #efb23e, k: #163044}
   let visitorColors = merge(skiColors, {r: #245353, o: #8cc845, a: #4b9e68, p: #3e3771, g: #4469b9})
   let kidColors = merge(skiColors, {r: #92522a, o: #ffcd51, a: #e99941, p: #64579b, g: #5e7faf})
@@ -584,6 +709,8 @@ app "Skilibre" {
         }
 
         let depth = height / unit
+        let skiX = round(rider - cameraX)
+        let skiY = round(riderLine)
         let fullyBuried = mode == "over" && avalancheGap != null && avalancheGap < 0
         let avalancheFront = avalancheGap == null ? 0 : (fullyBuried ? depth + 44 : riderLine - avalancheGap)
         if avalancheFront < depth + 9 {
@@ -612,6 +739,14 @@ app "Skilibre" {
                   let atY = round(row.at - distance + riderLine)
                   let center = row.center - cameraX
                   let centerVisible = center > -27 && center < slopeWidth + 27
+                  if row.index >= firstCabinRow && (row.index - firstCabinRow) % cabinRowSpacing == 0 {
+                    let cabinX = row.origin + (row.center - row.origin < slopeWidth / 2 ? slopeWidth - 36 : 36) - cameraX
+                    let cabinY = atY + 28
+                    if cabinX > -23 && cabinX < slopeWidth + 23 && cabinY > -4 && cabinY < depth + 31 {
+                      rect(cabinX - 18, cabinY - 2, 38, 5, fill: #c3d4e4)
+                      sprite(cabin, cabinX - 18, cabinY - 31, 1.5, palette: cabinColors)
+                    }
+                  }
                   if row.kind == "skiJump" && centerVisible {
                     path([[center - 17, atY - 38], [center + 17, atY - 38], [center + 26, atY],
                       [center + 21, atY + 6], [center - 21, atY + 6], [center - 26, atY]],
@@ -717,7 +852,7 @@ app "Skilibre" {
                   sprite(beast, beastX - 10, beastY - 16 + gait * 2, 1.28, palette: beastColors)
                 }
                 if bear != null && bear.x >= cameraX - 36 && bear.x <= cameraX + slopeWidth + 36
-                  && bear.z >= distance - riderLine - 22 && bear.z <= distance - riderLine + depth + 35 {
+                  && bear.z >= distance - riderLine - 22 && bear.z <= distance - riderLine + depth + snowballExitMargin {
                   let bearX = round(bear.x - cameraX)
                   let bearY = round(bear.z - distance + riderLine)
                   if bear.rolledAt == null {
@@ -751,83 +886,199 @@ app "Skilibre" {
                     }
                   }
                 }
-                let skiX = round(rider - cameraX)
-                let skiY = round(riderLine)
+                if chaseMeters >= 0 && chaseMeters < chaseEndMeters {
+                  let snowmobileScale = 0.85
+                  let snowmobilePixel = 1.5 * snowmobileScale
+                  let pursuit = min(chaseMeters, chaseLengthMeters)
+                  let overtake = clamp(chaseMeters / overtakeLength, 0, 1)
+                  let pass = overtake * overtake * (3 - 2 * overtake)
+                  let mergeProgress = clamp((pass - 0.6) / 0.4, 0, 1)
+                  let mergeInward = mergeProgress * mergeProgress * (3 - 2 * mergeProgress)
+                  let escape = max(0, chaseMeters - secondTakedown) / escapeLength
+                  let chaseY = chaseCenterZ - distance + riderLine
+                  let leadX = round(lerp(chaseStart.passingX, chaseCenterX + sin(pursuit / 13) * 27, mergeInward)
+                    + escape * 20 - cameraX)
+                  let leadY = round(chaseY + lerp(-25 - riderLine, chaseLeadGap, pass)
+                    + escape * escape * (depth + 48 - riderLine - chaseLeadGap))
+
+                  for shot in chaseShots {
+                    let flight = (chaseMeters - shot.at) / shot.travel
+                    if flight <= 1 {
+                      let tail = max(0, flight - (shot.counter ? 0.085 : 0.07))
+                      let muzzleX = shot.fromX - cameraX
+                      let muzzleY = shot.fromZ - distance + riderLine
+                      let targetX = shot.toX - cameraX
+                      let targetY = shot.toZ - distance + riderLine
+                      let shotX = lerp(muzzleX, targetX, flight)
+                      let shotY = lerp(muzzleY, targetY, flight)
+                      line(lerp(muzzleX, targetX, tail), lerp(muzzleY, targetY, tail), shotX, shotY,
+                        stroke: shot.counter ? #247c9b : #b76432, width: shot.counter ? 3.5 : 2.6)
+                      let size = shot.counter ? 4 : 3
+                      rect(shotX - size / 2, shotY - size / 2, size, size, fill: shot.counter ? #fff1b8 : #ffd26b)
+                      if flight < 0.18 {
+                        rect(muzzleX - 3, muzzleY - 3, 6, 6, fill: shot.counter ? #50c5de : #f59b44)
+                        rect(muzzleX - 1, muzzleY - 5, 2, 10, fill: #fff1b8)
+                      }
+                    }
+                  }
+
+                  for side in (chaseMeters >= overtakeLength ? [-1, 1] : []) {
+                    let weave = sin(pursuit / 14 + side) * 9
+                    let entry = clamp((chaseMeters - overtakeLength) / flankEntryLength, 0, 1)
+                    let mergeIn = entry * entry * (3 - 2 * entry)
+                    let flankX = round(chaseCenterX + side * lerp(slopeWidth / 2 + 20, flankOffset + weave, mergeIn) - cameraX)
+                    let flankY = round(chaseY - flankGap + side * 5 + weave * 0.35 - (1 - mergeIn) * 12)
+                    let takedown = side < 0 ? chaseLengthMeters : secondTakedown
+                    let untilBlast = takedown - chaseMeters
+                    if chaseMeters >= firingStart && chaseMeters < chaseLengthMeters - counterShotLength {
+                      let salvo = (pursuit - firingStart + (side > 0 ? 10 : 0)) % 40
+                      let muzzleX = flankX - side * 8
+                      let muzzleY = flankY - 2
+                      if salvo < 16 {
+                        line(muzzleX, muzzleY, leadX, leadY - 6, stroke: #ff9aa6, width: 2.4)
+                        line(muzzleX, muzzleY, leadX, leadY - 6, stroke: #dc3a51, width: 0.9)
+                        rect(leadX - 2, leadY - 8, 4, 4, fill: #ff6475)
+                      }
+                    }
+                    if untilBlast > 0 {
+                      rect(flankX - 12 * snowmobileScale, flankY + 13 * snowmobileScale, 24 * snowmobileScale, 3, fill: #afcfd6)
+                      rotate(-side * lerp(27, 8, mergeIn), flankX, flankY) {
+                        sprite(snowmobile, flankX - 10.5 * snowmobilePixel, flankY - 14 * snowmobileScale,
+                          snowmobilePixel, palette: henchmanColors)
+                      }
+                    } else if untilBlast > -19 {
+                      let burst = -untilBlast / 19
+                      let radius = 9 + sqrt(burst) * 23
+                      let blastY = flankY - burst * 12
+                      layer(1 - burst) {
+                        for spark in range(9) {
+                          let angle = spark * 0.698 + side * 0.3
+                          let spread = radius * (0.75 + hash(spark, side) * 0.55)
+                          let sparkX = round(flankX + cos(angle) * spread)
+                          let sparkY = round(blastY + sin(angle) * spread)
+                          rect(sparkX, sparkY, 3, 3, fill: spark % 2 == 0 ? #ec8040 : #3d4f62)
+                        }
+                        for puff in range(5) {
+                          let angle = puff * 1.257
+                          let puffX = round(flankX + cos(angle) * radius * 0.52)
+                          let puffY = round(blastY + sin(angle) * radius * 0.52)
+                          let size = round(radius * 0.64)
+                          rect(puffX - size / 2, puffY - size / 2, size, size, fill: burst < 0.45 ? #d95533 : #536478)
+                        }
+                        if burst < 0.5 {
+                          rect(flankX - 6, blastY - 6, 12, 12, fill: #ffb950)
+                          rect(flankX - 3, blastY - 9, 6, 18, fill: #fff1b8)
+                        }
+                      }
+                    }
+                  }
+
+                  if leadY < depth + 16 {
+                    for puff in range(overtake < 1 || escape > 0 ? 10 : 5) {
+                      let shift = (hash(puff, floor(chaseMeters * 2)) - 0.5) * (9 + puff)
+                      rect(round(leadX + shift), leadY - 10 - puff * 4, 3, 2, fill: #a7c7d7)
+                    }
+                    rect(leadX - 12 * snowmobileScale, leadY + 13 * snowmobileScale, 24 * snowmobileScale, 3, fill: #afcfd6)
+                    rotate(sin(pursuit / 13 + 1.57) * 14 * pass * (1 - escape), leadX, leadY) {
+                      sprite(snowmobile, leadX - 10.5 * snowmobilePixel, leadY - 14 * snowmobileScale,
+                        snowmobilePixel, palette: bondColors)
+                    }
+                  }
+                }
+
                 if mode == "run" && lift < 4 && (tucked || abs(carve) > 0.25 || recovery > 0) {
                   for flake in range(recovery > 0 ? 8 : 4) {
                     let spread = (hash(flake, floor(stride * 12)) - 0.5) * (recovery > 0 ? 20 : 9)
                     rect(round(skiX + spread - carve * flake * 1.7), skiY - 7 - flake * 3, 2, 2, fill: #8eb6c4)
                   }
                 }
-                let facing = -round(deg(carve) / 15) * 15
-                let tilt = recovery > 0 ? 78 : facing
                 rect(skiX - 5 + round(lift * 0.2), skiY - 1, 11, 2, fill: #c3d4e4)
-                rotate(tilt, skiX, skiY - lift - 6) {
-                  scale(1, tucked && lift < 2 ? 0.8 : 1, skiX, skiY - lift) {
-                    sprite(skier, skiX - 8, round(skiY - lift) - 15, 1, palette: skiColors)
-                  }
-                }
 
               }
             }
           }
         }
 
-        if avalancheGap != null {
-          let front = avalancheFront
-          let bodyDepth = clamp(front - 9, 0, depth)
-          let coveringScreen = mode == "burial" || fullyBuried
-          let waveLeft = coveringScreen ? -gutter / unit : 0
-          let waveWidth = coveringScreen ? width / unit : slopeWidth
-          translate(gutter, 0) {
-            scale(unit, unit, 0, 0) {
-              if bodyDepth > 0 {
-                rect(waveLeft, 0, waveWidth, bodyDepth, fill: linear(0, 0, 0, bodyDepth, [#c6dce9, #e1eff6, #cfdfeb]))
-                clip(waveLeft, 0, waveWidth, bodyDepth) {
-                  let cloudWidth = max(37, waveWidth / 6)
-                  let cloudHeight = max(23, depth / 10)
-                  let firstCloud = floor((cameraX + waveLeft) / cloudWidth) - 1
-                  let layerCount = ceil(bodyDepth / cloudHeight) + 1
-                  for plumeRow in range(layerCount).reverse() {
-                    for plume in range(firstCloud, firstCloud + ceil(waveWidth / cloudWidth) + 3) {
-                      let variation = hash(plume, plumeRow, 27)
-                      let billow = sin(stride * (2.4 + variation) + plume * 1.7 + plumeRow * 1.1)
-                      let plumeX = plume * cloudWidth - cameraX + plumeRow % 2 * cloudWidth / 2 + billow * 7
-                      let plumeY = bodyDepth - (plumeRow + 1) * cloudHeight - variation * 11 + billow * 5
-                      let swell = 0.86 + variation * 0.44
-                      translate(round(plumeX), round(plumeY)) {
-                        scale(cloudWidth / 37 * swell, cloudHeight / 23 * swell, 0, 0) {
-                          path([[0, 16], [3, 16], [3, 10], [9, 10], [9, 6], [15, 6], [15, 2], [24, 2], [24, 5],
-                            [30, 5], [30, 9], [35, 9], [35, 13], [40, 13], [40, 21], [36, 21], [36, 24],
-                            [28, 24], [28, 27], [8, 27], [8, 24], [2, 24], [2, 20], [0, 20]],
-                            closed: true, fill: mix(#b4cddc, #cce1ed, variation))
-                          path([[3, 16], [6, 16], [6, 11], [12, 11], [12, 7], [17, 7], [17, 3], [24, 3], [24, 6],
-                            [29, 6], [29, 10], [34, 10], [34, 14], [38, 14], [38, 18], [29, 18], [29, 20],
-                            [20, 20], [20, 17], [13, 17], [13, 21], [6, 21], [6, 19], [3, 19]],
-                            closed: true, fill: mix(#daeaf3, #f0f8fc, variation))
-                          path([[10, 12], [15, 12], [15, 8], [19, 8], [19, 5], [24, 5], [24, 8], [27, 8],
-                            [27, 11], [22, 11], [22, 13], [16, 13], [16, 15], [10, 15]],
-                            closed: true, fill: #f5fbfe)
+        // The burial wave covers the skier, while an active jump clears the snow.
+        let skierAboveWave = lift > 0 && (mode == "run" || mode == "pause")
+        for drawWave in (skierAboveWave ? [true, false] : [false, true]) {
+          if !drawWave && avalancheFront < depth + 9 {
+            let facing = -round(deg(carve) / 15) * 15
+            let tilt = recovery > 0 ? 78 : facing
+            clip(gutter, 0, fieldWidth, height) {
+              translate(gutter, 0) {
+                scale(unit, unit, 0, 0) {
+                  rotate(tilt, skiX, skiY - lift - 6) {
+                    scale(1, tucked && lift < 2 ? 0.8 : 1, skiX, skiY - lift) {
+                      sprite(skier, skiX - 8, round(skiY - lift) - 15, 1, palette: skiColors)
+                    }
+                  }
+                }
+              }
+            }
+          } else if drawWave && avalancheGap != null && mode != "burial" && !fullyBuried {
+            // During the run, move the whole wave as one image.
+            let waveX = gutter + (sin(stride * 3.2) * 4 - 8) * unit
+            let waveY = (avalancheFront + sin(stride * 5.4) * 2 - 142) * unit
+            clip(gutter, 0, fieldWidth, height) {
+              image(avalancheWave, waveX, waveY, 256 * unit, 152 * unit)
+            }
+          } else if drawWave && avalancheGap != null {
+            let front = avalancheFront
+            let bodyDepth = clamp(front - 9, 0, depth)
+            let coveringScreen = mode == "burial" || fullyBuried
+            let waveLeft = coveringScreen ? -gutter / unit : 0
+            let waveWidth = coveringScreen ? width / unit : slopeWidth
+            translate(gutter, 0) {
+              scale(unit, unit, 0, 0) {
+                if bodyDepth > 0 {
+                  rect(waveLeft, 0, waveWidth, bodyDepth, fill: linear(0, 0, 0, bodyDepth, [#c6dce9, #e1eff6, #cfdfeb]))
+                  clip(waveLeft, 0, waveWidth, bodyDepth) {
+                    let cloudWidth = max(37, waveWidth / 6)
+                    let cloudHeight = max(23, depth / 10)
+                    let firstCloud = floor((cameraX + waveLeft) / cloudWidth) - 1
+                    let layerCount = ceil(bodyDepth / cloudHeight) + 1
+                    for plumeRow in range(layerCount).reverse() {
+                      for plume in range(firstCloud, firstCloud + ceil(waveWidth / cloudWidth) + 3) {
+                        let variation = hash(plume, plumeRow, 27)
+                        let billow = sin(stride * (2.4 + variation) + plume * 1.7 + plumeRow * 1.1)
+                        let plumeX = plume * cloudWidth - cameraX + plumeRow % 2 * cloudWidth / 2 + billow * 7
+                        let plumeY = bodyDepth - (plumeRow + 1) * cloudHeight - variation * 11 + billow * 5
+                        let swell = 0.86 + variation * 0.44
+                        translate(round(plumeX), round(plumeY)) {
+                          scale(cloudWidth / 37 * swell, cloudHeight / 23 * swell, 0, 0) {
+                            path([[0, 16], [3, 16], [3, 10], [9, 10], [9, 6], [15, 6], [15, 2], [24, 2], [24, 5],
+                              [30, 5], [30, 9], [35, 9], [35, 13], [40, 13], [40, 21], [36, 21], [36, 24],
+                              [28, 24], [28, 27], [8, 27], [8, 24], [2, 24], [2, 20], [0, 20]],
+                              closed: true, fill: mix(#b4cddc, #cce1ed, variation))
+                            path([[3, 16], [6, 16], [6, 11], [12, 11], [12, 7], [17, 7], [17, 3], [24, 3], [24, 6],
+                              [29, 6], [29, 10], [34, 10], [34, 14], [38, 14], [38, 18], [29, 18], [29, 20],
+                              [20, 20], [20, 17], [13, 17], [13, 21], [6, 21], [6, 19], [3, 19]],
+                              closed: true, fill: mix(#daeaf3, #f0f8fc, variation))
+                            path([[10, 12], [15, 12], [15, 8], [19, 8], [19, 5], [24, 5], [24, 8], [27, 8],
+                              [27, 11], [22, 11], [22, 13], [16, 13], [16, 15], [10, 15]],
+                              closed: true, fill: #f5fbfe)
+                          }
                         }
                       }
                     }
                   }
                 }
-              }
 
-              if front < depth + 15 {
-                let bandWidth = max(10, waveWidth / 34)
-                let firstBand = floor((cameraX + waveLeft) / bandWidth)
-                for band in range(firstBand, firstBand + ceil(waveWidth / bandWidth) + 1) {
-                  let flurry = hash(band, 26) * 7 + sin(stride * 9 + band * 0.85) * 5
-                  let bandX = band * bandWidth - cameraX
-                  let tip = max(0, round(front + flurry))
-                  let crest = max(0, tip - 7)
-                  let cloudTop = max(0, front - 16)
-                  if tip > 0 {
-                    rect(bandX, cloudTop, bandWidth, max(0, crest - cloudTop), fill: #d4e6f1)
-                    rect(bandX, crest, bandWidth, tip - crest, fill: #eaf5fb)
-                    rect(bandX + 3, max(0, tip - 14), 3, min(tip, 3), fill: #f8fcff)
+                if front < depth + 15 {
+                  let bandWidth = max(10, waveWidth / 34)
+                  let firstBand = floor((cameraX + waveLeft) / bandWidth)
+                  for band in range(firstBand, firstBand + ceil(waveWidth / bandWidth) + 1) {
+                    let flurry = hash(band, 26) * 7 + sin(stride * 9 + band * 0.85) * 5
+                    let bandX = band * bandWidth - cameraX
+                    let tip = max(0, round(front + flurry))
+                    let crest = max(0, tip - 7)
+                    let cloudTop = max(0, front - 16)
+                    if tip > 0 {
+                      rect(bandX, cloudTop, bandWidth, max(0, crest - cloudTop), fill: #d4e6f1)
+                      rect(bandX, crest, bandWidth, tip - crest, fill: #eaf5fb)
+                      rect(bandX + 3, max(0, tip - 14), 3, min(tip, 3), fill: #f8fcff)
+                    }
                   }
                 }
               }
@@ -859,16 +1110,38 @@ app "Skilibre" {
               if isDelta {
                 Text { text: feedback; font: mono; bold: true; fontSize: 12; color: lostLife ? #f87b86 : gold }
               }
-              Canvas {
-                width: 50
-                height: 14
-                for slot in range(3) {
-                  let filled = slot < lives
-                  sprite(heart, slot * 18, 1, 1.5, palette: {
-                    o: filled ? #bc526b : #71899a,
-                    f: filled ? #f87b86 : ink,
-                    h: filled ? #ffd4ce : ink
-                  })
+              Box {
+                width: 56
+                height: 24
+                align: center
+                onTap: {
+                  let quickTap = lastHeartTap != null && stride - lastHeartTap <= 0.75
+                  heartTaps = quickTap && heartTaps < 3 ? heartTaps + 1 : 1
+                  lastHeartTap = stride
+                }
+                onLongPress: {
+                  if heartTaps == 3 && lastHeartTap != null && stride - lastHeartTap <= 2 {
+                    if !godMode {
+                      bestRun = recordToSave
+                      godModeUsed = true
+                    }
+                    godMode = !godMode
+                    haptic("medium")
+                  }
+                  heartTaps = 0
+                  lastHeartTap = null
+                }
+                Canvas {
+                  width: 50
+                  height: 14
+                  for slot in range(3) {
+                    let filled = slot < lives
+                    sprite(heart, slot * 18, 1, 1.5, palette: {
+                      o: godMode ? #b77c25 : (filled ? #bc526b : #71899a),
+                      f: godMode ? gold : (filled ? #f87b86 : ink),
+                      h: godMode ? #fff1b8 : (filled ? #ffd4ce : ink)
+                    })
+                  }
                 }
               }
             }

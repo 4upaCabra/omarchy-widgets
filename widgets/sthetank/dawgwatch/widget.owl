@@ -3,7 +3,7 @@
 widget "dawgwatch" {
   meta {
     description: "Washington Huskies football dashboard: live score, live betting odds, ESPN win probability, stats, schedule, Big Ten standings, and team news"
-    version: "1.5"
+    version: "1.6"
     license: "MIT"
     category: "sport"
     owl: 19
@@ -28,6 +28,8 @@ widget "dawgwatch" {
   state screenTab = "game"
   state newsFilter = "all"
   state lastLiveProb = null
+  state skippedFinalId = "" persist
+  state confirmSkip = false
 
   // Team theme palette
   let primaryColor    = #4B2E83
@@ -42,6 +44,8 @@ widget "dawgwatch" {
   let highlightBg     = alpha(primaryColor, 0.30)
   let barFillColor    = secondaryColor
   let liveColor       = accentColor
+  let teamText        = foreground
+  let accentText      = mix(accentColor, foreground, 0.55)
 
   let teamInfo = schedule.team ?? {}
   let recordStr = teamInfo.recordSummary ?? "–"
@@ -74,7 +78,10 @@ widget "dawgwatch" {
   let showRecentFinal = recentFinalCandidate != null && recentFinalTs != null && now >= recentFinalTs && (now - recentFinalTs) < 86400
   let liveGame = isSbLive ? sbUwGame : (!isSbFinal ? first(liveSchedGames) : null)
   // Featured game: live game first, then a final game within 24h of kickoff (~20h post-game), then next upcoming matchup, fallback to last game
-  let featuredGame = liveGame ?? (showRecentFinal ? recentFinalCandidate : null) ?? nextSchedGame ?? lastGame ?? sbUwGame
+  let recentFinalId = recentFinalCandidate != null && recentFinalCandidate.id != null ? str(recentFinalCandidate.id) : ""
+  let isFinalSkipped = recentFinalId != "" && skippedFinalId == recentFinalId
+  let canSkipFinal = showRecentFinal && !isFinalSkipped && nextSchedGame != null
+  let featuredGame = liveGame ?? (showRecentFinal && !isFinalSkipped ? recentFinalCandidate : null) ?? nextSchedGame ?? lastGame ?? sbUwGame
   let prevGame = lastGame
 
   // Team Season Stats & Individual Player Leaders
@@ -115,7 +122,7 @@ widget "dawgwatch" {
     {label: "Interceptions", team: statDefInts, opp: statOffInts}
   ]
   let sbTeamComp = sbUwGame != null ? (sbUwGame.competitions[0].competitors ?? []).find(c => (c.team.id ?? "") == "264") : null
-  let teamLeaders = (sbTeamComp.leaders ?? []).map(ld => ({
+  let seasonLeaders = (sbTeamComp.leaders ?? []).map(ld => ({
     cat: replace(ld.shortDisplayName ?? ld.displayName ?? "", " Leader", ""),
     name: ld.leaders[0].athlete.displayName ?? "–",
     pos: ld.leaders[0].athlete.position.abbreviation ?? "",
@@ -196,6 +203,30 @@ widget "dawgwatch" {
   source liveOdds = http(fgIsLive && fgId != "" ? "${espnCore}/events/${enc(fgId)}/competitions/${enc(fgId)}/odds" : null) every 20s json timeout 15s status
   source preOdds = http(!fgIsLive && fgId != "" ? "${espnCore}/events/${enc(fgId)}/competitions/${enc(fgId)}/odds" : null) every 1h json timeout 15s status
   source gamePredictor = http(fgId != "" ? "${espnCore}/events/${enc(fgId)}/competitions/${enc(fgId)}/predictor" : null) every 1h json timeout 15s status
+  source gameSummary = http((fgIsLive || fgIsFinal) && fgId != "" ? "https://site.api.espn.com/apis/site/v2/sports/football/college-football/summary?event=${enc(fgId)}" : null) every 1h json timeout 20s status
+  let gsTeamEntry = (gameSummary != null && gameSummary.ok ? gameSummary.out.leaders : []) .find(t => str(t.team.id ?? "") == "264")
+  let gsLeaders = (gsTeamEntry.leaders ?? []).map(ld => ({
+    cat: replace(ld.shortDisplayName ?? ld.displayName ?? "", " Yards", ""),
+    name: ld.leaders[0].athlete.displayName ?? "–",
+    pos: ld.leaders[0].athlete.position.abbreviation ?? "",
+    line: ld.leaders[0].displayValue ?? "",
+    headshot: ld.leaders[0].athlete.headshot.href ?? ld.leaders[0].athlete.headshot ?? "",
+    url: ld.leaders[0].athlete.links[0].href ?? ""
+  })).filter(x => x.name != "–" && x.line != "")
+  let sbCompLeaders = (sbUwGame != null ? (sbUwGame.competitions[0].leaders ?? []) : [])
+    .filter(ld => str(ld.leaders[0].team.id ?? "") == "264")
+    .map(ld => ({
+      cat: replace(ld.shortDisplayName ?? ld.displayName ?? "", " Leader", ""),
+      name: ld.leaders[0].athlete.displayName ?? "–",
+      pos: ld.leaders[0].athlete.position.abbreviation ?? "",
+      line: ld.leaders[0].displayValue ?? "",
+      headshot: ld.leaders[0].athlete.headshot.href ?? ld.leaders[0].athlete.headshot ?? "",
+      url: ld.leaders[0].athlete.links[0].href ?? ""
+    })).filter(x => x.name != "–" && x.line != "")
+  let gameLeaders = len(gsLeaders) > 0 ? gsLeaders : sbCompLeaders
+  let showingGameLeaders = (fgIsLive || fgIsFinal) && len(gameLeaders) > 0
+  let teamLeaders = showingGameLeaders ? gameLeaders : seasonLeaders
+  let leadersLabel = showingGameLeaders ? "THIS GAME LEADERS" : "SEASON LEADERS"
 
   let gameOdds = fgIsLive ? (liveOdds ?? preOdds) : preOdds
   let oddsItems = (gameOdds != null && gameOdds.ok ? gameOdds.out.items : null) ?? []
@@ -553,6 +584,17 @@ widget "dawgwatch" {
           weight: 1
           maxLines: 1
         }
+        if canSkipFinal {
+          Box {
+            padding: [5, 1]
+            radius: 3 * corners
+            background: alpha(surface, 0.7)
+            border: 1
+            borderColor: border
+            onTap: { haptic(); confirmSkip = !confirmSkip }
+            Text { text: "Next ▸"; style: label; bold: true; color: foreground }
+          }
+        }
         if fgIsFinal {
           Text {
             text: fgUw.winner == true ? "WIN" : "LOSS"
@@ -572,6 +614,50 @@ widget "dawgwatch" {
             padding: [4, 1]
             radius: 3 * corners
             background: alpha(secondaryColor, 0.25)
+          }
+        }
+      }
+
+      if confirmSkip && canSkipFinal {
+        Box {
+          fill: width
+          padding: [7, 5]
+          radius: 6 * corners
+          background: alpha(orange, 0.14)
+          border: 1
+          borderColor: alpha(orange, 0.55)
+          Column {
+            fill: width
+            gap: 4
+            Text {
+              text: "Skip to next matchup? Clears this week's game stats and shows season stats."
+              style: label
+              color: orange
+              maxLines: 2
+            }
+            Row {
+              fill: width
+              gap: 6
+              Spacer { weight: 1 }
+              Box {
+                padding: [8, 2]
+                radius: 4 * corners
+                background: alpha(surface, 0.7)
+                border: 1
+                borderColor: border
+                onTap: { haptic(); confirmSkip = false }
+                Text { text: "Cancel"; style: label; color: muted }
+              }
+              Box {
+                padding: [8, 2]
+                radius: 4 * corners
+                background: alpha(orange, 0.25)
+                border: 1
+                borderColor: orange
+                onTap: { haptic(); skippedFinalId = recentFinalId; confirmSkip = false }
+                Text { text: "Skip"; style: label; bold: true; color: orange }
+              }
+            }
           }
         }
       }
@@ -694,7 +780,7 @@ widget "dawgwatch" {
           fill: width
           align: center
           gap: 5
-          if homeHasBall {
+          if !awayHasBall {
             Spacer { weight: 1 }
           }
           Text {
@@ -715,7 +801,7 @@ widget "dawgwatch" {
               background: alpha(red, 0.2)
             }
           }
-          if awayHasBall {
+          if !homeHasBall {
             Spacer { weight: 1 }
           }
         }
@@ -1678,7 +1764,7 @@ widget "dawgwatch" {
                     fill: width
                     align: center
                     gap: 6
-                    if homeHasBall {
+                    if !awayHasBall {
                       Spacer { weight: 1 }
                     }
                     Text {
@@ -1699,7 +1785,7 @@ widget "dawgwatch" {
                         background: alpha(red, 0.2)
                       }
                     }
-                    if awayHasBall {
+                    if !homeHasBall {
                       Spacer { weight: 1 }
                     }
                   }
@@ -1734,6 +1820,63 @@ widget "dawgwatch" {
                         weight: 1
                       }
                     }
+                  }
+                }
+              }
+
+              if canSkipFinal {
+                if confirmSkip {
+                  Box {
+                    fill: width
+                    padding: [10, 8]
+                    radius: 6 * corners
+                    background: alpha(orange, 0.14)
+                    border: 1
+                    borderColor: alpha(orange, 0.55)
+                    Column {
+                      fill: width
+                      gap: 6
+                      Text {
+                        text: "Skip to next matchup? This hides this week's game recap and switches Stats to season leaders."
+                        style: small
+                        color: orange
+                      }
+                      Row {
+                        fill: width
+                        gap: 8
+                        Box {
+                          weight: 1
+                          padding: [8, 6]
+                          radius: 6 * corners
+                          background: alpha(surface, 0.7)
+                          border: 1
+                          borderColor: border
+                          onTap: { haptic(); confirmSkip = false }
+                          Text { text: "Cancel"; style: small; color: muted; align: center }
+                        }
+                        Box {
+                          weight: 1
+                          padding: [8, 6]
+                          radius: 6 * corners
+                          background: alpha(orange, 0.25)
+                          border: 1
+                          borderColor: orange
+                          onTap: { haptic(); skippedFinalId = recentFinalId; confirmSkip = false }
+                          Text { text: "Skip to Next"; style: small; bold: true; color: orange; align: center }
+                        }
+                      }
+                    }
+                  }
+                } else {
+                  Box {
+                    fill: width
+                    padding: [10, 7]
+                    radius: 6 * corners
+                    background: alpha(surface, 0.55)
+                    border: 1
+                    borderColor: border
+                    onTap: { haptic(); confirmSkip = true }
+                    Text { text: "Skip to Next Matchup ▸"; style: small; bold: true; color: foreground; align: center }
                   }
                 }
               }
@@ -2116,7 +2259,7 @@ widget "dawgwatch" {
           gap: 10
           fill: width
 
-          Text { text: "PLAYER LEADERS"; style: label; color: muted }
+          Text { text: leadersLabel; style: label; color: muted }
           Box {
             fill: width
             padding: 12

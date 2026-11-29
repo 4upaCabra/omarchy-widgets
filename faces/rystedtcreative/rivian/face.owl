@@ -16,7 +16,7 @@ face "rivian" {
   meta {
     owl: 19
     description: "Rivian R1T, R1S and R2 status: battery, range, charging, every lock and closure on a drawing of your model, tires, cabin. Unofficial API; not affiliated with Rivian."
-    version: "2.1"
+    version: "2.1.1"
     license: "MIT"
     category: "productivity"
   }
@@ -306,12 +306,11 @@ face "rivian" {
   }
 
   // The two things looked for first: battery and locks.
-  component Summary(boxH = null) {
+  component Summary() {
   Row {
     gap: 10
     Column {
       weight: 1
-      height: boxH
       gap: 2
       padding: [14, 12]
       background: card
@@ -329,7 +328,6 @@ face "rivian" {
     }
     Column {
       weight: 1
-      height: boxH
       gap: 2
       padding: [14, 12]
       background: card
@@ -721,8 +719,8 @@ face "rivian" {
           Column {
             weight: 1
             gap: 10
-            Summary { boxH: 170 }
-            Warnings {}
+            Summary {}
+            if len(warnings) > 0 { Warnings {} }
             Details {}
           }
           Column {
@@ -734,7 +732,7 @@ face "rivian" {
         Footer {}
       } else {
         Summary {}
-        Warnings {}
+        if len(warnings) > 0 { Warnings {} }
         SideView {}
         TopView {}
         Details {}

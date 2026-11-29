@@ -2,7 +2,7 @@ widget "ártico · agentes" {
   meta {
     owl: 19
     description: "Ecossistema ártico em pixel art: uma raposa por sessão ativa do Codex ou OpenCode, vida silvestre permanente, clima e luz conforme o UTC"
-    version: "2.0"
+    version: "2.1"
     license: "MIT"
     category: "fun"
   }
@@ -35,7 +35,7 @@ widget "ártico · agentes" {
       if printf '%s\n' "$sub" | grep -Eq '^(app|exec)-server$|^remote-control$|^mcp$'; then
         continue
       fi
-      roll=$(ls -l /proc/$p/fd 2>/dev/null | grep -o '/root/.codex/sessions/[^ ]*\.jsonl' | head -1)
+      roll=$(ls -l /proc/$p/fd 2>/dev/null | grep -o "${CODEX_HOME:-$HOME/.codex}/sessions/[^ ]*\.jsonl" | head -1)
       key=$p
       if [ -n "$roll" ]; then
         last=$(tail -c 100000 "$roll" 2>/dev/null | grep -o 'task_started\|task_complete' | tail -1)
@@ -46,7 +46,7 @@ widget "ártico · agentes" {
       printf 'cx:%s\n' "$key"
     done)
     printf '%s\n%s\n' "$oc" "$cx" | jq -Rsc 'split("\n") | map(select(length > 0)) | unique'
-  """) every 2s json
+  """) every 5s json
 
   source now = clock every 30s
   source modes = android.modes

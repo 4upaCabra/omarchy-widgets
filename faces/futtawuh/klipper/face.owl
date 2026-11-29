@@ -1,7 +1,7 @@
 face "klipper" {
   // Klipper / Moonraker printer monitor, a port of the "3D PrinterMon minimal" Plasma plasmoid.
   // Data comes from the bridge below, a small Python script run in Linux (Moonraker is plain ws:// and http:// on the LAN).
-  meta { owl: 23; description: "Klipper 3D printer monitor over Moonraker: temperatures, print status, fans, MCU load, sensors, output pins and macros"; version: "1.1"; license: "MIT"; category: "home" }
+  meta { owl: 23; description: "Klipper 3D printer monitor over Moonraker: temperatures, print status, fans, MCU load, sensors, output pins and macros"; version: "1.2"; license: "MIT"; category: "home" }
   requires { pacman: ["python", "python-websockets"] }
 
   state ip = "" persist
@@ -63,7 +63,7 @@ class Bridge:
             self.name = (v.get("result", {}).get("value", {}) or {}).get("printername") or "Printer"
         except Exception:
             if self.name is None:
-                self.name = None
+                self.name = "Printer"
 
     def discover(self):
         res = http_get(f"{self.base}/printer/objects/list")
@@ -324,7 +324,8 @@ if __name__ == "__main__":
   let chip = alpha(foreground, 0.07)
 
   on k.state {
-    if value != null && lower(value) == "complete" && lower(old ?? "") != "complete" {
+    // only a print that was running here finishes: a reconnect or restart goes from null to "complete" again
+    if value != null && lower(value) == "complete" && (lower(old ?? "") == "printing" || lower(old ?? "") == "paused") {
       notify("Print Completed", "${k.name ?? "printer"} finished: ${k.file}")
     }
   }
@@ -526,8 +527,8 @@ if __name__ == "__main__":
             }
             if done {
               Text {
-                text: "[ clear ]"; font: mono; fontSize: 11; color: magenta; padding: [6, 3]
-                onTap: sent = run("python3 -c ${sh(bridge)} --gcode ${sh(ip)} ${int(port)} SDCARD_RESET_FILE")
+                text: "[ hold to clear ]"; font: mono; fontSize: 11; color: magenta; padding: [6, 3]
+                onLongPress: sent = run("python3 -c ${sh(bridge)} --gcode ${sh(ip)} ${int(port)} SDCARD_RESET_FILE")
               }
             }
           }
@@ -643,7 +644,7 @@ if __name__ == "__main__":
             border: borderWidth
             borderColor: border
             radius: 8 * corners
-            Head { label: "MACROS"; note: "tap to run" }
+            Head { label: "MACROS"; note: "hold to run" }
             for m in k.macros key m {
               Row {
                 gap: 7
@@ -651,7 +652,7 @@ if __name__ == "__main__":
                 padding: [8, 7]
                 background: chip
                 radius: 3 * corners
-                onTap: { haptic("light"); sent = run("python3 -c ${sh(bridge)} --gcode ${sh(ip)} ${int(port)} ${sh(m)}") }
+                onLongPress: { haptic("light"); sent = run("python3 -c ${sh(bridge)} --gcode ${sh(ip)} ${int(port)} ${sh(m)}") }
                 Text { text: "▸"; font: mono; color: orange; fontSize: 12 }
                 Text { text: lower(m); font: mono; fontSize: 12; weight: 1; maxLines: 1 }
               }

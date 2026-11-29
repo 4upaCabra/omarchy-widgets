@@ -1,0 +1,423 @@
+widget "ártico · agentes" {
+  meta {
+    owl: 19
+    description: "Ecossistema ártico em pixel art: uma raposa por sessão ativa do Codex ou OpenCode, vida silvestre permanente, clima e luz conforme o UTC"
+    version: "2.0"
+    license: "MIT"
+    category: "fun"
+  }
+
+  size: 4x4
+  minSize: 2x2
+  padding: 0
+
+  requires { pacman: ["curl", "jq", "procps-ng", "coreutils", "gawk", "grep", "sed"] }
+
+  // ---------------------------------------------------------------------------
+  // Agentes: uma raposa por SESSÃO em execução, nunca por processo.
+  // OpenCode: /api/session/active do serviço local devolve só as sessões em
+  // execução (chave ses_... única). Codex: o rollout aberto pelo processo diz
+  // se o turno atual terminou e dá o ID da sessão; daemons (app-server,
+  // exec-server) não contam. jq remove duplicatas antes de chegar ao Canvas.
+  // ---------------------------------------------------------------------------
+  source agents = cmd("""
+    svc=~/.local/state/opencode/service.json
+    oc=''
+    if [ -f "$svc" ]; then
+      url=$(jq -r '.url // empty' "$svc" 2>/dev/null)
+      pw=$(jq -r '.password // empty' "$svc" 2>/dev/null)
+      if [ -n "$url" ] && [ -n "$pw" ]; then
+        oc=$(curl -sf --max-time 2 -u "opencode:$pw" "$url/api/session/active" 2>/dev/null | jq -r '.data // {} | keys[] | "oc:" + .' 2>/dev/null)
+      fi
+    fi
+    cx=$(ps -eo comm=,pid= | awk '$1 == "codex" {print $2}' | while read -r p; do
+      sub=$(tr '\000' '\n' < /proc/$p/cmdline 2>/dev/null | sed -n '2p')
+      if printf '%s\n' "$sub" | grep -Eq '^(app|exec)-server$|^remote-control$|^mcp$'; then
+        continue
+      fi
+      roll=$(ls -l /proc/$p/fd 2>/dev/null | grep -o '/root/.codex/sessions/[^ ]*\.jsonl' | head -1)
+      key=$p
+      if [ -n "$roll" ]; then
+        last=$(tail -c 100000 "$roll" 2>/dev/null | grep -o 'task_started\|task_complete' | tail -1)
+        [ "$last" = "task_started" ] || continue
+        sid=$(basename "$roll" .jsonl | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' | head -1)
+        [ -n "$sid" ] && key=$sid
+      fi
+      printf 'cx:%s\n' "$key"
+    done)
+    printf '%s\n%s\n' "$oc" "$cx" | jq -Rsc 'split("\n") | map(select(length > 0)) | unique'
+  """) every 2s json
+
+  source now = clock every 30s
+  source modes = android.modes
+
+  let foxes = agents ?? []
+  let total = len(foxes)
+  let stamp = now ?? 0
+  let utcH = num(fmtTime(stamp, "H", "UTC"))
+  let utcM = num(fmtTime(stamp, "m", "UTC"))
+  let hour = utcH + utcM / 60
+
+  // Sol entre 06h e 20h UTC; noite, crepúsculo e aurora no resto do dia.
+  let sunT = clamp((hour - 6) / 14, 0, 1)
+  let nightT = hour < 6 ? (hour + 4) / 10 : (hour - 20) / 10
+  let moonT = clamp(nightT, 0, 1)
+  let isDay = hour >= 6 && hour < 20
+  let solar = sin((hour - 6) / 14 * 3.14159265)
+  let day = clamp(solar * 1.9 + 0.16, 0, 1)
+  let night = 1 - day
+  let dusk = clamp(1 - abs(solar) * 3.6, 0, 1)
+
+  // Tempo com mudança lenta e contínua (blocos de 30 min): neve, vento, névoa.
+  let wx = stamp / 1800
+  let wxF = wx - floor(wx)
+  let wxNow = hash(floor(wx), 17)
+  let wxNext = hash(floor(wx) + 1, 17)
+  let storm = lerp(wxNow, wxNext, wxF)
+  let snowfall = clamp(storm * 1.5, 0.08, 1)
+  let wind = 0.5 + storm * 1.1
+  let haze = 0.12 + storm * 0.3
+
+  fps: modes.saver ? 5 : 9
+
+  // ---------------------------------------------------------------------------
+  // Arte: uma letra por pixel. W neve/branco, S sombra, A marca do tema,
+  // K olho/foco escuro, P pata. Tudo vem da paleta do tema (mix/alpha).
+  // ---------------------------------------------------------------------------
+  let FOX_WALK = [
+    "....A.......",
+    "...AKA..K.K.",
+    "..AKWWWWKWK.",
+    ".AKWWWWWWWWK",
+    ".AWWWWWKWWK.",
+    "..KWWWWWWK..",
+    "...KW..KW...",
+    "...SP..SP..."
+  ]
+  let FOX_SNIFF = [
+    "....A.......",
+    "...AKA......",
+    "..AKWWWWK...",
+    ".AKWWWWWW...",
+    ".AWWWWWWKW..",
+    "..KWWWWWWKW.",
+    "...KW..KW...",
+    "...SP..SP..."
+  ]
+  let FOX_REST = [
+    "............",
+    "....AAAA....",
+    "..AKWWWWAK..",
+    ".AKWWWWWWAK.",
+    ".AWKWWWWWAK.",
+    "..KWWWWWAK..",
+    "...KSSSSK...",
+    "............"
+  ]
+  let BEAR_WALK = [
+    "..KK......KK..",
+    ".KWWKWWWWKWWK.",
+    "KWWWWWWWWWWWWK",
+    "KWWKWKWWWWWWWK",
+    "SWWWWWWWWWWWWS",
+    "SWWWWWWWWWWWWS",
+    ".SSWWWWWWWWSS.",
+    "..SS......SS.."
+  ]
+  let BEAR_SNIFF = [
+    "..KK..........",
+    ".KWWKWWWWWW...",
+    "KWWWWWWWWWWW..",
+    "KWWWWWWWWWWWK.",
+    "SWWWWKWKWWWWWK",
+    "SWWWWWWWWWWWWS",
+    ".SSWWWWWWWWSS.",
+    "..SS......SS.."
+  ]
+  let BEAR_REST = [
+    "..............",
+    "....KK........",
+    "...KWWK.......",
+    "..KWWWWKWWWWK.",
+    ".KWWWWWWWWWWWK",
+    "SWWWWWWWWWWWWS",
+    "SSSSSSSSSSSSSS",
+    ".............."
+  ]
+  let HARE_HOP = [
+    "..W..W..",
+    ".WW..WW.",
+    ".WWWWWW.",
+    "WWKWWKWW",
+    "WWWWWWWW",
+    ".WWWWWW.",
+    ".S.S.S.S"
+  ]
+  let HARE_SIT = [
+    "..W..W..",
+    ".WW..WW.",
+    ".WWWWWW.",
+    "WWKWWKWW",
+    "WWWWWWWW",
+    ".WWWWWW.",
+    "..SSSS.."
+  ]
+  let SEAL = [
+    "..SSSS....",
+    ".SWWWWS...",
+    "SWWWWWWKSS",
+    "SWWWWWWWWS",
+    ".SSWWWWSS.",
+    "..SS..SS.."
+  ]
+  let OWL = [
+    ".W.....W.",
+    "..WWWWW..",
+    ".WWWWWWW.",
+    "WAKWKWAKW",
+    "WWWWWWWWW",
+    "WWSWSWSWW",
+    ".WWWWWWW.",
+    "..WW.WW..",
+    "..SS.SS.."
+  ]
+  let OWL_BLINK = [
+    ".W.....W.",
+    "..WWWWW..",
+    ".WWWWWWW.",
+    "WAAAAAAAW",
+    "WWWWWWWWW",
+    "WWSWSWSWW",
+    ".WWWWWWW.",
+    "..WW.WW..",
+    "..SS.SS.."
+  ]
+  let CLOUD = [
+    "...WWWW......",
+    ".WWWWWWWWWW..",
+    "WWWWWWWWWWWW.",
+    ".SSSSSSSSSS.."
+  ]
+
+  Canvas {
+    fill: true
+    width: tileWidth ?? 264
+    height: tileHeight ?? 264
+
+    // Malha de arte ~173x173 em qualquer tamanho de tile (2x2 a 6x6).
+    let px = clamp(floor(min(width, height) / 155), 2, 4)
+    let W = floor(width / px)
+    let H = floor(height / px)
+    let hz = floor(H * 0.57)
+    let compact = width < 250
+
+    let foxPal = {
+      W: mix(foreground, cyan, 0.08),
+      S: mix(muted, foreground, 0.45),
+      A: accent,
+      K: mix(background, color0, 0.4),
+      P: mix(muted, background, 0.25)
+    }
+    let bearPal = {
+      W: mix(foreground, muted, 0.3),
+      S: mix(muted, background, 0.15),
+      K: mix(background, color0, 0.4)
+    }
+    let harePal = {W: mix(foreground, cyan, 0.12), S: mix(muted, background, 0.1), K: mix(background, color0, 0.4)}
+    let sealPal = {S: mix(muted, cyan, 0.2), W: mix(foreground, muted, 0.25), K: mix(background, color0, 0.4)}
+    let owlPal = {W: mix(foreground, cyan, 0.15), S: mix(muted, background, 0.1), A: accent, K: mix(background, color0, 0.4)}
+    let cloudPal = {W: alpha(mix(foreground, cyan, 0.5), (0.1 + haze * 0.35) * (0.5 + night * 0.5)), S: alpha(muted, haze * 0.45)}
+
+    // -----------------------------------------------------------------
+    // Céu, estrelas, aurora, sol/lua e nuvens
+    // -----------------------------------------------------------------
+    let skyTop = mix(mix(background, blue, 0.35), mix(cyan, foreground, 0.18), day)
+    let skyMid = mix(mix(color0, cyan, 0.28), mix(cyan, foreground, 0.42), day)
+    let skyLow = mix(mix(muted, accent, 0.22), mix(accent, foreground, 0.45), day)
+    rect(0, 0, width, hz * px, fill: linear(0, 0, 0, hz * px, [skyTop, skyMid, skyLow]))
+
+    if night > 0.12 {
+      for i in range(compact ? 11 : 18) {
+        let sx = floor(hash(i, 3) * W) * px
+        let sy = floor(hash(i, 7) * (hz - 4)) * px
+        let tw = 0.65 + 0.35 * sin(time * (0.5 + hash(i, 9)) + i)
+        rect(sx, sy, px, px, fill: alpha(mix(foreground, cyan, hash(i, 11) * 0.6), night * (0.2 + 0.55 * hash(i, 13)) * tw))
+      }
+    }
+
+    let auroraA = (night * 0.55 + dusk * 0.22) * (0.7 + 0.3 * sin(time * 0.28))
+    if auroraA > 0.05 {
+      for b in range(3) {
+        let drift = sin(time * 0.11 + b * 1.7) * (W * 0.09)
+        let y0 = (hz * 0.24 + b * 6) * px
+        let tint = b == 1 ? mix(cyan, green, 0.45) : b == 2 ? mix(magenta, cyan, 0.35) : accent
+        path([
+          [drift, y0],
+          [W * px * 0.28 + drift, y0 - 5 * px],
+          [W * px * 0.55 + drift, y0 + 2 * px],
+          [W * px * 0.78 + drift, y0 - 6 * px],
+          [W * px + drift, y0 - 1 * px],
+          [W * px + drift, y0 + 7 * px],
+          [W * px * 0.62 + drift, y0 + 8 * px],
+          [W * px * 0.31 + drift, y0 + 4 * px],
+          [drift, y0 + 6 * px]
+        ], closed: true, fill: linear(0, y0 - 6 * px, 0, y0 + 8 * px, [alpha(tint, 0), alpha(tint, auroraA), alpha(tint, 0)]))
+        if !compact {
+          for j in range(4) {
+            let lx = floor((hash(b, j, 31) * W + time * wind * 0.4) % W) * px
+            let ly = floor((y0 + hash(b, j, 33) * 7 * px) / px) * px
+            rect(lx, ly, px, (2 + floor(hash(b, j, 35) * 4)) * px, fill: alpha(tint, auroraA * 0.35))
+          }
+        }
+      }
+    }
+
+    if isDay {
+      let sx = (7 + sunT * (W - 14)) * px
+      let sy = (hz - 4 - sin(sunT * 3.14159265) * (hz - 9)) * px
+      circle(sx, sy, 8 * px, fill: alpha(mix(yellow, accent, dusk), 0.1 + dusk * 0.22))
+      circle(sx, sy, 3 * px, fill: mix(yellow, foreground, 0.3 + (1 - day) * 0.35))
+    } else if hour >= 20 || hour < 6 {
+      let mx = (8 + moonT * (W - 16)) * px
+      let my = (hz - 4 - sin(moonT * 3.14159265) * (hz - 10)) * px
+      circle(mx, my, 4 * px, fill: alpha(mix(foreground, cyan, 0.4), 0.12))
+      circle(mx, my, 2.5 * px, fill: mix(foreground, cyan, 0.35))
+      circle(mx + px, my - px, 2.5 * px, fill: skyTop)
+    }
+
+    // Nuvens baixas, derivando com o vento.
+    for c in range(2) {
+      let cw = (hash(c, 41) * W + time * wind * (0.8 + c * 0.4)) % (W + 40)
+      sprite(CLOUD, (cw - 20) * px, (hz * 0.38 + c * 8) * px, px, palette: cloudPal)
+    }
+
+    // -----------------------------------------------------------------
+    // Montanhas, banquisa, gelo e neve
+    // -----------------------------------------------------------------
+    path([
+      [0, hz * px],
+      [0, (hz - 4) * px],
+      [W * px * 0.14, (hz - 13) * px],
+      [W * px * 0.29, (hz - 6) * px],
+      [W * px * 0.44, (hz - 16) * px],
+      [W * px * 0.61, (hz - 7) * px],
+      [W * px * 0.79, (hz - 12) * px],
+      [W * px, (hz - 5) * px],
+      [W * px, hz * px]
+    ], closed: true, fill: mix(blue, background, 0.38 + night * 0.22))
+
+    for m in range(3) {
+      let mx = [0.14, 0.44, 0.79][m] * W * px
+      let my = [13, 16, 12][m]
+      path([[mx - 5 * px, (hz - my + 5) * px], [mx, (hz - my) * px], [mx + 5 * px, (hz - my + 5) * px], [mx + 2 * px, (hz - my + 4) * px], [mx, (hz - my + 6) * px], [mx - 2 * px, (hz - my + 4) * px]], closed: true, fill: alpha(mix(foreground, cyan, 0.35), 0.65 + day * 0.25))
+    }
+
+    rect(0, hz * px, width, height - hz * px, fill: mix(cyan, background, 0.22 + night * 0.16))
+    path([
+      [0, (hz + 3) * px],
+      [W * px * 0.33, (hz + 1) * px],
+      [W * px * 0.58, (hz + 4) * px],
+      [W * px, (hz + 2) * px],
+      [W * px, (hz + 11) * px],
+      [0, (hz + 9) * px]
+    ], closed: true, fill: mix(foreground, cyan, 0.35))
+
+    for f in range(4) {
+      let fx = floor(hash(f, 51) * (W - 30) + 4) * px
+      let fy = floor((hz + 12 + hash(f, 53) * (H - hz - 18))) * px
+      let fw = floor(7 + hash(f, 55) * 9) * px
+      path([[fx, fy], [fx + fw, fy - px], [fx + fw + 2 * px, fy + 2 * px], [fx + fw - px, fy + 3 * px], [fx + px, fy + 3 * px]], closed: true, fill: alpha(mix(foreground, cyan, 0.4), 0.55 + day * 0.25))
+      line(fx + 2 * px, fy + px, fx + fw - 2 * px, fy + px, stroke: alpha(mix(blue, background, 0.3), 0.5), width: px / 2)
+    }
+
+    path([
+      [0, (hz + 14) * px],
+      [W * px * 0.25, (hz + 12) * px],
+      [W * px * 0.52, (hz + 15) * px],
+      [W * px * 0.77, (hz + 12) * px],
+      [W * px, (hz + 14) * px],
+      [W * px, height],
+      [0, height]
+    ], closed: true, fill: mix(foreground, cyan, 0.22 + night * 0.08))
+
+    if !compact {
+      for i in range(9) {
+        let dx = floor(hash(i, 61) * W) * px
+        let dy = floor((hz + 15 + hash(i, 63) * (H - hz - 16))) * px
+        rect(dx, dy, px, px, fill: alpha(mix(blue, cyan, 0.5), 0.18 + night * 0.12))
+      }
+    }
+
+    // Neve caindo: deriva pelo vento, sempre baseada em time (sem acumular estado).
+    for i in range(compact ? 8 : 14) {
+      let fx = (hash(i, 71) * W + time * wind * (0.7 + hash(i, 73) * 1.3) + sin(time * 0.7 + i) * 2) % W
+      let fy = (hash(i, 75) * H + time * (0.9 + hash(i, 77) * 1.4)) % H
+      rect(floor(fx) * px, floor(fy) * px, px, px, fill: alpha(foreground, snowfall * (0.2 + 0.5 * hash(i, 79))))
+    }
+
+    // -----------------------------------------------------------------
+    // Habitantes permanentes (não representam agentes)
+    // -----------------------------------------------------------------
+    // Urso-polar: caminha, fareja e depois descansa.
+    let bp = (time * 0.16 + 1.2) % 15
+    let bx = (10 + (bp < 10 ? sin(time * 0.18) * 6 : 2)) * px
+    let by = (hz + 10) * px
+    let bearArt = bp < 9 ? BEAR_WALK[floor(time * 1.1) % 2] : bp < 11 ? BEAR_SNIFF : BEAR_REST
+    sprite(bearArt, bx, by - (bp < 9 ? abs(sin(time * 1.1)) * px : 0), px, palette: bearPal)
+
+    // Lebre: saltos curtos pelo banco de neve, deitada entre eles.
+    let hp = (time * 0.33 + hash(2, 5) * 6) % 9
+    let hx = (W - 18 - (hp < 6 ? sin(time * 0.5) * 7 : 1)) * px
+    sprite(hp < 6 ? HARE_HOP : HARE_SIT, hx, (hz + 8 - (hp < 6 ? abs(sin(time * 1.3)) * 2 : 0)) * px, px, palette: harePal)
+
+    // Foca: desliza no gelo, vira de lado e solta uma baforada.
+    let sp = (time * 0.12 + hash(3, 8) * 5) % 11
+    let sx = (W * 0.42 + sin(time * 0.24) * 11) * px
+    let sy = (hz + floor((H - hz) * 0.42)) * px
+    scale(sp < 7 ? 1 : -1, 1, sx + 5 * px, sy + 3 * px) {
+      sprite(SEAL, sx, sy + (sp > 9 ? px : 0), px, palette: sealPal)
+    }
+    if sp > 4 && sp < 5.2 {
+      circle(sx + 9 * px, sy + px, 1.6 * px, fill: alpha(cyan, 0.25))
+    }
+
+    // Coruja-das-neves: empoleirada, pisca e vira a cabeça.
+    let ox = (W - 15) * px
+    let oy = (hz - 14) * px
+    rect(ox + 2 * px, oy + 9 * px, 5 * px, 5 * px, fill: mix(muted, background, 0.2))
+    scale(floor(time / 7) % 3 == 0 ? -1 : 1, 1, ox + 4.5 * px, oy + 4 * px) {
+      sprite(floor(time / 4) % 7 == 0 ? OWL_BLINK : OWL, ox, oy, px, palette: owlPal)
+    }
+
+    // -----------------------------------------------------------------
+    // Raposas: uma por sessão ativa, identificada pelo ID da sessão.
+    // -----------------------------------------------------------------
+    for a, i in foxes key a {
+      let seed = hash(a)
+      let phase = (time * (0.28 + seed * 0.16) + seed * 12) % 12
+      let kind = startsWith(a, "oc:") ? "oc" : "cx"
+      let lane = hz + 5 + (i % 3) * 4 + (kind == "cx" ? 1 : 0)
+      let center = 14 + ((i + 0.5) / max(total, 1)) * (W - 30)
+      let fx = floor(center + (phase < 7 ? sin(time * (0.3 + seed * 0.2) + seed * 9) * 6 : 0)) * px
+      let fy = lane * px
+      let sc = clamp(1 - max(total - 4, 0) * 0.07, 0.62, 1) * px
+      let art = phase < 7 ? FOX_WALK[floor(time * 1.6 + seed * 4) % 2] : phase < 9.5 ? FOX_SNIFF : FOX_REST
+      // Sombra/pistas no gelo: a raposa interage com o cenário.
+      rect(fx + 3 * sc, fy + 8 * sc, 6 * sc, px / 2, fill: alpha(mix(blue, background, 0.3), 0.35))
+      if phase < 7 && floor(time * 1.6 + seed * 4) % 2 == 0 {
+        rect(fx + px, fy + 7 * sc, px, px, fill: alpha(foreground, 0.45))
+      }
+      sprite(art, fx, fy - (phase < 7 ? abs(sin(time * 1.6 + seed * 4)) * sc : 0), sc, palette: foxPal)
+      if phase >= 7 && phase < 9.5 {
+        circle(fx + 11 * sc, fy + 5 * sc, 1.4 * sc, fill: alpha(accent, 0.4))
+      }
+    }
+
+    // -----------------------------------------------------------------
+    // HUD discreto: hora UTC e contagem exata de raposas (agentes ativos).
+    // -----------------------------------------------------------------
+    rect(3 * px, 2 * px, (W - 6) * px, 8 * px, radius: 2 * px, fill: alpha(background, 0.5))
+    text("UTC ${fmtTime(stamp, 'HH:mm', 'UTC')}", 6 * px, 6 * px, size: 9, color: foreground, bold: true)
+    text(total == 1 ? "1 RAPOSA" : "${total} RAPOSAS", (W - 6) * px, 6 * px, size: 8, color: total > 0 ? accent : muted, align: end)
+  }
+}

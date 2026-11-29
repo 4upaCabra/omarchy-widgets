@@ -1688,3 +1688,13 @@
 {"a": "fresh3nough/youtube-volleyball", "b": "zachatrocity/herdr-control", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 6, "model": "grok-4.7", "looks": 1.0, "useful": 1.0}
 {"a": "fresh3nough/youtube-volleyball", "b": "iosue-iulianus/vice-tracker", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 6, "model": "grok-4.7", "looks": 0.0, "useful": 0.0}
 {"a": "fresh3nough/youtube-volleyball", "b": "boogercheeseonrye/weather-net", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 6, "model": "grok-4.7", "looks": 0.0, "useful": 0.0}
+{"a": "hdelo0204-crypto/cosmic-jester", "b": "reymarch995/cava-visualizer", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 7, "model": "grok-4.7", "looks": 1.0, "useful": 1.0}
+{"a": "hdelo0204-crypto/cosmic-jester", "b": "blankplusblank/glass-happiness-tank", "ab": {"looks": "A", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 7, "model": "grok-4.7", "looks": 0.5, "useful": 0.0}
+{"a": "hdelo0204-crypto/cosmic-jester", "b": "daileng/omarcharium", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 7, "model": "grok-4.7", "looks": 1.0, "useful": 1.0}
+{"a": "hdelo0204-crypto/cosmic-jester", "b": "gregoftheweb/sip", "ab": {"looks": "B", "useful": "tie"}, "ba": {"looks": "A", "useful": "tie"}, "round": 7, "model": "grok-4.7", "looks": 0.0, "useful": 0.5}
+{"a": "hdelo0204-crypto/cosmic-jester", "b": "madmasx/ruso", "ab": {"looks": "A", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 7, "model": "grok-4.7", "looks": 0.5, "useful": 0.0}
+{"a": "hdelo0204-crypto/cosmic-jester", "b": "hirschnase/tafel", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "A", "useful": "A"}, "round": 7, "model": "grok-4.7", "looks": 0.0, "useful": 0.5}
+{"a": "hdelo0204-crypto/cosmic-jester", "b": "boogercheeseonrye/dog-of-the-day", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 7, "model": "grok-4.7", "looks": 0.0, "useful": 0.0}
+{"a": "hdelo0204-crypto/cosmic-jester", "b": "zachatrocity/herdr-control", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "A"}, "round": 7, "model": "grok-4.7", "looks": 1.0, "useful": 0.5}
+{"a": "hdelo0204-crypto/cosmic-jester", "b": "lupu60/dock", "ab": {"looks": "A", "useful": "B"}, "ba": {"looks": "B", "useful": "A"}, "round": 7, "model": "grok-4.7", "looks": 1.0, "useful": 0.0}
+{"a": "hdelo0204-crypto/cosmic-jester", "b": "boogercheeseonrye/weather-net", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 7, "model": "grok-4.7", "looks": 0.0, "useful": 0.0}

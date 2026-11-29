@@ -3688,7 +3688,7 @@ Scene3d.prototype = {
 
 // ---------------------------------------------------------------- compiler
 
-var LEVEL = 27
+var LEVEL = 28
 var MAX_NODES = 500
 var MAX_SCREEN_NODES = 1000
 var MAX_ASSET_BYTES = 2097152
@@ -6403,7 +6403,7 @@ Instance.prototype = {
   },
 
   drawOp: function(n, env, out, count) {
-    if (++count.n > 2000) throw new WidgetError("more than 2000 drawing calls in one frame")
+    if (++count.n > 4000) throw new WidgetError("more than 4000 drawing calls in one frame")
     var args = []
     for (var i = 0; i < n.args.length; i++) args.push(run(n.args[i], env))
     var named = {}

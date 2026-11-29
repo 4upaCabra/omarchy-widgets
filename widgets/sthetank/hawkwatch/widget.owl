@@ -1,31 +1,9 @@
-// ============================================================================
-// AGENT EDITING GUIDE (READ FIRST BEFORE MAKING ANY EDITS)
-// ============================================================================
-// Widget: HawkWatch (generated from TeamWatch unified engine)
-// Source config (if present locally): teamwatch/teams/hawkwatch.json
-// Full local guide (if present): teamwatch/AGENTS.md
-//
-// MANDATORY FIRST STEP:
-// Before modifying any code, ASK THE USER:
-//   "Do you want to change team data/configuration (colors, team/league IDs,
-//    score source, news feeds or number of sources, polling intervals) OR
-//    modify the core UI/engine code?"
-//
-// - IF CHANGING DATA / CONFIG ONLY:
-//   1. If `teamwatch/teams/hawkwatch.json` exists locally, edit ONLY that JSON
-//      file and run: `python3 teamwatch/build.py --all --check`
-//   2. If editing this standalone .owl file on another device, edit ONLY
-//      SECTION 1 (TEAM CONFIG) below: theme colors, source URLs, polling
-//      intervals, or news feeds. Do NOT rewrite SECTION 2 (CORE ENGINE).
-//
-// - CURRENT CONFIG SUMMARY:
-//   Provider: espn | News feeds (4): Seahawks.com, ESPN, FOX Sports, Field Gulls
-//   Theme: primary=#69BE28, secondary=#A5ACAF, accent=#69BE28
-// ============================================================================
+// HawkWatch: generated from TeamWatch (teamwatch/teams/hawkwatch.json).
+// See teamwatch/AGENTS.md before editing (data/config vs core UI code).
 widget "hawkwatch" {
   meta {
     description: "Real-time Seattle Seahawks dashboard: live score, live betting odds, ESPN win probability, stats, schedule, NFC West standings, and breaking news"
-    version: "1.4"
+    version: "1.6"
     license: "MIT"
     category: "sport"
     owl: 19
@@ -41,7 +19,6 @@ widget "hawkwatch" {
   source schedule = http("https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/sea/schedule") every 1h json timeout 20s
   source standings = http("https://site.api.espn.com/apis/v2/sports/football/nfl/standings") every 1h json timeout 20s
   source teamStats = http("https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/sea/statistics") every 1h json timeout 20s status
-  // === SECTION 1: TEAM CONFIG — NEWS SOURCES (SAFE TO EDIT) ===
   source rss = http("https://www.seahawks.com/rss/news") every 1h timeout 20s
   source espnNews = http("https://site.api.espn.com/apis/site/v2/sports/football/nfl/news?team=26") every 1h json timeout 20s
   source foxRss = http("https://api.foxsports.com/v2/content/optimized-rss?partnerKey=MB0Wehpmuj2lUhuRhQaafhBjAJqaPU244mlTDK1i&size=15&tags=seattle-seahawks") every 1h timeout 20s status
@@ -52,7 +29,7 @@ widget "hawkwatch" {
   state newsFilter = "all"
   state lastLiveProb = null
 
-  // === SECTION 1: TEAM CONFIG — THEME PALETTE (SAFE TO EDIT) ===
+  // Team theme palette
   let primaryColor    = #69BE28
   let secondaryColor  = #A5ACAF
   let accentColor     = #69BE28
@@ -65,7 +42,6 @@ widget "hawkwatch" {
   let highlightBg     = alpha(primaryColor, 0.30)
   let barFillColor    = accentColor
   let liveColor       = accentColor
-  // === SECTION 2: CORE ENGINE (DO NOT EDIT FOR DATA/THEME CHANGES) ===
 
   let teamInfo = schedule.team ?? {}
   let recordStr = teamInfo.recordSummary ?? "–"
@@ -83,7 +59,7 @@ widget "hawkwatch" {
   let nextSchedTs = parseTime(nextSchedGame.date)
   let lastSchedTs = parseTime(lastGame.date)
   let isGameWindow = len(liveSchedGames) > 0 || (nextSchedTs != null && now >= nextSchedTs - 900 && now <= nextSchedTs + 18000) || (lastSchedTs != null && now >= lastSchedTs && now <= lastSchedTs + 18000)
-  source scoreboardLive = http(isGameWindow ? "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard" : null) every 1m json timeout 20s
+  source scoreboardLive = http(isGameWindow ? "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard" : null) every 15s json timeout 20s
   source scoreboardIdle = http(!isGameWindow ? "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard" : null) every 30m json timeout 20s
   let scoreboard = (isGameWindow ? scoreboardLive : scoreboardIdle) ?? scoreboardLive ?? scoreboardIdle
 
@@ -199,11 +175,16 @@ widget "hawkwatch" {
   let fgSit = fgComp.situation
   let fgDownDist = fgSit != null ? (fgSit.downDistanceText ?? fgSit.shortDownDistanceText ?? '') : ''
   let fgIsRedZone = fgSit != null && fgSit.isRedZone == true
+  let fgPossId = fgSit != null && fgSit.possession != null ? str(fgSit.possession) : ""
+  let awayHasBall = fgIsLive && fgPossId != "" && fgPossId == str(fgAway.team.id ?? "")
+  let homeHasBall = fgIsLive && fgPossId != "" && fgPossId == str(fgHome.team.id ?? "")
+  let possTeamAbbr = awayHasBall ? (fgAway.team.abbreviation ?? "") : (homeHasBall ? (fgHome.team.abbreviation ?? "") : "")
+  let teamHasBall = fgIsLive && (possTeamAbbr == "SEA")
 
   // Live & pregame betting odds + ESPN win probability
   let fgId = featuredGame.id != null ? str(featuredGame.id) : ""
   let espnCore = "https://sports.core.api.espn.com/v2/sports/football/leagues/nfl"
-  source liveOdds = http(fgIsLive && fgId != "" ? "${espnCore}/events/${enc(fgId)}/competitions/${enc(fgId)}/odds" : null) every 30s json timeout 15s status
+  source liveOdds = http(fgIsLive && fgId != "" ? "${espnCore}/events/${enc(fgId)}/competitions/${enc(fgId)}/odds" : null) every 20s json timeout 15s status
   source preOdds = http(!fgIsLive && fgId != "" ? "${espnCore}/events/${enc(fgId)}/competitions/${enc(fgId)}/odds" : null) every 1h json timeout 15s status
   source gamePredictor = http(fgId != "" ? "${espnCore}/events/${enc(fgId)}/competitions/${enc(fgId)}/predictor" : null) every 1h json timeout 15s status
 
@@ -232,7 +213,7 @@ widget "hawkwatch" {
   let oddsMlCompact = oddsAwayMl != "" && oddsHomeMl != "" ? "${fgAwayAbbr} ${oddsAwayMl} / ${fgHomeAbbr} ${oddsHomeMl}" : (oddsAwayMl != "" ? "${fgAwayAbbr} ${oddsAwayMl}" : (oddsHomeMl != "" ? "${fgHomeAbbr} ${oddsHomeMl}" : ""))
 
   let oddsSpreadHeadline = oddsDetails != "" ? oddsDetails : (oddsHomeSpread != "" ? "${fgHomeAbbr} ${oddsHomeSpread}" : "")
-  let oddsBadgeText = hasLiveOdds ? "● LIVE" : (fgIsFinal || fgIsLive ? "CLOSE" : "ODDS")
+  let oddsBadgeText = hasLiveOdds ? "LIVE ODDS" : (fgIsFinal || fgIsLive ? "CLOSE" : "ODDS")
 
   let preCloseDetails = preOddsItem.details ?? ""
   let preCloseOu = preOddsItem.overUnder != null ? "O/U ${preOddsItem.overUnder}" : ""
@@ -295,7 +276,7 @@ widget "hawkwatch" {
     .map(m => ({
       id: "rss-${trim(m[1])}",
       src: "Seahawks.com",
-      title: replace(replace(replace(replace(trim(m[0]), "&amp;", "&"), "&#39;", "'"), "&apos;", "'"), "&quot;", "\""),
+      title: replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(trim(m[0]), "&amp;", "&"), "&#038;", "&"), "&#39;", "'"), "&apos;", "'"), "&quot;", "\""), "&#8217;", "'"), "&#8216;", "'"), "&#8220;", "\""), "&#8221;", "\""), "&#8211;", "-"), "&#8212;", "-"),
       desc: "",
       link: trim(m[1]),
       ts: parseTime(trim(m[2]))
@@ -312,16 +293,16 @@ widget "hawkwatch" {
     .map(m => ({
       id: "foxRss-${trim(m[1])}",
       src: "FOX Sports",
-      title: replace(replace(replace(replace(trim(m[0]), "&amp;", "&"), "&#39;", "'"), "&apos;", "'"), "&quot;", "\""),
+      title: replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(trim(m[0]), "&amp;", "&"), "&#038;", "&"), "&#39;", "'"), "&apos;", "'"), "&quot;", "\""), "&#8217;", "'"), "&#8216;", "'"), "&#8220;", "\""), "&#8221;", "\""), "&#8211;", "-"), "&#8212;", "-"),
       desc: "",
       link: trim(m[1]),
       ts: parseTime(trim(m[2]))
     })), 15)
-  let newsItems_3 = take(matchAll(fgRss ?? "", "<item>[\\s\\S]*?<title>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?</title>[\\s\\S]*?<link>([^<]+)</link>[\\s\\S]*?<pubDate>([^<]+)</pubDate>")
+  let newsItems_3 = take(matchAll(fgRss ?? "", "<entry>[\\s\\S]*?<title[^>]*>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?</title>[\\s\\S]*?<link[^>]*href=\"([^\"]+)\"[\\s\\S]*?<published>([^<]+)</published>")
     .map(m => ({
       id: "fgRss-${trim(m[1])}",
       src: "Field Gulls",
-      title: replace(replace(replace(replace(trim(m[0]), "&amp;", "&"), "&#39;", "'"), "&apos;", "'"), "&quot;", "\""),
+      title: replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(trim(m[0]), "&amp;", "&"), "&#038;", "&"), "&#39;", "'"), "&apos;", "'"), "&quot;", "\""), "&#8217;", "'"), "&#8216;", "'"), "&#8220;", "\""), "&#8221;", "\""), "&#8211;", "-"), "&#8212;", "-"),
       desc: "",
       link: trim(m[1]),
       ts: parseTime(trim(m[2]))
@@ -560,7 +541,7 @@ widget "hawkwatch" {
         align: center
         gap: 6
         Text {
-          text: fgIsLive ? "LIVE GAME" : (fgIsFinal ? (fgVenue != "" ? "FINAL • W${fgWeekNum ?? ''} • ${fgVenue}" : "FINAL • WEEK ${fgWeekNum ?? ''}") : (fgVenue != "" ? "W${fgWeekNum ?? ''} • ${fgVenue}" : "UPCOMING • WEEK ${fgWeekNum ?? ''}"))
+          text: fgIsFinal ? (fgVenue != "" ? "FINAL • W${fgWeekNum ?? ''} • ${fgVenue}" : "FINAL • WEEK ${fgWeekNum ?? ''}") : (fgVenue != "" ? "W${fgWeekNum ?? ''} • ${fgVenue}" : "WEEK ${fgWeekNum ?? ''}")
           style: small
           bold: true
           color: fgIsLive ? accentColor : (fgIsFinal ? (fgSea.winner == true ? accentColor : muted) : accentColor)
@@ -619,7 +600,7 @@ widget "hawkwatch" {
             }
           }
           Text {
-            text: fgAway.team.abbreviation
+            text: (awayHasBall ? "🏈 " : "") + (fgAway.team.abbreviation ?? "")
             bold: true
             style: small
             color: fgIsFinal && !fgAway.winner ? muted : foreground
@@ -690,7 +671,7 @@ widget "hawkwatch" {
             }
           }
           Text {
-            text: fgHome.team.abbreviation
+            text: (fgHome.team.abbreviation ?? "") + (homeHasBall ? " 🏈" : "")
             bold: true
             style: small
             color: fgIsFinal && !fgHome.winner ? muted : foreground
@@ -702,12 +683,22 @@ widget "hawkwatch" {
         }
       }
 
-      // Live down & distance
+      // Live down & distance (aligned under the possessing team)
       if fgIsLive && fgDownDist != "" {
         Row {
+          fill: width
           align: center
-          gap: 6
-          Text { text: "🏈 ${fgDownDist}"; style: small; bold: true; color: accentColor }
+          gap: 5
+          if homeHasBall {
+            Spacer { weight: 1 }
+          }
+          Text {
+            text: "🏈 ${fgDownDist}"
+            style: small
+            bold: true
+            color: teamHasBall ? accentColor : orange
+            maxLines: 1
+          }
           if fgIsRedZone {
             Text {
               text: "RED ZONE"
@@ -718,6 +709,9 @@ widget "hawkwatch" {
               radius: 3
               background: alpha(red, 0.2)
             }
+          }
+          if awayHasBall {
+            Spacer { weight: 1 }
           }
         }
       }
@@ -772,10 +766,10 @@ widget "hawkwatch" {
             }
             Spacer { weight: 1 }
             Text {
-              text: isNarrowTile ? (hasLiveProb ? "● LIVE" : (fgIsFinal ? "PREGAME" : "WIN PROB")) : (hasLiveProb ? "● ESPN LIVE" : (fgIsFinal ? "PREGAME WIN PROB" : "ESPN WIN PROB"))
+              text: isNarrowTile ? (fgIsFinal ? "PREGAME" : "WIN PROB") : (fgIsFinal ? "PREGAME WIN PROB" : "ESPN WIN PROB")
               style: label
               bold: hasLiveProb
-              color: hasLiveProb ? red : muted
+              color: muted
             }
             Spacer { weight: 1 }
             Text {
@@ -930,7 +924,7 @@ widget "hawkwatch" {
     }
   }
 
-  fps: fgHasWinner && tab == "score" ? (modes.saver ? 15 : 30) : 1
+  fps: fgHasWinner && showRecentFinal && tab == "score" ? (modes.saver ? 5 : 15) : 1
   onTap: { haptic(); screen() }
 
   Column {
@@ -1064,7 +1058,7 @@ widget "hawkwatch" {
         borderColor: tab == "schedule" ? accentColor : border
         onTap: { haptic(); tab = "schedule" }
         Text {
-          text: isTightWidth ? "Sched" : "Sched"
+          text: "Sched"
           style: small
           bold: tab == "schedule"
           color: tab == "schedule" ? accentColor : muted
@@ -1362,7 +1356,7 @@ widget "hawkwatch" {
                   align: end
                 }
               } else if gState == 'in' {
-                Text { text: "LIVE"; style: small; bold: true; color: accentColor; align: end }
+                Text { text: "LIVE"; style: small; bold: true; color: red; align: end }
               } else {
                 Text {
                   text: dt != null ? fmtTime(dt, "M/d h:mma") : (gc.status.type.shortDetail ?? 'TBD')
@@ -1501,7 +1495,7 @@ widget "hawkwatch" {
           gap: 10
           fill: width
 
-          Text { text: fgIsLive ? "LIVE GAME" : (fgIsFinal ? "FINAL RESULT" : "NEXT MATCHUP"); style: label; color: muted }
+          Text { text: fgIsLive ? "CURRENT GAME" : (fgIsFinal ? "FINAL RESULT" : "NEXT MATCHUP"); style: label; color: muted }
 
           Box {
             fill: width
@@ -1519,7 +1513,7 @@ widget "hawkwatch" {
                 fill: width
                 align: center
                 Text {
-                  text: fgIsLive ? "● LIVE IN PROGRESS" : (fgIsFinal ? "FINAL SCORE" : "WEEK ${featuredGame.week.number ?? ''} MATCHUP")
+                  text: fgIsLive ? "● LIVE" : (fgIsFinal ? "FINAL SCORE" : "WEEK ${featuredGame.week.number ?? ''} MATCHUP")
                   style: small
                   bold: true
                   color: accentColor
@@ -1574,7 +1568,7 @@ widget "hawkwatch" {
                     }
                   }
                   Text {
-                    text: fgAway.team.shortDisplayName ?? fgAway.team.displayName ?? fgAway.team.abbreviation
+                    text: (awayHasBall ? "🏈 " : "") + (fgAway.team.shortDisplayName ?? fgAway.team.displayName ?? fgAway.team.abbreviation ?? "")
                     fontSize: 13
                     bold: true
                     color: fgHasWinner && !fgAway.winner ? muted : foreground
@@ -1624,16 +1618,6 @@ widget "hawkwatch" {
                       bold: true
                       align: center
                     }
-                    if fgDownDist != "" {
-                      Row {
-                        align: center
-                        gap: 4
-                        Text { text: "🏈 ${fgDownDist}"; style: small; bold: true; color: accentColor }
-                        if fgIsRedZone {
-                          Text { text: "RED ZONE"; style: label; bold: true; color: red }
-                        }
-                      }
-                    }
                   }
                 }
 
@@ -1659,7 +1643,7 @@ widget "hawkwatch" {
                     }
                   }
                   Text {
-                    text: fgHome.team.shortDisplayName ?? fgHome.team.displayName ?? fgHome.team.abbreviation
+                    text: (fgHome.team.shortDisplayName ?? fgHome.team.displayName ?? fgHome.team.abbreviation ?? "") + (homeHasBall ? " 🏈" : "")
                     fontSize: 13
                     bold: true
                     color: fgHasWinner && !fgHome.winner ? muted : foreground
@@ -1671,6 +1655,47 @@ widget "hawkwatch" {
                     style: small
                     color: muted
                     align: center
+                  }
+                }
+              }
+
+              // Live down & distance (full width, aligned under the possessing team)
+              if fgIsLive && fgDownDist != "" {
+                Box {
+                  fill: width
+                  padding: [10, 6]
+                  radius: 6 * corners
+                  background: teamHasBall ? highlightBg : alpha(orange, 0.14)
+                  border: 1
+                  borderColor: teamHasBall ? accentColor : alpha(orange, 0.5)
+                  Row {
+                    fill: width
+                    align: center
+                    gap: 6
+                    if homeHasBall {
+                      Spacer { weight: 1 }
+                    }
+                    Text {
+                      text: "🏈 ${fgDownDist}"
+                      style: small
+                      bold: true
+                      color: teamHasBall ? accentColor : orange
+                      maxLines: 1
+                    }
+                    if fgIsRedZone {
+                      Text {
+                        text: "RED ZONE"
+                        style: label
+                        bold: true
+                        color: red
+                        padding: [5, 1]
+                        radius: 4 * corners
+                        background: alpha(red, 0.2)
+                      }
+                    }
+                    if awayHasBall {
+                      Spacer { weight: 1 }
+                    }
                   }
                 }
               }
@@ -1754,22 +1779,11 @@ widget "hawkwatch" {
                       fill: width
                       align: center
                       gap: 6
-                      if hasLiveProb {
-                        Text {
-                          text: "● LIVE"
-                          style: label
-                          bold: true
-                          color: red
-                          padding: [4, 1]
-                          radius: 3 * corners
-                          background: alpha(red, 0.2)
-                        }
-                      }
                       Text {
                         text: hasLiveProb ? "ESPN Win Probability" : (fgIsFinal ? "ESPN Pregame Win Probability" : "ESPN Matchup Predictor")
                         style: small
                         bold: true
-                        color: hasLiveProb ? red : foreground
+                        color: foreground
                       }
                       Spacer { weight: 1 }
                       Text { text: "ESPN Analytics"; style: label; color: muted }
@@ -1832,22 +1846,11 @@ widget "hawkwatch" {
                       fill: width
                       align: center
                       gap: 6
-                      if hasLiveOdds {
-                        Text {
-                          text: "● LIVE"
-                          style: label
-                          bold: true
-                          color: red
-                          padding: [4, 1]
-                          radius: 3 * corners
-                          background: alpha(red, 0.2)
-                        }
-                      }
                       Text {
                         text: hasLiveOdds ? "Live Betting Lines" : (fgIsLive ? "Closing Lines (Live Paused)" : (fgIsFinal ? "Closing Pregame Lines" : "Game Lines"))
                         style: small
                         bold: true
-                        color: hasLiveOdds ? red : foreground
+                        color: foreground
                       }
                       Spacer { weight: 1 }
                       Text {

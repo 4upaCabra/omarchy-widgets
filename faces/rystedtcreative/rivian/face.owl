@@ -9,14 +9,14 @@ face "rivian" {
   // Drawings: 1 unit = 1% of each model's length, traced from published dimension drawings.
 
   page: 4
-  fps: driving ? 30 : 20
+  fps: modes.saver ? 0 : driving ? 30 : charging ? 15 : 0
   padding: [14, 6, 14, 0]
   background: linear(0, 0, 0, 1, [alpha(background, 0.55), alpha(background, 0.75), alpha(background, 0.9)])
 
   meta {
     owl: 19
     description: "Rivian R1T, R1S and R2 status: battery, range, charging, every lock and closure on a drawing of your model, tires, cabin. Unofficial API; not affiliated with Rivian."
-    version: "2.0"
+    version: "2.0.1"
     license: "MIT"
     category: "productivity"
   }
@@ -33,10 +33,11 @@ face "rivian" {
   let ui = "https://raw.githubusercontent.com/google/fonts/main/ofl/spacegrotesk/SpaceGrotesk%5Bwght%5D.ttf"
 
   source now = clock every 1m
+  source modes = android.modes
 
   // ---- session ---------------------------------------------------------------------
   state email = "" persist
-  state pw = null secret
+  state pw = null
   state aSess = null secret
   state csrf = null secret
   state uSess = null secret
@@ -361,7 +362,7 @@ face "rivian" {
           Input { placeholder: "Code"; fontSize: 16; onChange: otpCode = value; onSubmit: { otpCode = value; if !busy { err = ""; busy = true; otpN = otpN + 1 } } }
           Row {
             Button { text: busy ? "Checking…" : "Verify"; onTap: { if !busy && trim(otpCode) != "" { err = ""; busy = true; otpN = otpN + 1 } } }
-            Button { text: "Start over"; onTap: { phase = "signin"; busy = false; err = ""; otpTok = null; otpCode = "" } }
+            Button { text: "Start over"; onTap: { phase = "signin"; busy = false; err = ""; otpTok = null; otpCode = ""; pw = null } }
           }
         } else {
           Input { placeholder: "Email"; text: email; fontSize: 15; onChange: email = value }

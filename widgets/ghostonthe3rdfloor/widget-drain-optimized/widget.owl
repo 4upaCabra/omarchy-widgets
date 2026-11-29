@@ -1,0 +1,1209 @@
+widget "widget-drain-optimized" {
+  size: 3x5
+  minSize: 3x3
+  requires { pacman: ["python"] }
+  meta {
+    owl: 9
+    description: "Battery drain per widget, optimized: shared command cost counted once, no-op recalculations skipped. Tap to inspect the model and benchmark commands"
+    version: "1.12"
+    license: "MIT"
+    category: "system"
+  }
+
+  // owl-usage writes this: it reads every widget in this folder, measures what it
+  // can (command CPU, launcher draw warnings in .errors/) and estimates the rest.
+  source data = file("~/.cache/owl-usage-optimized/costs.json") json
+  // A cleared ~/.cache leaves the analyzer missing but installedScript persisted.
+  // Check for it on the same 10-minute cadence as the analysis, so the install
+  // block below puts it back instead of leaving the tile on "no data yet".
+  source scriptCheck = cmd('test -f ~/.cache/owl-usage-optimized/owl-usage.py && echo ok || echo missing # OWL_USAGE_PY') every 10m
+  source now = clock every 1m
+
+  let list = data == null ? [] : (data.widgets ?? [])
+  let maxItems = rows != null ? clamp((rows - 1) * 2, 3, 10) : 8
+  let top = take(list, maxItems)
+  let count = count(list)
+  let biggest = count > 0 ? list[0].mah : 1
+  let total = data == null ? null : data.totalMahPerDay
+  let totalPct = data == null ? null : data.totalPctPerDay
+  let generated = data == null ? null : data.generated
+  let cfg = data == null ? {} : (data.model ?? {})
+  let phone = data == null ? 0 : (data.phoneMah ?? 0)
+  let visiblePct = round((cfg.visible ?? 0.25) * 100)
+  let hz = cfg.frameHz ?? 60
+  let watt = cfg.framePowerW ?? 0.6
+
+  state filter = "all"
+  state installedScript = "" persist
+
+  let filtered = filter == "heavy"
+    ? list.filter(w => w.mah >= 40)
+    : filter == "anim"
+      ? list.filter(w => w.animates || w.terminal)
+      : list
+
+  // Install the bundled owl-usage analyzer into ~/.cache/owl-usage-optimized/owl-usage.py
+  // on first run (or version bump) and compute initial estimates immediately.
+  when installedScript != "2.2" || scriptCheck == "missing" {
+    run("""mkdir -p ~/.cache/owl-usage-optimized
+cat > ~/.cache/owl-usage-optimized/owl-usage.py.tmp <<'OWL_USAGE_PY'
+#!/usr/bin/env python3
+'''owl-usage - how many battery each omalauncher widget spends.
+
+The launcher has no per-widget battery data: Android accounts energy per app
+(UID), and every widget shares the launcher's one. So this estimates it from
+what each widget declares, plus everything that can be measured:
+
+  * its sources (kind and interval), streams, triggers and nodes, from the file;
+  * how many frames a second it asks for (`fps:`), if it says so;
+  * the CPU time of its commands, measured by --measure (cached, see below);
+  * a command several widgets declare, once for the widget polling it fastest,
+    not once per widget (the launcher runs shared commands only once);
+  * the frame time and half-rate warnings the launcher itself wrote in
+    .errors/<file>.txt (a widget that draws above ~4 ms per frame says so);
+  * whether it only animates after a tap, or only in its screen, or its panel
+    is only open for a few minutes a day, so a still widget isn't charged for
+    frames it never draws.
+
+Output: ~/.cache/owl-usage-optimized/costs.json (read by the "widget-drain-optimized" widget) and a
+table on stdout. Every constant of the model is in MODEL, below, and is printed
+in the widget's screen, so the numbers can be argued with.
+
+usage:
+  owl-usage                 analyse, write costs.json, print the table
+  owl-usage --quiet         analyse and write, print nothing (for a widget trigger)
+  owl-usage --json          print the JSON instead of the table
+  owl-usage --measure       also run every widget command once and time it
+  owl-usage --no-cache      ignore cached command timings
+  owl-usage --stale         write nothing while inputs and costs.json are unchanged
+'''
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import resource
+import signal
+import subprocess
+import sys
+import time
+
+TRIPLE = chr(34) * 3
+
+WIDGETS = os.path.expanduser(
+    os.environ.get("OWL_WIDGETS", "~/.config/omalauncher/widgets"))
+CACHE = os.path.expanduser(os.environ.get("OWL_USAGE_CACHE", "~/.cache/owl-usage-optimized"))
+COSTS = os.path.join(CACHE, "costs.json")
+TIMINGS = os.path.join(CACHE, "timings.json")
+STYLE = os.path.expanduser(
+    os.environ.get("OWL_STYLE", "~/.config/omalauncher/style/style.toml"))
+
+# --- the model -----------------------------------------------------------------
+# A phone lies around 3.85 V, so 1 mAh is 13.86 J. Everything below is energy
+# (mJ per event) or power (mW while it lasts), converted with mah().
+MODEL = {
+    # Fraction of the day a widget's page is on screen: sources and animation
+    # only run while the page (or a neighbour) is live, a terminal runs always.
+    "visible": 0.25,
+    # A frame the launcher draws costs this while it draws (CPU+GPU), and half
+    # of it is a fair guess for the partial redraw a source update causes.
+    "framePowerW": 0.6,
+    "partialRedraw": 0.5,
+    "frameHz": 60,            # while animating, unless the widget asks for fewer; halved when the launcher says so
+    "cpuPowerW": 1.2,         # while a command runs
+    "spawnMj": 8.0,           # fork/exec/bash startup, per command wakeup
+    "httpMj": 900.0,          # waking the radio and fetching, when idle
+    "binderMj": 1.5,          # one android.* poll
+    "notifyMj": 120.0,        # posting a notification
+    "alarmMj": 60.0,          # an `at` trigger firing (it wakes the phone)
+    "terminalMw": 12.0,       # a live terminal idle in a tile (off screen too)
+    "terminalHz": 2.0,        # its own repaints (btop, a shell prompt)
+    "terminalFrameMs": 1.5,
+    "imageMj": 900.0,         # downloading an image from the web (once a day)
+    # A panel picked for a gesture is kept live so it opens at once: its sources poll
+    # all day, but it only draws (and animates) the few minutes it is actually open.
+    "panelOpen": 3.0 / 1440.0,
+    # A widget that only animates for a while after a tap (its `time` reads are
+    # behind a state that starts false) is still the rest of the day: a few taps.
+    "tapAnim": 3.0 / 1440.0,
+    "phoneMah": float(os.environ.get("OWL_PHONE_MAH", 5000)),  # the phone's battery
+    "batteryV": 3.85,
+    "staleAfterS": 1800,    # --stale: skip a recalculation while inputs are unchanged
+}
+
+J_PER_MAH = MODEL["batteryV"] * 3.6
+MJ_PER_MAH = J_PER_MAH * 1000.0
+NODE_TYPES = ["Column", "Row", "Flow", "Box", "Grid", "Text", "Button",
+              "Progress", "Ring", "Sparkline", "Image", "Canvas", "Shader",
+              "Spacer", "Slider", "Input", "Terminal"]
+NODE_RE = re.compile(r"\b(%s)\s*\{" % "|".join(NODE_TYPES))
+CANVAS_RE = re.compile(r"\b(rect|circle|arc|line|path|text|image|sprite)\s*\(")
+FOR_RE = re.compile(r"\bfor\b")
+# the animation variable `time` on its own: not `p.time`, not `fmtTime(`, not
+# `timeout`, (after blank_strings) never inside a string or a command, and not a
+# `time:` key of a map: a widget may keep a feed's time field in `{time: []}`
+# without ever reading the animation variable, and that is not a frame.
+ANIM_RE = re.compile(r"(?<![\w.])time(?![\w])(?![ \t]*:)")
+def blank_handlers(text):
+    '''Handlers (onTap: { ... }, or a bare `onTap: expr`) run only when they fire,
+    so a `time` read inside one says nothing about redraw rate: blank each out,
+    brace-balanced for blocks and to end of line for one-liners.'''
+    spans = []
+    for m in re.finditer(r"\bon[A-Z]\w*\s*:", text):
+        j = m.end()
+        while j < len(text) and text[j] in " \t":
+            j += 1
+        if j < len(text) and text[j] == "{":
+            depth, k = 0, j
+            while k < len(text):
+                if text[k] == "{":
+                    depth += 1
+                elif text[k] == "}":
+                    depth -= 1
+                    if depth == 0:
+                        k += 1
+                        break
+                k += 1
+            spans.append((m.start(), k))
+        else:
+            e = text.find("\n", j)
+            spans.append((m.start(), len(text) if e < 0 else e))
+    for a, b in reversed(spans):
+        text = text[:a] + " " * (b - a) + text[b:]
+    return text
+SOURCE_RE = re.compile(r"source\s+(\w+)\s*=")
+EVERY_RE = re.compile(r"\bevery\s+(\d+)\s*(s|m|h)\b")
+FRAME_RE = re.compile(r"drawing takes ([\d]+[.,]?[\d*]) ms per frame")
+TIMEOUT_RE = re.compile(r": (\w+): timed out after (\d+)s")
+
+PART_LABELS = {"frames": "drawing", "updates": "updates",
+               "commands": "commands", "radio": "network",
+               "listeners": "listeners", "triggers": "triggers",
+               "terminal": "terminal"}
+
+
+def mah(mj):
+    '''mJ -> mAh.'''
+    return mj / MJ_PER_MAH
+
+
+def mah_power(mw):
+    '''mW held for a whole day -> mAh/day.'''
+    return mw * 24.0 / 1000.0 / MODEL["batteryV"] * 1000.0
+
+
+def interval_seconds(expr, default=60):
+    m = EVERY_RE.search(expr)
+    if not m:
+        return default
+    n = int(m.group(1))
+    return n * {"s": 1, "m": 60, "h": 3600}[m.group(2)]
+
+
+def human_seconds(s):
+    if s % 3600 == 0:
+        return "%dh" % (s // 3600)
+    if s % 60 == 0:
+        return "%dm" % (s // 60)
+    return "%ds" % s
+
+
+def gestures():
+    '''What each swipe opens, from style.toml: {"up": file or None, "down": file or None}.
+
+    The launcher only keeps a panel live if a gesture opens it (or it is the drawer
+    the prompt bar opens), so a panel nothing opens runs not at all.'''
+    up, down = "drawer.owl", None
+    try:
+        with open(STYLE, encoding="utf-8", errors="replace") as fh:
+            text = fh.read()
+    except OSError:
+        return {"up": up, "down": down}
+    section = None
+    for line in text.splitlines():
+        line = line.split("#", 1)[0].strip()
+        if not line:
+            continue
+        m = re.match(r"\[([^\]]+)\]", line)
+        if m:
+            section = m.group(1).strip()
+            continue
+        if section != "gestures":
+            continue
+        m = re.match(r'(swipe-up|swipe-down)\s*=\s*"([^"]*)"', line)
+        if m:
+            if m.group(1) == "swipe-up":
+                up = m.group(2)
+            else:
+                down = m.group(2)
+
+    def panel(v):
+        v = os.path.basename(v.strip()) if v else ""
+        return None if v in ("", "none") else v
+
+    return {"up": panel(up), "down": panel(down)}
+
+
+def live_panels():
+    '''The panel files the launcher keeps running: the drawer and the swipe-down one.'''
+    g = gestures()
+    up = g["up"]
+    # The drawer falls back to drawer.owl, then the stock one, when what's picked is gone.
+    if not up or not os.path.exists(os.path.join(WIDGETS, up)):
+        up = next((p for p in ("drawer.owl", ".stock-drawer.owl")
+                   if os.path.exists(os.path.join(WIDGETS, p))), None)
+    return {p for p in (up, g["down"]) if p}
+
+
+def strip_comments(text):
+    '''Drop // comments, keeping strings and heredocs as they are.'''
+    out, i, n, quote = [], 0, len(text), None
+    while i < n:
+        c = text[i]
+        if quote:
+            if quote == TRIPLE:
+                if text.startswith(TRIPLE, i):
+                    out.append(TRIPLE)
+                    i += 3
+                    quote = None
+                    continue
+            elif c == "\\" and i + 1 < n:
+                out.append(text[i:i + 2])
+                i += 2
+                continue
+            elif c == quote:
+                quote = None
+            out.append(c)
+            i += 1
+            continue
+        if c in "\"'":
+            if c == '"' and text.startswith(TRIPLE, i):
+                out.append(TRIPLE)
+                i += 3
+                quote = TRIPLE
+                continue
+            quote = c
+            out.append(c)
+            i += 1
+            continue
+        if c == "/" and i + 1 < n and text[i + 1] == "/":
+            while i < n and text[i] != "\n":
+                i += 1
+            continue
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
+def blank_strings(text):
+    '''The text with what's inside strings replaced by spaces, so a `time` in a
+    command or a "category: time" can't count as animation.'''
+    out, i, n, quote = [], 0, len(text), None
+    while i < n:
+        c = text[i]
+        if quote:
+            if quote == TRIPLE and text.startswith(TRIPLE, i):
+                out.append("   ")
+                i += 3
+                quote = None
+                continue
+            if c == "\\" and quote != TRIPLE and i + 1 < n:
+                out.append("  ")
+                i += 2
+                continue
+            if c == quote:
+                quote = None
+                out.append(c)
+                i += 1
+                continue
+            out.append("\n" if c == "\n" else " ")
+            i += 1
+            continue
+        if c in "\"'":
+            if c == '"' and text.startswith(TRIPLE, i):
+                out.append(TRIPLE)
+                i += 3
+                quote = TRIPLE
+                continue
+            quote = c
+            out.append(c)
+            i += 1
+            continue
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
+def statements(text):
+    '''Split into top-level statements: (line, text). Braces count as depth, so a
+    node tree is one statement and `source`/`every`/`at` inside it aren't seen.'''
+    stmts, depth, quote, start, start_line, line = [], 0, None, 0, 1, 1
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        if quote:
+            if quote == TRIPLE and text.startswith(TRIPLE, i):
+                i += 3
+                quote = None
+                continue
+            if c == "\\" and quote != TRIPLE and i + 1 < n:
+                i += 2
+                continue
+            if c == quote:
+                quote = None
+            if c == "\n":
+                line += 1
+            i += 1
+            continue
+        if c in "\"'":
+            if c == '"' and text.startswith(TRIPLE, i):
+                quote = TRIPLE
+                i += 3
+                continue
+            quote = c
+            i += 1
+            continue
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth = max(0, depth - 1)
+        elif c == "\n":
+            if depth == 0:
+                s = text[start:i].strip()
+                if s:
+                    stmts.append((start_line, s))
+                start = i + 1
+                start_line = line + 1
+            line += 1
+        i += 1
+    s = text[start:].strip()
+    if s:
+        stmts.append((start_line, s))
+    return stmts
+
+
+def first_string(expr):
+    '''The first quoted argument of an expression (cmd/http/file/...).'''
+    i = 0
+    while i < len(expr) and expr[i] not in "\"'":
+        i += 1
+    if i >= len(expr):
+        return None
+    if expr.startswith(TRIPLE, i):
+        j = expr.find(TRIPLE, i + 3)
+        return expr[i + 3:j] if j > 0 else expr[i + 3:]
+    q, out, i = expr[i], [], i + 1
+    while i < len(expr):
+        c = expr[i]
+        if c == "\\" and i + 1 < len(expr):
+            out.append(expr[i + 1])
+            i += 2
+            continue
+        if c == q:
+            break
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
+def read_errors(path):
+    '''What the launcher reported about this widget while it ran.'''
+    out = {"frameMs": None, "halfRate": False, "timeouts": [], "images": 0,
+           "failed": []}
+    p = os.path.join(WIDGETS, ".errors", os.path.basename(path) + ".txt")
+    try:
+        with open(p, encoding="utf-8", errors="replace") as fh:
+            text = fh.read()
+    except OSError:
+        return out
+    m = FRAME_RE.search(text)
+    if m:
+        try:
+            out["frameMs"] = float(m.group(1).replace(",", "."))
+        except ValueError:
+            pass
+    out["halfRate"] = "animating at half rate" in text
+    out["timeouts"] = ["%s: timed out after %s s" % (a, b) for a, b in TIMEOUT_RE.findall(text)]
+    out["images"] = text.count("couldn't be loaded")
+    if "Unable to resolve host" in text:
+        out["failed"].append("network failed (unable to resolve host)")
+    return out
+
+
+def tap_gated(masked):
+    '''The state that a widget's animation `time` reads are behind, when that
+    state starts false and a tap sets it true: the widget is still until tapped.
+    Only `state x = false` counts, and each `time` outside a tap handler must be
+    tested by it, on its line (`x ? ...`, `when (x ...)` or `if x ...`) or in a
+    block such a line opened. Returns its name, or None; a `time` whose gate
+    this can't see keeps the usual cost.'''
+    if not ANIM_RE.search(masked):
+        return None
+    ranges, taps = [], []
+    for m in re.finditer(r"\bonTap\s*:", masked):
+        i = masked.find("{", m.end())
+        if i < 0:
+            continue
+        depth = 0
+        for j in range(i, len(masked)):
+            if masked[j] == "{":
+                depth += 1
+            elif masked[j] == "}":
+                depth -= 1
+                if depth == 0:
+                    ranges.append((i, j + 1))
+                    taps.append(masked[i:j + 1])
+                    break
+    # `time` read by the tap itself (to wake the animation) is a one-off, not a frame.
+    times = [m for m in ANIM_RE.finditer(masked)
+             if not any(a <= m.start() < b for a, b in ranges)]
+    taps = " ".join(taps)
+
+    def gated(pos, gate):
+        '''True when the line at pos, or a block it sits in, tests the gate.'''
+        line = masked[:pos].split("\n")[-1] + masked[pos:].split("\n")[0]
+        if gate.search(line):
+            return True
+        stack = []
+        for i, ch in enumerate(masked[:pos]):
+            if ch == "{":
+                stack.append(masked[masked.rfind("\n", 0, i) + 1:i])
+            elif ch == "}" and stack:
+                stack.pop()
+        return any(gate.search(h) for h in stack)
+
+    for name in re.findall(r"\bstate\s+(\w+)\s*=\s*false\b", masked):
+        if not re.search(r"\b%s\s*=\s*true\b" % name, taps):
+            continue
+        gate = re.compile(r"(?:\b%s\s*\?|\b(?:when|if)\s*\(\s*%s\b|\b(?:when|if)\s+%s\b)"
+                          % (name, name, name))
+        if all(gated(m.start(), gate) for m in times):
+            return name
+    return None
+
+
+def screen_only(masked):
+    '''True when every animation `time` read sits inside the widget's `screen`,
+    which only draws while it is open: the tile itself never animates.'''
+    ranges = []
+    for m in re.finditer(r"\bscreen\s*\{", masked):
+        i = m.end() - 1
+        depth = 0
+        for j in range(i, len(masked)):
+            if masked[j] == "{":
+                depth += 1
+            elif masked[j] == "}":
+                depth -= 1
+                if depth == 0:
+                    ranges.append((i, j + 1))
+                    break
+    times = list(ANIM_RE.finditer(masked))
+    return bool(times) and all(any(a <= t.start() < b for a, b in ranges) for t in times)
+
+
+def parse_widget(path):
+    '''Everything about one .owl file that decides what it costs.'''
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        raw = fh.read()
+    text = strip_comments(raw)
+    # Everything lives inside the file's outer braces (`widget`, `app`, `panel`,
+    # `keybar` or `face`); scan that body, so `source`, `every`, `state` and
+    # `Terminal` sit at depth 0 while the node trees they feed don't.
+    m = re.search(r'\b(widget|app|panel|keybar|face)\s+"[^"]*"\s*\{', text)
+    body = text[m.end():].rsplit("}", 1)[0] if m else text
+    masked = blank_strings(body)
+    kind = m.group(1) if m else "widget"
+    w = {"file": os.path.basename(path), "path": path,
+         "masked": masked,
+         "name": re.sub(r"^\d+-", "", re.sub(r"\.owl$", "", os.path.basename(path))),
+         "sources": [], "triggers": [], "terminal": [],
+         "page": None, "size": None, "kind": kind, "live": True}
+    m = re.search(r'size:\s*"?(\d+x\d+)"?', text)
+    if m:
+        w["size"] = m.group(1)
+    m = re.search(r"page:\s*(\d+)", text)
+    if m:
+        w["page"] = int(m.group(1))
+    # A widget's own `fps:` (owl 19) caps the frames it asks for. The largest number
+    # in it is the worst case, so `busy ? 30 : 10` is charged as 30, never as nothing.
+    m = re.search(r"^[ \t]*fps\s*:[ \t]*([^\n]*)", text, re.M)
+    found = re.findall(r"\d+", m.group(1)) if m else []
+    w["fps"] = max(int(x) for x in found) if found else None
+    m = re.search(r'^\s*%s\s+"([^"]*)"' % kind, text, re.M)
+    if m:
+        w["name"] = m.group(1)
+
+    for line, stmt in statements(body):
+        head = stmt.split("(", 1)[0]
+        if stmt.startswith("source "):
+            m = SOURCE_RE.match(stmt)
+            if not m:
+                continue
+            name, expr = m.group(1), stmt[m.end():].strip()
+            if expr.startswith("clock"):
+                kind = "clock"
+            elif expr.startswith("android."):
+                kind = "android." + re.match(r"android\.(\w+)", expr).group(1)
+            elif expr.startswith("cmd(") or expr.startswith("cmd ("):
+                kind = "cmd"
+            elif expr.startswith("stream("):
+                kind = "stream"
+            elif expr.startswith("http("):
+                kind = "http"
+            elif expr.startswith("file("):
+                kind = "file"
+            else:
+                kind = head.strip()
+            s = {"name": name, "kind": kind, "line": line,
+                 "every": interval_seconds(expr),
+                 "expr": expr, "command": None, "url": None,
+                 "optional": bool(re.search(r"\boptional\b", expr))}
+            if kind in ("cmd", "stream"):
+                s["command"] = first_string(expr)
+            elif kind == "http":
+                s["url"] = first_string(expr)
+            w["sources"].append(s)
+        elif stmt.startswith("every "):
+            w["triggers"].append({"kind": "every", "line": line,
+                                  "every": interval_seconds(stmt),
+                                  "body": stmt, "name": None})
+        elif stmt.startswith("at "):
+            w["triggers"].append({"kind": "at", "line": line, "every": None,
+                                  "body": stmt, "name": None})
+        elif stmt.startswith("when "):
+            w["triggers"].append({"kind": "when", "line": line, "every": None,
+                                  "body": stmt, "name": None})
+        elif stmt.startswith("on "):
+            w["triggers"].append({"kind": "on", "line": line, "every": None,
+                                  "body": stmt, "name": None})
+        elif stmt.startswith("Terminal"):
+            w["terminal"].append(stmt)
+
+    w["nodes"] = len(NODE_RE.findall(masked))
+    w["canvasCalls"] = len(CANVAS_RE.findall(masked))
+    w["loops"] = len(FOR_RE.findall(masked))
+    w["shaders"] = len(re.findall(r"\bShader\s*\{", masked))
+    w["images"] = len(re.findall(r"\bImage\s*\{", masked))
+    w["webImages"] = len(re.findall(r"Image\s*\{[^}]*https?://", text, re.S))
+    # a live `time` read is what makes a tile redraw at frame rate; the same read
+    # inside a handler or trigger body runs only when the handler fires, so blank
+    # those bodies out first (the tapGate/screenAnim models below gate the rest).
+    live = masked
+    for t in w["triggers"]:
+        if t["kind"] in ("on", "every", "at", "when"):
+            live = live.replace(blank_strings(t["body"]), "", 1)
+    live = blank_handlers(live)
+    w["animates"] = bool(ANIM_RE.search(live))
+    w["tapGate"] = tap_gated(masked)
+    w["screenAnim"] = screen_only(masked)
+    w["errors"] = read_errors(path)
+    return w
+
+
+# --- command timing ------------------------------------------------------------
+
+def cmd_key(kind, command):
+    return hashlib.sha256(("%s\0%s" % (kind, command)).encode()).hexdigest()[:16]
+
+
+def load_timings():
+    try:
+        with open(TIMINGS, encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return {}
+
+
+def save_timings(t):
+    os.makedirs(CACHE, exist_ok=True)
+    with open(TIMINGS, "w", encoding="utf-8") as fh:
+        json.dump(t, fh, indent=1, sort_keys=True)
+
+
+def run_timed(command, limit, wait=0.0):
+    '''Run a command; return its CPU milliseconds (whole process tree).'''
+    t0 = resource.getrusage(resource.RUSAGE_CHILDREN)
+    start = time.monotonic()
+    p = None
+    try:
+        p = subprocess.Popen(["bash", "-c", command], stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
+                             start_new_session=True)
+        if wait:
+            time.sleep(wait)
+        try:
+            p.wait(timeout=limit)
+        except subprocess.TimeoutExpired:
+            pass
+    except OSError:
+        return None
+    finally:
+        if p is not None and p.poll() is None:
+            try:
+                os.killpg(p.pid, signal.SIGKILL)
+            except OSError:
+                pass
+            try:
+                p.wait(timeout=5)
+            except Exception:
+                pass
+    t1 = resource.getrusage(resource.RUSAGE_CHILDREN)
+    cpu_ms = ((t1.ru_utime - t0.ru_utime) + (t1.ru_stime - t0.ru_stime)) * 1000.0
+    return {"cpuMs": round(cpu_ms, 2), "wallMs": round((time.monotonic() - start) * 1000),
+            "code": p.returncode, "at": int(time.time()), "stream": bool(wait)}
+
+
+def measure_all(widgets, timings, force=False):
+    '''Time every cmd/stream command once. Cache: 30 days, or 7 for streams.'''
+    todo = {}
+    for w in widgets:
+        if not w["live"]:
+            continue                       # a panel nothing opens never runs its commands
+        for s in w["sources"]:
+            if not s["command"] or "OWL_USAGE_PY" in s["command"]:
+                continue                   # our own availability check
+            k = cmd_key(s["kind"], s["command"])
+            if not force and k in timings:
+                age = time.time() - timings[k].get("at", 0)
+                if age < (7 if s["kind"] == "stream" else 30) * 86400:
+                    continue
+            todo[k] = (s["kind"], s["command"])
+    if not todo:
+        return timings
+    print("measuring %d commands (timeout 15s each)…" % len(todo), file=sys.stderr)
+    for i, (k, (kind, command)) in enumerate(sorted(todo.items()), 1):
+        one = command.replace("\n", " ")[:70]
+        print("  [%d/%d] %s %s" % (i, len(todo), kind, one), file=sys.stderr)
+        if kind == "stream":
+            r = run_timed(command, 5.0, wait=2.0)
+        else:
+            r = run_timed(command, 15.0)
+        if r:
+            timings[k] = r
+            save_timings(timings)
+    return timings
+
+
+# --- the cost model ------------------------------------------------------------
+
+def estimate_frame_ms(w):
+    '''Frame cost in ms. The launcher itself reports anything above ~4 ms, so a
+    warning in .errors/ wins; otherwise it comes from what the widget draws, and
+    can't be above the ~4 ms the launcher would have reported.'''
+    if w["errors"]["frameMs"]:
+        return w["errors"]["frameMs"]
+    ms = (0.20 + 0.012 * w["nodes"] + 0.05 * w["canvasCalls"]
+          + 0.05 * w["loops"] + 0.5 * w["shaders"] + 0.05 * w["images"])
+    return min(ms, 4.0)
+
+
+def cost(w, timings, shared=None):
+    '''Break a widget's day into parts, in mAh. A command several widgets declare
+    is run by the launcher once: only its fastest poller pays for the run.'''
+    shared = shared or {}
+    parts = {k: 0.0 for k in PART_LABELS}
+    notes, wakes, measured = [], 0.0, False
+    charged, noted = set(), set()
+    frame_ms = estimate_frame_ms(w)
+    hz = min(MODEL["frameHz"], w["fps"]) if w.get("fps") else MODEL["frameHz"]
+    if w["errors"]["halfRate"]:
+        hz = hz / 2
+    # A panel nothing opens never runs: the launcher only keeps the drawer and the
+    # swipe-down panel live (WidgetEngine.gesturePanels), so nothing to estimate.
+    if w["kind"] == "panel" and not w["live"]:
+        g = gestures()
+        why = "swipe-down is " + (g["down"] or "none")
+        if g["up"] and g["up"] != w["file"]:
+            why += ", swipe-up opens " + g["up"]
+        notes.append("panel not opened by a gesture (%s): it never runs, so it costs nothing" % why)
+        return parts, notes, wakes, measured, frame_ms, hz
+    if w["kind"] == "keybar" and not w["live"]:
+        notes.append("keybar: only runs while a terminal shows, so its drain is left out")
+        return parts, notes, wakes, measured, frame_ms, hz
+    # A panel picked for a gesture stays live, so its sources poll all day, but it
+    # only draws (and animates) the minutes it is open. Widgets live while their
+    # page is on screen or next to it.
+    panel = w["kind"] == "panel"
+    vis = 1.0 if panel else MODEL["visible"]
+    anim_vis = MODEL["panelOpen"] if panel else vis
+    if panel:
+        notes.append("panel: sources poll while picked, but it only draws while open (assumed %.0f min/day)"
+                     % (MODEL["panelOpen"] * 1440))
+    # A widget that sleeps until tapped draws nothing the rest of the day: count
+    # the few minutes it is awake, not every minute its page shows.
+    tap = w.get("tapGate")
+    if tap:
+        anim_vis = MODEL["tapAnim"]
+    elif w.get("screenAnim"):
+        anim_vis = MODEL["panelOpen"]
+    redraw_mj = frame_ms / 1000.0 * MODEL["framePowerW"] * 1000.0 * MODEL["partialRedraw"]
+
+    for s in w["sources"]:
+        if "OWL_USAGE_PY" in (s["command"] or ""):
+            continue                       # our own "is the analyzer still there?" check
+        per_day = 86400.0 / max(s["every"], 1)
+        if s["kind"] == "file":
+            continue                       # watched, no polling at all
+        if s["kind"] == "clock":
+            # no wakeup: the launcher just redraws what reads it
+            parts["updates"] += mah(per_day * vis * redraw_mj)
+            wakes += per_day * vis
+            continue
+        n = per_day * vis
+        wakes += n
+        if s["kind"] == "cmd":
+            key = s["command"] or ""
+            owners = shared.get(key, [])
+            if owners:
+                driver = min(owners, key=lambda ow: min(
+                    (s2["every"] for s2 in ow["sources"] if s2["command"] == key),
+                    default=s["every"]))
+                if key not in noted:
+                    noted.add(key)
+                    others = [o["file"] for o in owners if o is not w]
+                    notes.append("shares a command with %s; counted once under %s"
+                                 % (", ".join(others) if others else "other widgets",
+                                    driver["file"]))
+                drive_n = 86400.0 / max(min(
+                    (s2["every"] for s2 in driver["sources"] if s2["command"] == key),
+                    default=s["every"]), 1) * vis
+            else:
+                driver, drive_n = w, n
+            if key in charged or (owners and driver is not w):
+                wakes -= n                     # the launcher did not run it twice
+            if driver is w and key not in charged:
+                charged.add(key)
+                t = timings.get(cmd_key("cmd", key))
+                cpu = t["cpuMs"] if t else cmd_cost_guess(key)
+                measured = measured or bool(t)
+                parts["commands"] += mah(drive_n * (MODEL["spawnMj"] + cpu * MODEL["cpuPowerW"]))
+            parts["updates"] += mah(n * redraw_mj)
+        elif s["kind"] == "stream":
+            t = timings.get(cmd_key("stream", s["command"] or ""))
+            if t:
+                measured = True
+                mw = t["cpuMs"] / max(t["wallMs"], 1) * MODEL["cpuPowerW"] * 1000.0
+            else:
+                mw = 8.0                  # a quiet long-running helper
+            parts["commands"] += mah_power(mw) * vis
+        elif s["kind"] == "http":
+            parts["radio"] += mah(n * MODEL["httpMj"])
+            parts["updates"] += mah(n * redraw_mj)
+        elif s["kind"].startswith("android."):
+            parts["listeners"] += mah(n * MODEL["binderMj"])
+            parts["updates"] += mah(n * redraw_mj)
+        else:
+            parts["updates"] += mah(n * redraw_mj)
+
+    # animation: while the page is live, a widget that reads `time` redraws at
+    # the display rate (half of it when the launcher said the tile is slow)
+    if w["animates"]:
+        frames = 86400.0 * anim_vis * hz
+        parts["frames"] += mah(frames * frame_ms / 1000.0 * MODEL["framePowerW"] * 1000.0)
+
+    # triggers
+    for t in w["triggers"]:
+        if t["kind"] == "every":
+            n = 86400.0 / max(t["every"], 1) * vis
+            wakes += n
+            parts["triggers"] += mah(n * redraw_mj)
+            if re.search(r"\bpost\s*\(", t["body"]):
+                parts["radio"] += mah(n * MODEL["httpMj"])
+            if re.search(r"\bnotify\s*\(", t["body"]):
+                parts["listeners"] += mah(n * MODEL["notifyMj"])
+        elif t["kind"] == "at":
+            n = 12.0                       # a handful a day; it does wake the phone
+            parts["triggers"] += mah(n * MODEL["alarmMj"])
+            wakes += n
+        elif t["kind"] in ("when", "on"):
+            if "OWL_USAGE_PY" in t["body"]:
+                continue
+            n = 24.0                       # a state change here and there
+            wakes += n
+            if re.search(r"\bnotify\s*\(", t["body"]):
+                parts["listeners"] += mah(n * MODEL["notifyMj"])
+            if re.search(r"\bpost\s*\(", t["body"]):
+                parts["radio"] += mah(n * MODEL["httpMj"])
+
+    # a live terminal: it keeps running off screen, and repaints on its own
+    if w["terminal"]:
+        parts["terminal"] += mah_power(MODEL["terminalMw"])
+        parts["terminal"] += mah(86400.0 * MODEL["terminalHz"] * MODEL["terminalFrameMs"]
+                                 / 1000.0 * MODEL["framePowerW"] * 1000.0)
+        if re.search(r"command\s*:", " ".join(w["terminal"])):
+            notes.append("program inside terminal is not counted (only the terminal itself)")
+
+    # images from the web: fetched once a day (and kept)
+    if w["webImages"]:
+        parts["radio"] += mah(w["webImages"] * MODEL["imageMj"])
+
+    e = w["errors"]
+    if e["frameMs"]:
+        notes.append("draws %.1f ms/frame (reported by launcher)" % e["frameMs"])
+        if e["halfRate"]:
+            notes.append("animates at half rate")
+    else:
+        notes.append("estimated draw: %.1f ms/frame" % frame_ms)
+    if w.get("fps"):
+        notes.append("asks for %d frames a second itself" % w["fps"])
+    if w["animates"]:
+        if tap:
+            anim = ("animates only while awake after a tap (assumed %.0f min/day, %d Hz)"
+                    % (MODEL["tapAnim"] * 1440, hz))
+            anim += "; `time` is read behind state `%s`, false until tapped" % tap
+        elif w.get("screenAnim"):
+            anim = ("animates only while its screen is open (assumed %.0f min/day, %d Hz)"
+                    % (MODEL["panelOpen"] * 1440, hz))
+            anim += "; the tile itself never reads `time`"
+        else:
+            anim = ("animates only while the panel is open (%d Hz)" if panel
+                    else "animates whenever page is on screen (%d Hz)") % hz
+            if re.search(r"\bif\b", w.get("masked", "")):
+                anim += "; `time` inside a false `if` costs nothing"
+        notes.append(anim)
+    if e["timeouts"]:
+        notes.append("slow command: " + ", ".join(e["timeouts"]))
+    if e["images"]:
+        notes.append("%d images failed to load" % e["images"])
+    notes += e["failed"]
+    return parts, notes, wakes, measured, frame_ms, hz
+
+
+def cmd_cost_guess(command):
+    '''Rough CPU ms of a command we haven't measured: a shell, plus a bit for
+    every pipeline step and program it starts.'''
+    progs = len([p for p in re.split(r"[|;&]|&&|\|\|", command) if p.strip()])
+    return 4.0 + 2.0 * progs
+
+
+def analyse():
+    widgets = []
+    if not os.path.isdir(WIDGETS):
+        sys.exit("owl-usage: %s does not exist" % WIDGETS)
+    for name in sorted(os.listdir(WIDGETS)):
+        if not name.endswith(".owl") or name.startswith("."):
+            continue
+        try:
+            widgets.append(parse_widget(os.path.join(WIDGETS, name)))
+        except Exception as exc:                       # never fail on one file
+            print("owl-usage: %s: %s" % (name, exc), file=sys.stderr)
+    live = live_panels()
+    for w in widgets:
+        if w["kind"] == "panel":
+            w["live"] = w["file"] in live
+        elif w["kind"] == "keybar":
+            w["live"] = False                  # only while a terminal shows
+    return widgets
+
+
+def build(widgets, timings):
+    rows = []
+    # Identical commands in several widgets are run once by the launcher: map
+    # each command to its live owners, and let cost() charge it to just one of them.
+    seen = {}
+    for w in widgets:
+        if not w["live"]:
+            continue
+        for s in w["sources"]:
+            if s["command"]:
+                owners = seen.setdefault(s["command"], [])
+                if w not in owners:
+                    owners.append(w)
+    shared = {c: ws for c, ws in seen.items() if len(ws) > 1}
+    for w in widgets:
+        parts, notes, wakes, measured, frame_ms, hz = cost(w, timings, shared)
+        total = sum(parts.values())
+        top_parts = sorted(parts.items(), key=lambda kv: -kv[1])
+        if w["kind"] == "app":
+            notes.append("runs only while open: a per-open-window cost, not idle drain")
+        rows.append({
+            "file": w["file"], "name": w["name"], "kind": w["kind"],
+            "openOnly": w["kind"] == "app",
+            "page": w["page"], "size": w["size"], "mah": round(total, 2),
+            "parts": {k: round(v, 2) for k, v in parts.items() if v > 0},
+            "top": [{"part": k, "label": PART_LABELS[k], "mah": round(v, 1)}
+                    for k, v in top_parts[:3] if v > 0],
+            "topText": " · ".join("%s %s" % (PART_LABELS[k], round(v, 1))
+                                  for k, v in top_parts[:3] if v > 0),
+            "frameMs": round(frame_ms, 2), "hz": hz, "live": w["live"],
+            "nodes": w["nodes"], "animates": w["animates"],
+            "tapGate": w["tapGate"], "screenAnim": w["screenAnim"],
+            "terminal": bool(w["terminal"]), "measured": measured,
+            "wakes": int(wakes),
+            "sources": [{"name": s["name"], "kind": s["kind"],
+                         "every": human_seconds(s["every"])}
+                        for s in w["sources"]],
+            "notes": notes,
+        })
+    rows.sort(key=lambda r: -r["mah"])
+    total = sum(r["mah"] for r in rows if not r.get("openOnly")) or 1.0
+    top = max([r["mah"] for r in rows] or [1.0]) or 1.0
+    for r in rows:
+        r["share"] = 0 if r.get("openOnly") else round(r["mah"] / total * 100, 1)
+        r["score"] = round(r["mah"] / top * 100)
+        r["pct"] = round(r["mah"] / MODEL["phoneMah"] * 100, 2)
+    return {
+        "version": 1,
+        "scriptVersion": "2.2",
+        "generated": int(time.time()),
+        "dir": WIDGETS,
+        "model": {k: v for k, v in MODEL.items()},
+        "totalMahPerDay": round(total, 1),
+        "totalPctPerDay": round(total / MODEL["phoneMah"] * 100, 1),
+        "phoneMah": MODEL["phoneMah"],
+        "widgets": rows,
+    }
+
+
+# --- output --------------------------------------------------------------------
+
+def fmt_table(doc):
+    out = []
+    out.append("estimated cost per widget — %.0f mAh/day total (%.1f%% of a %.0f mAh phone)"
+               % (doc["totalMahPerDay"], doc["totalPctPerDay"], doc["phoneMah"]))
+    out.append("model: page visible %.0f%% of day · %.0f Hz · %.1f V · cached command timings"
+               % (doc["model"]["visible"] * 100, doc["model"]["frameHz"],
+                  doc["model"]["batteryV"]))
+    out.append("")
+    out.append("%-26s %8s %6s %7s  %s" % ("widget", "mAh/day", "%bat", "wakes", "breakdown"))
+    out.append("-" * 96)
+    for r in doc["widgets"]:
+        top = sorted(r["parts"].items(), key=lambda kv: -kv[1])[:3]
+        which = ", ".join("%s %.1f" % (PART_LABELS.get(k, k), v) for k, v in top)
+        out.append("%-26s %8.1f %5.2f%% %7d  %s" % (
+            (r["name"][:26]), r["mah"], r["pct"], r["wakes"], which))
+        note = "; ".join(r["notes"])
+        if note:
+            out.append("%-26s %s%s" % ("", "  ↳ ", note))
+    out.append("-" * 96)
+    out.append("estimate: launcher does not expose per-widget battery. "
+               "See the \"widget-drain-optimized\" widget screen for the model.")
+    return "\n".join(out)
+
+
+def main():
+    ap = argparse.ArgumentParser(add_help=True, description=__doc__.split("\n")[0])
+    ap.add_argument("--json", action="store_true", help="print JSON output")
+    ap.add_argument("--quiet", action="store_true", help="print nothing")
+    ap.add_argument("--measure", action="store_true", help="measure commands now")
+    ap.add_argument("--quick", action="store_true",
+                    help="do not measure: use cached timings and estimate the rest")
+    ap.add_argument("--no-cache", action="store_true", help="ignore cached timings")
+    ap.add_argument("--stale", action="store_true",
+                    help="write nothing while inputs and costs.json are unchanged")
+    args = ap.parse_args()
+
+    # The tile polls every 10 min. When no .owl file, the theme or the timings
+    # changed since the last report, there is nothing to recalculate: skip the
+    # parse, the write and the redraw it would cause.
+    if args.stale and os.path.exists(COSTS):
+        inputs = [os.path.join(WIDGETS, n) for n in os.listdir(WIDGETS)
+                  if n.endswith(".owl") and not n.startswith(".")]
+        inputs += [STYLE, TIMINGS, __file__]
+        newest = max((os.path.getmtime(p) for p in inputs if os.path.exists(p)),
+                     default=0)
+        written = os.path.getmtime(COSTS)
+        if written >= newest and time.time() - written < MODEL["staleAfterS"]:
+            return
+
+    widgets = analyse()
+    timings = load_timings()
+    if args.measure:
+        timings = measure_all(widgets, timings, force=args.no_cache)
+    elif not args.quick:
+        timings = measure_all(widgets, timings)     # top up what's missing/old
+    doc = build(widgets, timings)
+
+    # Written in place: a widget's file() source notices a change of contents, and
+    # an os.replace() would swap the inode out from under whatever watches it.
+    os.makedirs(CACHE, exist_ok=True)
+    with open(COSTS, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, ensure_ascii=False, indent=1)
+
+    if args.quiet:
+        return
+    print(json.dumps(doc, ensure_ascii=False, indent=1) if args.json else fmt_table(doc))
+
+
+if __name__ == "__main__":
+    main()
+OWL_USAGE_PY
+mv ~/.cache/owl-usage-optimized/owl-usage.py.tmp ~/.cache/owl-usage-optimized/owl-usage.py
+python3 ~/.cache/owl-usage-optimized/owl-usage.py --quiet --quick""")
+    installedScript = "2.2"
+  }
+
+  // Keep it fresh while the page is on screen; the tile itself is one of the widgets.
+  // --quick never runs a widget's commands: that only happens on "measure".
+  every 10m { run("python3 ~/.cache/owl-usage-optimized/owl-usage.py --quiet --quick --stale") }
+
+  onTap: screen()
+
+  Column {
+    gap: 6
+    Row {
+      align: center
+      Text { text: "widget-drain-optimized"; style: muted; weight: 1; maxLines: 1 }
+      if totalPct != null {
+        Text {
+          text: "${totalPct}%/d"
+          fontSize: 11
+          color: totalPct > 20 ? red : totalPct > 10 ? orange : green
+          width: 48
+          align: end
+        }
+      }
+    }
+
+    if total == null {
+      Text { text: "tap to analyze"; style: small; color: muted }
+    } else {
+      Text { text: "${round(total)} mAh/day · ${count} widgets"; style: small; color: muted; maxLines: 1 }
+    }
+
+    if count == 0 {
+      Text { text: "no data yet"; style: small }
+      Button { text: "analyze now"; onTap: run("python3 ~/.cache/owl-usage-optimized/owl-usage.py --quiet --quick") }
+    } else {
+      for w in top key w.file {
+        Column {
+          gap: 2
+          Row {
+            align: center
+            Text { text: w.name; fontSize: 12; weight: 1; maxLines: 1 }
+            Text {
+              text: "${round(w.mah)} mAh"
+              fontSize: 11
+              color: w.mah >= 100 ? red : w.mah >= 40 ? orange : muted
+              width: 58
+              align: end
+            }
+          }
+          Progress {
+            value: w.mah; max: biggest; height: 3; fill: width
+            color: w.mah >= 100 ? red : w.mah >= 40 ? orange : green
+          }
+        }
+      }
+    }
+  }
+
+  screen {
+    title: "widget-drain-optimized"
+    Column {
+      scroll: true
+      gap: 10
+
+      // Summary card
+      Column {
+        padding: 10
+        background: surface
+        radius: 8 * corners
+        gap: 6
+        Row {
+          align: center
+          Text { text: "total estimated drain"; style: small; color: muted; weight: 1 }
+          if generated != null {
+            Text {
+              text: "updated ${fmtAgo(generated, now)}"
+              style: small
+              color: muted
+              width: 110
+              align: end
+            }
+          }
+        }
+        Text {
+          text: total != null ? "${round(total)} mAh/day (${totalPct}%)" : "…"
+          style: title
+          color: totalPct > 20 ? red : totalPct > 10 ? orange : green
+        }
+        Text {
+          text: "model: visible ${visiblePct}% · ${hz} Hz · ${watt} W draw · ${round(phone)} mAh battery"
+          style: small; color: muted
+        }
+      }
+
+      Text {
+        text: "Android accounts battery per app, so all widgets share the launcher's total. Costs here are estimated from declarations (sources, intervals, animation, nodes), command CPU measured by owl-usage, and launcher warnings in .errors/. Commands several widgets declare are run once and charged once, to the fastest poller; the 10-minute refresh skips work while nothing has changed."
+        style: small; color: muted
+      }
+
+      Row {
+        gap: 6
+        Button { text: "measure"; onTap: run("python3 ~/.cache/owl-usage-optimized/owl-usage.py --measure") }
+        Button { text: "recalculate"; onTap: run("python3 ~/.cache/owl-usage-optimized/owl-usage.py --quiet --quick") }
+        Button {
+          text: filter == "all" ? "all (${count})" : filter == "heavy" ? "≥40 mAh" : "anim/term"
+          onTap: filter = (filter == "all" ? "heavy" : filter == "heavy" ? "anim" : "all")
+        }
+      }
+
+      for w in filtered key w.file {
+        Column {
+          padding: 8
+          background: surface
+          radius: 6 * corners
+          gap: 4
+          Row {
+            gap: 6
+            align: center
+            Text { text: w.name; fontSize: 14; bold: true; weight: 1; maxLines: 1 }
+            Text {
+              text: "${w.mah >= 10 ? round(w.mah) : round(w.mah, 1)} mAh/day"
+              fontSize: 12; color: foreground; width: 92; align: end
+            }
+            Text {
+              text: "${w.pct}%"
+              fontSize: 12; width: 48; align: end
+              color: w.mah >= 100 ? red : w.mah >= 40 ? orange : green
+            }
+          }
+          Progress {
+            value: w.mah; max: biggest; height: 4; fill: width
+            color: w.mah >= 100 ? red : w.mah >= 40 ? orange : green
+          }
+          Row {
+            gap: 4
+            Text {
+              text: "${w.kind == 'app' ? 'app' : w.kind == 'panel' ? (w.live ? 'panel' : 'panel off') : w.kind == 'keybar' ? 'keybar' : 'p' + str(w.page ?? '?')} · ${w.size ?? 'full'} · ${count(w.sources)} src · ${fmtNum(w.wakes, {compact: true})} wakes${w.tapGate != null ? ' · sleeps until tapped' : ''}"
+              style: small; color: muted; weight: 1; maxLines: 1
+            }
+            Text {
+              text: "${w.share}% share"
+              style: small; color: muted; width: 88; align: end; maxLines: 1
+            }
+          }
+          if w.topText != "" {
+            Text { text: w.topText; style: small; color: foreground }
+          }
+          for n in w.notes {
+            Text {
+              text: "· ${n}"
+              style: small
+              color: contains(n, "failed") || contains(n, "slow") || contains(n, "half rate") ? orange : muted
+            }
+          }
+        }
+      }
+
+      if count == 0 {
+        Text {
+          text: "No data yet. owl-usage runs every 10 min while this page is on screen, or tap recalculate."
+          style: small; color: muted
+        }
+      }
+
+      Row {
+        gap: 8
+        Button { text: "measure now"; onTap: run("python3 ~/.cache/owl-usage-optimized/owl-usage.py --measure") }
+        Button { text: "close"; onTap: close() }
+      }
+      Text {
+        text: "green < 40 · orange < 100 · red ≥ 100 mAh/day. Red on an animating widget means it redraws at its `fps:` (60 Hz without one) whenever on screen, unless it sleeps until tapped; a live terminal costs ~86 mAh/day just by staying alive."
+        style: small; color: muted
+      }
+    }
+  }
+}

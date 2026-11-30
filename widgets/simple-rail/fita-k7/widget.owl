@@ -1,0 +1,294 @@
+widget "fita k7" {
+  page: 1
+  order: 4
+  size: 6x4
+  minSize: 4x3
+  meta {
+    owl: 12
+    description: "O que está tocando no celular como uma fita cassete: cada música ganha seu modelo de fita, com os rolos girando e a fita passando de um carretel ao outro. Toque para tocar ou pausar"
+    version: "1.2"
+    license: "MIT"
+    category: "media"
+  }
+
+  // {available, playing, title, artist, album, app, package, position, duration, art}
+  source m = android.media
+  source now = clock every 1s
+  // Idioma: "auto" segue o do celular (português, inglês ou espanhol; os outros ficam em inglês).
+  // Para fixar um: owl-send <arquivo> set lang en
+  source sys = android.system every 1h
+  state lang = "auto" persist
+  let phone = sub(lower(sys.locale ?? "en"), 0, 2)
+  let L = lang != "auto" ? lang : contains(["pt", "es"], phone) ? phone : "en"
+  let T = get({
+    pt: {name: "fita k7", empty: "insira uma fita", idle: "nada tocando", access: "Permita o acesso às notificações para o launcher ver o que está tocando. Toque para abrir a configuração."},
+    en: {name: "cassette", empty: "insert a tape", idle: "nothing playing", access: "Allow notification access so the launcher can see what's playing. Tap to open the setting."},
+    es: {name: "casete", empty: "inserta una cinta", idle: "nada sonando", access: "Permite el acceso a las notificaciones para que el launcher vea lo que suena. Toca para abrir el ajuste."}
+  }, L)
+  let allowed = m == null || m.available != false
+  let has = m != null && m.title != null
+  let playing = has && m.playing == true
+  let dur = num(m.duration, 0)
+  let pos = dur > 0 ? clamp(num(m.position, 0), 0, dur) : 0
+  let p = dur > 0 ? pos / dur : 0
+  let lastP = prev(p)
+
+  // The label is written by hand, in a blue ballpoint.
+  let hand = "https://raw.githubusercontent.com/google/fonts/main/ofl/reeniebeanie/ReenieBeanie.ttf"
+  let bic = "#1f3d9ee8"
+  let pixel = "https://raw.githubusercontent.com/google/fonts/main/ofl/vt323/VT323-Regular.ttf"
+
+  // The tape models. Each song always gets the same one, picked by its title and artist.
+  let models = [
+    {name: "FERRO C-60", body: "#1c1c1f", edge: "#3a3a40", label: "#f2efe6", ink: "#1c1c1f", stripes: ["#d7263d", "#f49d37"], window: "#2a2a30", hub: "#f2efe6", clear: false, hand: false},
+    {name: "CRISTAL C-90", body: "#cfe8ff40", edge: "#9fc3e0", label: "#ffffffe6", ink: "#1d3557", stripes: ["#3a86ff", "#8338ec"], window: "#9fc3e030", hub: "#ffffff", clear: true, hand: false},
+    {name: "GOLD METAL", body: "#c9a14a", edge: "#8a6d2b", label: "#1b1b1b", ink: "#f5d98b", stripes: ["#f5d98b", "#8a6d2b"], window: "#3b2f17", hub: "#f5d98b", clear: false, hand: false},
+    {name: "NEON '86", body: "#ff3ea5", edge: "#b0006a", label: "#1a1033", ink: "#00f0ff", stripes: ["#00f0ff", "#ffe600"], window: "#2a0a24", hub: "#ffe600", clear: false, hand: false},
+    {name: "MIXTAPE", body: "#e9e4d4", edge: "#b5ad96", label: "#d9c3a0", ink: "#2b2b6b", stripes: ["#c0392b", "#c0392b"], window: "#4a4538", hub: "#ffffff", clear: false, hand: true},
+    {name: "CHROME II", body: "#b8bcc4", edge: "#7d828c", label: "#0d3b66", ink: "#ffffff", stripes: ["#f95738", "#ee964b"], window: "#30343c", hub: "#e8e8e8", clear: false, hand: false},
+    {name: "MENTA", body: "#8fd6c3", edge: "#4f9e89", label: "#fffaf0", ink: "#254441", stripes: ["#ff6f59", "#254441"], window: "#25443f", hub: "#fffaf0", clear: false, hand: true},
+    {name: "FUMÊ C-46", body: "#20202080", edge: "#555555", label: "#f7e06b", ink: "#202020", stripes: ["#202020", "#202020"], window: "#10101060", hub: "#dddddd", clear: true, hand: false}
+  ]
+
+  // Two slots take turns holding the tape: when the song changes, the new one goes into the
+  // free slot and drops in from the top while the old one ejects upwards.
+  let song = has ? m.title + "\n" + (m.artist ?? "") : ""
+  state slots = [null, null]
+  state gen = 0
+  state swapAt = -100
+  state swapNow = 0
+  on song first {
+    let was = gen % 2
+    let nx = (gen + 1) % 2
+    slots = set(set(slots, was, slots[was] == null ? null : merge(slots[was], {p: lastP ?? 0})), nx, has ? {
+      title: m.title,
+      artist: m.artist ?? m.app ?? "",
+      k: floor(hash(m.title, m.artist ?? "") * len(models)),
+      side: hash(m.album ?? "", m.title) < 0.5 ? "B" : "A"
+    } : null)
+    gen = gen + 1
+    swapAt = time
+    swapNow = now
+  }
+  // Seconds since the swap, in the frame clock's `time`. That clock starts again from 0 when
+  // the page comes back on screen, so the wall clock has the final say on an old swap.
+  let swapping = now - swapNow < 3
+  let since = swapping && time >= swapAt ? time - swapAt : 1000
+  // The old tape ejects up and out; the new one drops in after it, with a little bounce.
+  let outT = clamp(since / 0.38, 0, 1)
+  let inT = clamp((since - 0.28) / 0.55, 0, 1)
+  let ejectY = -outT * outT * 1.15
+  let dropY = -(1 - (1 + 2.70158 * pow(inT - 1, 3) + 1.70158 * pow(inT - 1, 2))) * 1.15
+
+  onTap: media("open")
+
+  // One cassette, 100 x 64 units scaled to fit. `live` is the one in the deck: it spins and
+  // follows the song; the other keeps where it stopped.
+  component Tape(info, live) {
+    Box {
+      fill: true
+      visible: live || outT < 1
+      Canvas {
+        let md = models[info.k ?? 0]
+        let u = min(width / 100, height / 64)
+        let ox = (width - 100 * u) / 2
+        let oy = (height - 64 * u) / 2 + (live ? dropY : ejectY) * height
+        let title = info != null ? info.title : T.empty
+        let artist = info != null ? info.artist : T.idle
+        // Ballpoint handwriting runs narrow: about 0.4 of its size per letter.
+        let tMax = floor(76 / (8.4 * 0.4))
+        let aMax = floor(76 / (6.2 * 0.4))
+        let tp = live ? p : num(info.p, 0)
+        let spin = live && playing
+        // Tape on each reel: the left one empties as the song plays and the right one fills.
+        let rMin = 6.2
+        let rMax = 15.5
+        let rl = rMin + (rMax - rMin) * (1 - tp)
+        let rr = rMin + (rMax - rMin) * tp
+        let reels = [{x: 32, r: rl}, {x: 68, r: rr}]
+        let tape = "#3a261b"
+
+        translate(ox, oy) {
+          scale(u, u, 0, 0) {
+            // Shadow, shell, and the light falling on the plastic from above.
+            rect(0.8, 1.8, 100, 64, radius: 3.2, fill: "#00000050")
+            rect(0, 0, 100, 64, radius: 3.2, fill: md.name == "CHROME II" ? linear(0, 0, 100, 64, ["#e3e6ea", "#9aa0aa", "#dfe2e6", "#868c96"]) : md.body)
+            rect(0, 0, 100, 64, radius: 3.2, fill: linear(0, 0, 0, 64, ["#ffffff26", "#ffffff00", "#00000000", "#00000033"]))
+            rect(0, 0, 100, 64, radius: 3.2, stroke: md.edge, width: 0.5)
+            line(3.2, 0.5, 96.8, 0.5, stroke: "#ffffff40", width: 0.4)
+            // The seam where the two halves meet, and the moulded grip ribs on each side.
+            rect(1.8, 1.8, 96.4, 60.4, radius: 2.4, stroke: alpha(md.edge, 0.55), width: 0.25)
+            for r in range(7) {
+              line(2.6, 46 + r * 1.3, 4.6, 46 + r * 1.3, stroke: "#00000030", width: 0.35)
+              line(95.4, 46 + r * 1.3, 97.4, 46 + r * 1.3, stroke: "#00000030", width: 0.35)
+            }
+            // Record-protect tabs on the top edge.
+            rect(9, 0, 5, 1.4, radius: 0.3, fill: "#00000055")
+            rect(86, 0, 5, 1.4, radius: 0.3, fill: "#00000055")
+            // In a clear shell the tape packs and its path show through.
+            if md.clear {
+              for s in reels {
+                circle(s.x, 30, s.r, fill: alpha(tape, 0.55))
+              }
+              circle(9, 56, 1.6, fill: "#ffffff60")
+              circle(91, 56, 1.6, fill: "#ffffff60")
+              line(32 - rl, 30, 7.6, 56, stroke: alpha(tape, 0.6), width: 0.45)
+              line(68 + rr, 30, 92.4, 56, stroke: alpha(tape, 0.6), width: 0.45)
+            }
+
+            // The label: paper with a faint grain of light, printed ruling and the side letter.
+            rect(5.5, 4, 89, 40, radius: 1, fill: md.label)
+            rect(5.5, 4, 89, 40, radius: 1, fill: linear(0, 4, 0, 44, ["#ffffff1a", "#00000010"]))
+            rect(6.2, 4.7, 7.4, 14, fill: alpha(md.ink, 0.92))
+            text(info.side ?? "A", 9.9, 11.8, size: 9, color: md.label, align: center, bold: true)
+            for j in range(md.hand ? 3 : 2) {
+              line(15, 11.8 + j * 5.6, 92.5, 11.8 + j * 5.6, stroke: alpha(md.ink, 0.28), width: 0.2)
+            }
+            if !md.hand {
+              rect(5.5, 19.6, 89, 1.3, fill: md.stripes[0])
+              rect(5.5, 21.1, 89, 1.3, fill: md.stripes[1])
+            }
+            // The song, written on the lines with a blue ballpoint, a little crooked.
+            rotate(-1.2, 16, 10) {
+              text(len(title) > tMax ? sub(title, 0, tMax - 1) + "…" : title, 16, 9.2, size: 8.4, color: bic, font: hand)
+              text(len(artist) > aMax ? sub(artist, 0, aMax - 1) + "…" : artist, 16, 15.2, size: 6.2, color: alpha(bic, 0.9), font: hand)
+            }
+            // The window: smoked plastic, the tape inside, a tape counter scale and a glare.
+            rect(20.5, 23.6, 59, 13.8, radius: 1.2, fill: md.window)
+            clip(20.5, 23.6, 59, 13.8) {
+              for s in reels {
+                circle(s.x, 30.5, s.r, fill: radial(s.x, 30.5, s.r, ["#1e130d", tape, "#4b3325"]))
+                circle(s.x, 30.5, s.r * 0.82, stroke: "#5c4030", width: 0.2)
+                circle(s.x, 30.5, s.r * 0.55, stroke: "#5c4030", width: 0.15)
+              }
+              path([[40, 23.6], [47, 23.6], [38, 37.4], [31, 37.4]], closed: true, fill: "#ffffff14")
+              path([[49, 23.6], [51, 23.6], [42, 37.4], [40, 37.4]], closed: true, fill: "#ffffff0f")
+            }
+            for t in range(9) {
+              line(42 + t * 2, 24.2, 42 + t * 2, t % 4 == 0 ? 25.8 : 25, stroke: "#ffffff55", width: 0.2)
+            }
+            rect(20.5, 23.6, 59, 13.8, radius: 1.2, stroke: alpha(md.ink, 0.45), width: 0.35)
+            for s in reels {
+              // The emptier reel turns faster, as on a real deck.
+              if spin {
+                rotate(time * (1500 / s.r), s.x, 30.5) {
+                  circle(s.x, 30.5, 4.3, fill: md.hub)
+                  circle(s.x, 30.5, 4.3, stroke: "#00000040", width: 0.2)
+                  circle(s.x, 30.5, 2.8, fill: md.window)
+                  for t in range(6) {
+                    rotate(t * 60, s.x, 30.5) { rect(s.x - 0.45, 30.5 - 2.9, 0.9, 1.5, fill: md.hub) }
+                  }
+                }
+              } else {
+                circle(s.x, 30.5, 4.3, fill: md.hub)
+                circle(s.x, 30.5, 4.3, stroke: "#00000040", width: 0.2)
+                circle(s.x, 30.5, 2.8, fill: md.window)
+                for t in range(6) {
+                  rotate(t * 60, s.x, 30.5) { rect(s.x - 0.45, 30.5 - 2.9, 0.9, 1.5, fill: md.hub) }
+                }
+              }
+            }
+            // The print under the window.
+            text(md.name, 92.5, 40.9, size: 2.7, color: alpha(md.ink, 0.75), align: end, bold: true)
+            text("IEC I · NORMAL POSITION", 15, 40.9, size: 2.1, color: alpha(md.ink, 0.6))
+            if live && dur > 0 {
+              text("${floor(dur / 60)}:${pad(floor(dur % 60), 2, "0")}", 50, 41, size: 4.4, color: bic, font: hand, align: center)
+            }
+
+            // The bottom guide: capstan and guide holes, the pressure pad on its spring and the
+            // tape running across the head opening.
+            path([[17, 64], [21.5, 47.5], [78.5, 47.5], [83, 64]], closed: true, fill: "#0000002e")
+            line(21.5, 47.6, 78.5, 47.6, stroke: "#ffffff30", width: 0.35)
+            for hx in [27, 73] {
+              circle(hx, 57.5, 2, fill: "#0b0b0b")
+              circle(hx, 57.5, 2, stroke: "#ffffff25", width: 0.3)
+            }
+            rect(35.5, 55.5, 3.2, 3.2, radius: 0.3, fill: "#0b0b0b")
+            rect(61.3, 55.5, 3.2, 3.2, radius: 0.3, fill: "#0b0b0b")
+            rect(41, 59.2, 18, 4.8, fill: "#0b0b0b")
+            rect(47.6, 60.2, 4.8, 1.8, fill: "#c9b48a")
+            rect(47.2, 59.4, 5.6, 0.7, fill: "#9aa0a6")
+            rect(19, 62.6, 62, 1, fill: tape)
+            // Five Phillips screws.
+            for sc in [[4.4, 4.4], [95.6, 4.4], [4.4, 59.6], [95.6, 59.6], [50, 46]] {
+              circle(sc[0], sc[1], 1.55, fill: radial(sc[0] - 0.4, sc[1] - 0.4, 1.8, ["#e6e6e6", "#8a8a8a", "#4a4a4a"]))
+              line(sc[0] - 0.85, sc[1], sc[0] + 0.85, sc[1], stroke: "#00000099", width: 0.3)
+              line(sc[0], sc[1] - 0.85, sc[0], sc[1] + 0.85, stroke: "#00000099", width: 0.3)
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // A tape deck's key: a raised block with its symbol, pressed in while it's the state it names.
+  component Key(kind, down = false) {
+    Box {
+      weight: 1
+      height: 44
+      onTap: { haptic(); media(kind) }
+      Canvas {
+        let cx = width / 2
+        let cy = height / 2
+        let d = min(height, 40)
+        rect(1, down ? 4 : 1, width - 2, height - 5, radius: 4 * corners, fill: down ? alpha(accent, 0.25) : alpha(foreground, 0.08), stroke: alpha(muted, 0.5), width: 1)
+        if !down {
+          rect(1, height - 5, width - 2, 4, radius: 2 * corners, fill: alpha(muted, 0.3))
+        }
+        translate(0, down ? 1.5 : -1) {
+          if kind == "toggle" {
+            if playing {
+              rect(cx - d * 0.16, cy - d * 0.18, d * 0.11, d * 0.36, radius: 1, fill: foreground)
+              rect(cx + d * 0.05, cy - d * 0.18, d * 0.11, d * 0.36, radius: 1, fill: foreground)
+            } else {
+              path([[cx - d * 0.12, cy - d * 0.2], [cx + d * 0.2, cy], [cx - d * 0.12, cy + d * 0.2]], closed: true, fill: foreground)
+            }
+          } else {
+            let dir = kind == "next" ? 1 : -1
+            for j in range(2) {
+              let o = (j * 0.22 - 0.11) * d * dir
+              path([[cx + o - d * 0.11 * dir, cy - d * 0.17], [cx + o + d * 0.11 * dir, cy], [cx + o - d * 0.11 * dir, cy + d * 0.17]], closed: true, fill: foreground)
+            }
+          }
+        }
+      }
+    }
+  }
+
+  if !allowed {
+    Column {
+      justify: center
+      gap: 6
+      Text { text: T.name; style: muted }
+      Text { text: T.access; style: small; maxLines: 4 }
+    }
+  } else {
+    Column {
+      gap: 8
+      Box {
+        weight: 1
+        fill: width
+        clip: true
+        onTap: { haptic(); media("toggle") }
+        for i in range(2) {
+          Tape { info: slots[i]; live: gen % 2 == i }
+        }
+      }
+      Row {
+        gap: 8
+        align: center
+        Text {
+          text: dur > 0 ? "${pad(floor(pos / 60), 2, "0")}:${pad(floor(pos % 60), 2, "0")}" : "--:--"
+          font: pixel
+          fontSize: 24
+          color: playing ? accent : muted
+          padding: [8, 0]
+          background: alpha(foreground, 0.06)
+        }
+        Key { kind: "previous" }
+        Key { kind: "toggle"; down: playing }
+        Key { kind: "next" }
+      }
+    }
+  }
+}

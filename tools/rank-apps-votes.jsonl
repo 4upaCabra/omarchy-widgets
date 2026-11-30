@@ -679,3 +679,13 @@
 {"a": "simonschubert/couch", "b": "simonschubert/sky-raid", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "A", "useful": "B"}, "round": 24, "model": "claude-sonnet", "looks": 0.0, "useful": 1.0}
 {"a": "simonschubert/pixel-park", "b": "simonschubert/cryptdeck", "ab": {"looks": "A", "useful": "B"}, "ba": {"looks": "B", "useful": "A"}, "round": 24, "model": "claude-sonnet", "looks": 1.0, "useful": 0.0}
 {"a": "simonschubert/voxel-rally", "b": "simonschubert/pixel-farm", "ab": {"looks": "tie", "useful": "B"}, "ba": {"looks": "B", "useful": "A"}, "round": 24, "model": "claude-sonnet", "looks": 0.75, "useful": 0.0}
+{"a": "bashln/mahjong", "b": "dgtwt/peg-pop-color-blindness-test", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 25, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "bashln/mahjong", "b": "dgtwt/color-relay", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 25, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "bashln/mahjong", "b": "simonschubert/kart-kingdom", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "tie", "useful": "B"}, "round": 25, "model": "claude-sonnet", "looks": 0.25, "useful": 1.0}
+{"a": "bashln/mahjong", "b": "simonschubert/derelict", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "A", "useful": "B"}, "round": 25, "model": "claude-sonnet", "looks": 0.0, "useful": 1.0}
+{"a": "bashln/mahjong", "b": "simonschubert/sunset-heist", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "A", "useful": "B"}, "round": 25, "model": "claude-sonnet", "looks": 0.0, "useful": 1.0}
+{"a": "bashln/mahjong", "b": "simonschubert/sky-raid", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "A", "useful": "B"}, "round": 25, "model": "claude-sonnet", "looks": 0.0, "useful": 1.0}
+{"a": "bashln/mahjong", "b": "simonschubert/skyline-bay", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 25, "model": "claude-sonnet", "looks": 0.0, "useful": 0.0}
+{"a": "bashln/mahjong", "b": "simonschubert/climbing", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 25, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "bashln/mahjong", "b": "placq/reader", "ab": {"looks": "A", "useful": "B"}, "ba": {"looks": "B", "useful": "A"}, "round": 25, "model": "claude-sonnet", "looks": 1.0, "useful": 0.0}
+{"a": "bashln/mahjong", "b": "simonschubert/pixel-pinball", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "A", "useful": "B"}, "round": 25, "model": "claude-sonnet", "looks": 0.0, "useful": 1.0}

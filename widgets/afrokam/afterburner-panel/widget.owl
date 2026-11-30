@@ -1,8 +1,8 @@
-widget "MSI Afterburner" {
+widget "afterburner panel" {
   meta {
     owl: 16
-    description: "Monitor de rendimiento estilo Afterburner para Omarchy"
-    version: "1.0.0"
+    description: "Monitor de rendimiento: CPU, memoria, disco, temperatura, batería y brillo"
+    version: "1.0.1"
     license: "MIT"
     category: "system"
   }
@@ -36,10 +36,27 @@ widget "MSI Afterburner" {
     }
   }
 
-  // Two /proc/stat reads a second apart give the real CPU percentage.
-  source cpuRaw = cmd('read -r tag u1 n1 s1 i1 rest < /proc/stat; sleep 1; read -r tag u2 n2 s2 i2 rest < /proc/stat; b=$((u1+n1+s1)); a=$((u2+n2+s2)); d=$((a-b+i2-i1)); echo $(( d>0 ? (a-b)*100/d : 0 ))') every 5s
-  source memRaw = cmd("free -b | awk '/Mem:/ {print $2, $3}'") every 5s
-  source diskRaw = cmd("df -B1 --output=avail,pcent / | tail -1") every 5s
+  // CPU from every process's ticks since the last run (proot freezes /proc/stat), so it
+  // doesn't sleep in a shell every widget shares; the first run, or one after a long gap, shows 0.
+  source cpuRaw = cmd("""
+    f=/tmp/.afterburner-panel-procs-$UID
+    t1=${EPOCHREALTIME/./}; B=$(cat /proc/[0-9]*/stat 2>/dev/null)
+    t0=; [ -s "$f" ] && { read -r t0; A=$(cat); } < "$f"
+    gap=0; [ -n "$t0" ] && let gap=t1-t0
+    if [ -z "$t0" ] || [ "$gap" -gt 30000000 ]; then
+      t0=$t1; A=$B
+    fi
+    printf '%s\n%s\n' "$t1" "$B" > "$f"
+    awk -v gap="$gap" -v cores=$(nproc) '
+      BEGIN { ms = gap / 1000; if (ms <= 0) ms = 1 }
+      function parse(l,  r) { r = l; sub(/^.*[)] /, "", r); split(r, f, " "); return f[12] + f[13] }
+      NR == FNR { a[$1] = parse($0); next }
+      { t = parse($0); if ($1 in a) tot += t - a[$1] }
+      END { p = tot * 1000 / ms / cores; printf "%.1f\n", (p > 100 ? 100 : p < 0 ? 0 : p) }
+    ' <(echo "$A") <(echo "$B")
+  """) every 10s timeout 15s
+  source memRaw = cmd("free -b | awk '/Mem:/ {print $2, $3}'") every 30s
+  source diskRaw = cmd("df -B1 --output=avail,pcent / | tail -1") every 5m
   source bat = android.battery
   source modes = android.modes
 
@@ -57,7 +74,7 @@ widget "MSI Afterburner" {
     let white = #ffffff
     let cyan = #00e5ff
     let cyanDark = #007f96
-    let msiGreen = #76B900
+    let ledGreen = #76B900
 
     let cpu = cpuRaw == null ? null : num(cpuRaw, 0)
     let memTotal = num(words(memRaw)[0], 1)
@@ -97,7 +114,7 @@ widget "MSI Afterburner" {
     for d, i in bars {
       let y = 45 * sy + i * 78 * sy
       text(d.label, 20 * sx, y + 25 * u, size: 26 * u, color: txt)
-      let g = msiGreen
+      let g = ledGreen
       for j in range(36) {
         let bx = (100 + j * 16) * sx
         if j < round(d.fill * 36) {

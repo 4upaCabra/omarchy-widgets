@@ -1,0 +1,170 @@
+widget "bíblia" {
+  page: 1
+  order: 3
+  size: 6x3
+  minSize: 3x2
+  meta {
+    owl: 12
+    description: "Versículos de incentivo e fé, um novo a cada 5 minutos: Almeida (ACF) em português ou King James (KJV) em inglês, conforme o idioma. Toque para ler o capítulo, navegar e sortear outro"
+    version: "1.1"
+    license: "MIT"
+    category: "media"
+  }
+  requires { pacman: ["curl", "jq"] }
+
+  // Idioma: "auto" segue o do celular (português ou inglês; os outros ficam em inglês).
+  // Cada um com a sua versão: ACF ou King James.
+  source sys = android.system every 1h
+  state lang = "auto" persist
+  let phone = sub(lower(sys.locale ?? "en"), 0, 2)
+  let L = lang != "auto" ? lang : phone == "pt" ? "pt" : "en"
+  let T = get({
+    pt: {ver: "acf", src: "https://raw.githubusercontent.com/thiagobodruk/biblia/master/json/acf.json", bom: 4,
+      heading: "palavra de fé", bible: "Bíblia", loading: "baixando a Bíblia…", offline: "sem o texto: verifique a internet",
+      current: "atual", random: "sortear", share: "compartilhar", hint: "toque num versículo para copiar", language: "idioma", auto: "auto",
+      books: ["Gênesis", "Êxodo", "Levítico", "Números", "Deuteronômio", "Josué", "Juízes", "Rute", "1 Samuel", "2 Samuel",
+      "1 Reis", "2 Reis", "1 Crônicas", "2 Crônicas", "Esdras", "Neemias", "Ester", "Jó", "Salmos", "Provérbios",
+      "Eclesiastes", "Cantares", "Isaías", "Jeremias", "Lamentações", "Ezequiel", "Daniel", "Oséias", "Joel", "Amós",
+      "Obadias", "Jonas", "Miquéias", "Naum", "Habacuque", "Sofonias", "Ageu", "Zacarias", "Malaquias",
+      "Mateus", "Marcos", "Lucas", "João", "Atos", "Romanos", "1 Coríntios", "2 Coríntios", "Gálatas", "Efésios",
+      "Filipenses", "Colossenses", "1 Tessalonicenses", "2 Tessalonicenses", "1 Timóteo", "2 Timóteo", "Tito", "Filemom",
+      "Hebreus", "Tiago", "1 Pedro", "2 Pedro", "1 João", "2 João", "3 João", "Judas", "Apocalipse"]},
+    en: {ver: "kjv", src: "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/en_kjv.json", bom: 1,
+      heading: "word of faith", bible: "Bible", loading: "downloading the Bible…", offline: "no text yet: check the internet",
+      current: "current", random: "random", share: "share", hint: "tap a verse to copy it", language: "language", auto: "auto",
+      books: ["Genesis", "Exodus", "Leviticus", "Numbers", "Deuteronomy", "Joshua", "Judges", "Ruth", "1 Samuel", "2 Samuel",
+      "1 Kings", "2 Kings", "1 Chronicles", "2 Chronicles", "Ezra", "Nehemiah", "Esther", "Job", "Psalms", "Proverbs",
+      "Ecclesiastes", "Song of Solomon", "Isaiah", "Jeremiah", "Lamentations", "Ezekiel", "Daniel", "Hosea", "Joel", "Amos",
+      "Obadiah", "Jonah", "Micah", "Nahum", "Habakkuk", "Zephaniah", "Haggai", "Zechariah", "Malachi",
+      "Matthew", "Mark", "Luke", "John", "Acts", "Romans", "1 Corinthians", "2 Corinthians", "Galatians", "Ephesians",
+      "Philippians", "Colossians", "1 Thessalonians", "2 Thessalonians", "1 Timothy", "2 Timothy", "Titus", "Philemon",
+      "Hebrews", "James", "1 Peter", "2 Peter", "1 John", "2 John", "3 John", "Jude", "Revelation"]}
+  }, L)
+  let books = T.books
+  let tag = upper(T.ver)
+
+  // The text (github.com/thiagobodruk/biblia and /bible), turned once into one verse per line:
+  // book number, abbreviation, chapter, verse, text, tab-separated. Prints the verse count.
+  // ACF starts with a byte order mark that tail skips.
+  source ready = cmd("v=${sh(T.ver)}; u=${sh(T.src)}; b=${int(T.bom)}\n" + """
+    d=~/.local/share/biblia; f=$d/$v.tsv
+    if [ ! -s "$f" ]; then
+      mkdir -p "$d"
+      curl -sfL "$u" | tail -c +"$b" |
+        jq -r 'to_entries[] | .key as $b | .value.abbrev as $a | .value.chapters | to_entries[] | .key as $c | .value | to_entries[] | [$b + 1, $a, $c + 1, .key + 1, .value] | @tsv' > "$f.tmp" &&
+        [ -s "$f.tmp" ] && mv "$f.tmp" "$f"
+    fi
+    wc -l < "$f"
+  """) every 1h timeout 60s
+
+
+  // Verses of encouragement, faith, hope and comfort, as "book.chapter.verse". A new one
+  // every 5 minutes, in an order that changes each day.
+  let picks = [
+    "6.1.9", "5.31.6", "16.8.10", "19.4.8", "19.23.1", "19.27.1", "19.30.5", "19.34.18", "19.37.5", "19.46.1",
+    "19.55.22", "19.91.1", "19.118.24", "19.121.2", "20.3.5", "20.3.6", "23.26.3", "23.40.31", "23.41.10", "23.43.2",
+    "23.54.10", "24.29.11", "25.3.22", "25.3.23", "34.1.7", "36.3.17", "40.6.33", "40.6.34", "40.11.28", "40.17.20",
+    "40.19.26", "41.9.23", "41.11.24", "42.1.37", "43.3.16", "43.14.1", "43.14.27", "43.16.33", "45.8.28", "45.8.31",
+    "45.8.37", "45.10.17", "45.15.13", "46.10.13", "46.16.13", "47.5.7", "47.12.9", "48.6.9", "49.2.8", "50.1.6",
+    "50.4.6", "50.4.7", "50.4.13", "55.1.7", "58.11.1", "58.11.6", "58.13.6", "59.1.12", "60.5.7", "62.4.18",
+    "62.5.4", "66.21.4"
+  ]
+  source now = clock every 1m
+  let total = num(ready, 0)
+  let order = shuffle(picks, floor(now / 86400))
+  let pick = split(order[floor(now / 300) % len(order)] ?? "", ".")
+  source v = cmd(total > 0 && len(pick) == 3 ? "awk -F '\\t' -v b=${int(num(pick[0]))} -v c=${int(num(pick[1]))} -v n=${int(num(pick[2]))} '$1 == b && $3 == c && $4 == n { print NR \"\\t\" $0; exit }' ~/.local/share/biblia/${sh(T.ver)}.tsv" : "true") every 1h
+  let f = split(v ?? "", "\t")
+  let ok = len(f) >= 6
+  let shown = ok ? num(f[0]) : 0
+  let ref = ok ? "${books[num(f[1]) - 1]} ${f[3]}:${f[4]}" : null
+  let words = ok ? f[5] : null
+  let n = len(words ?? "")
+  let big = (tileWidth ?? 400) * (tileHeight ?? 200) / 1000
+  let size = clamp(sqrt(big * 900 / max(n, 40)), 12, 22)
+
+  // The chapter open on the screen: the line of a verse in it (0 = the one on the tile), with
+  // the first lines of the chapters before and after it, then the chapter's verses.
+  state at = 0
+  let line = at > 0 ? at : shown
+  source ch = cmd(line > 0 ? "awk -F '\\t' -v L=${int(line)} 'NR == FNR { if (FNR == L) t = $1 \" \" $3; next } { k = $1 \" \" $3; if (k != pk) { if (k == t) prev = start; else if (pk == t) { nxt = FNR; exit } start = FNR; pk = k } if (k == t) out = out FNR \"\\t\" $0 \"\\n\" } END { printf \"%d\\t%d\\n%s\", prev, nxt, out }' ~/.local/share/biblia/${sh(T.ver)}.tsv ~/.local/share/biblia/${sh(T.ver)}.tsv" : "true") every 1h
+  let chLines = lines(ch ?? "")
+  let nav = split(chLines[0] ?? "", "\t")
+  let verses = drop(chLines, 1).map(l => split(l, "\t")).filter(p => len(p) >= 6)
+  let chTitle = len(verses) > 0 ? "${books[num(verses[0][1]) - 1]} ${verses[0][3]}" : "…"
+
+  onTap: { at = 0; screen() }
+
+  Column {
+    gap: 6
+    Row {
+      align: center
+      Text { text: T.heading; style: label; color: accent }
+      Spacer { weight: 1 }
+      Text { text: tag; style: label; color: muted }
+    }
+    if ok {
+      Text { text: words; fontSize: size; font: serif; weight: 1; maxLines: 12 }
+      Text { text: "— ${ref}"; style: small; color: accent; align: end; maxLines: 1 }
+    } else {
+      Text { text: ready == null ? T.loading : T.offline; style: small; color: muted; weight: 1 }
+    }
+  }
+
+  screen {
+    title: "${T.bible} ${tag}"
+    Column {
+      gap: 10
+      Row {
+        gap: 4
+        align: center
+        Text { text: T.language; style: label; color: muted; weight: 1 }
+        for o in ["auto", "pt", "en"] key o {
+          Button { text: o == "auto" ? T.auto : o; color: lang == o ? accent : muted; onTap: { lang = o; at = 0 } }
+        }
+      }
+      Row {
+        align: center
+        Button { text: "‹"; onTap: if num(nav[0]) > 0 { at = num(nav[0]) } }
+        Text { text: chTitle; style: title; weight: 1; align: center; maxLines: 1 }
+        Button { text: "›"; onTap: if num(nav[1]) > 0 { at = num(nav[1]) } }
+      }
+      let sel = verses.find(p => num(p[0]) == line)
+      if sel != null {
+        Box {
+          padding: [12, 10]
+          radius: 8 * corners
+          background: alpha(accent, 0.15)
+          Column {
+            gap: 4
+            Text { text: sel[5]; font: serif; fontSize: 19 }
+            Text { text: "— ${books[num(sel[1]) - 1]} ${sel[3]}:${sel[4]}"; style: small; color: accent; align: end }
+          }
+        }
+      }
+      Column {
+        scroll: true
+        weight: 1
+        gap: 8
+        for p in verses key p[0] {
+          let mine = num(p[0]) == line
+          Box {
+            padding: [10, 6]
+            radius: 6 * corners
+            background: mine ? alpha(accent, 0.15) : alpha(muted, 0)
+            onTap: copy("${p[5]} (${books[num(p[1]) - 1]} ${p[3]}:${p[4]} ${tag})")
+            Text { spans: [{text: "${p[4]} ", color: accent, bold: true, fontSize: 13}, p[5]]; font: serif; fontSize: 17 }
+          }
+        }
+      }
+      Row {
+        gap: 8
+        Button { text: T.current; onTap: at = 0 }
+        Button { text: T.random; onTap: if total > 0 { at = random(1, total) } }
+        Spacer { weight: 1 }
+        Button { text: T.share; color: accent; onTap: if sel != null { share("${sel[5]} (${books[num(sel[1]) - 1]} ${sel[3]}:${sel[4]} ${tag})") } }
+      }
+      Text { text: T.hint; style: label; color: muted; align: center }
+    }
+  }
+}

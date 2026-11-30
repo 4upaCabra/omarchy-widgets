@@ -1,0 +1,872 @@
+widget "cat" {
+  size: 3x2
+  minSize: 2x2
+  padding: 0
+  fps: (ratActive || loveUntil > gt || catchUntil > gt || musicPlaying) ? (modes.saver ? 15 : 24) : (isSleep ? (modes.saver ? 4 : 6) : (modes.saver ? 8 : 14))
+
+  meta {
+    owl: 23
+    description: "Full-bleed Minecraft block-terminal cat pet: touch for love & hearts, tap ground or wait for random rats to hunt, sleeps at night, dances to music, and randomly licks his paw, stretches, or bleps"
+    version: "1.1"
+    license: "MIT"
+    category: "fun"
+  }
+  requires { pacman: [] }
+
+  strings {
+    en {
+      screenTitle: name => "${name}.mc // block cat terminal"
+      ratsCaught: "RATS CAUGHT"
+      petsGiven: "PETS GIVEN"
+      actions: "ACTIONS"
+      spawnRat: "Spawn Rat"
+      giveLove: "Give Love"
+      lickPaw: "Lick Paw"
+      catCoat: "CAT COAT"
+      coatLabel: c => get({tabby: "tabby", tuxedo: "tuxedo", siamese: "siamese", void: "void"}, c, c)
+      dayNightCycle: "DAY / NIGHT CYCLE"
+      modeLabel: m => get({auto: "auto", day: "day", night: "night"}, m, m)
+      musicDanceSensor: "MUSIC DANCE SENSOR"
+      audio: "Audio"
+      playing: title => "Playing: ${title} — Cat is dancing!"
+      grantMediaAccess: "Grant notification access in Android so the cat hears music."
+      musicIdle: "Idle — play any music on your phone and the cat will dance!"
+      enableMediaAccess: "Enable Media Access"
+    }
+  }
+
+  source now = clock every 1s
+  source media = android.media
+  source modes = android.modes
+  source sys = android.system every 5s
+  source styleToml = file("~/.config/omalauncher/style/style.toml") optional
+
+  state themeName = ""
+  source themeBright = cmd("t=${sh(themeName)}; [ -z \"$t\" ] && echo 0 && exit 0; for d in \"$HOME/.config/omarchy/themes/$t\" \"$HOME/.local/share/omarchy/themes/$t\"; do for f in \"$d/colors.toml\" \"$d/alacritty.toml\"; do [ -f \"$f\" ] && awk '/^[[:space:]]*background[[:space:]]*=/{match($0,/#([0-9a-fA-F]{6})/,m); if(m[1]!=\"\"){found=1; r=strtonum(\"0x\"substr(m[1],1,2)); g=strtonum(\"0x\"substr(m[1],3,2)); b=strtonum(\"0x\"substr(m[1],5,2)); print ((299*r+587*g+114*b)/255000 >= 0.85 ? 1 : 0); exit}} END{if(!found) exit 1}' \"$f\" && exit 0; done; done; echo 0") every 60s optional
+
+  state gt = 0
+  state inited = false
+  state catX = 150
+  state catDir = 1
+  state idleMode = "sit"
+  state targetX = 150
+  state nextIdleAt = 3.0
+  state nextBlinkAt = 2.4
+  state blinkUntil = 0
+  state awakeUntil = -10
+
+  state ratActive = false
+  state ratX = 220
+  state ratDir = -1
+  state ratSpawnAt = -10
+  state nextAutoRatAt = 16.0
+  state catchUntil = -10
+  state catchX = 0
+
+  state loveUntil = -10
+
+  state caughtCount = 0 persist
+  state petsCount = 0 persist
+  state coat = "tabby" persist
+  state nightMode = "auto" persist
+  state catName = "BIT" persist
+
+  let hour = now != null ? num(fmtTime(now, "H")) : 12
+  let autoNight = hour >= 22 || hour < 6
+  let isNight = nightMode == "auto" ? autoNight : (nightMode == "night")
+  let musicPlaying = media != null && media.playing == true
+
+  let arenaW = max(120, tileWidth ?? 297)
+  let arenaH = max(90, tileHeight ?? 197)
+  let px = clamp(floor(min(arenaW, arenaH) / 35), 4, 6)
+  let terrainH = 3 * px
+  let catMargin = 9 * px
+
+  let isHunting = ratActive
+  let isCatching = !ratActive && catchUntil > gt
+  let isLoving = !ratActive && !isCatching && loveUntil > gt
+  let isDancing = !ratActive && !isCatching && !isLoving && musicPlaying
+  let isSleep = !ratActive && !isCatching && !isLoving && !isDancing && isNight && gt > awakeUntil
+
+  // 16x13 Minecraft block-pixel cat sprites (9-wide expressive head, facing right).
+  let catStand = [
+    "......bb.....bb.",
+    "......bpbbbbbpb.",
+    "......bdbdbdbdb.",
+    "......bwebbbweb.",
+    "......bekbpbekb.",
+    ".b.....bwwwwwb..",
+    ".db.bdbdbdbbbb..",
+    "..bbbbbbbbbbbb..",
+    "...bbbbbbbbwww..",
+    "...dbdbdbbwwww..",
+    "...bb.bb..bb.bb.",
+    "...bb.bb..bb.bb.",
+    "...ww.ww..ww.ww."
+  ]
+  let catWalkA = [
+    "......bb.....bb.",
+    "......bpbbbbbpb.",
+    "......bdbdbdbdb.",
+    "......bwebbbweb.",
+    "......bekbpbekb.",
+    "..b....bwwwwwb..",
+    "..dbbdbdbdbbbb..",
+    "..bbbbbbbbbbbb..",
+    "...bbbbbbbbwww..",
+    "...dbdbdbbwwww..",
+    "..bb..bb..bb..bb",
+    "..bb..bb..bb..bb",
+    "..ww..ww..ww..ww"
+  ]
+  let catWalkB = [
+    "......bb.....bb.",
+    "......bpbbbbbpb.",
+    "......bdbdbdbdb.",
+    "......bwebbbweb.",
+    "......bekbpbekb.",
+    "b......bwwwwwb..",
+    "ddb.bdbdbdbbbb..",
+    "..bbbbbbbbbbbb..",
+    "...bbbbbbbbwww..",
+    "...dbdbdbbwwww..",
+    "....bbbb..bbbb..",
+    "....bb.bb.bb.bb.",
+    "....ww.ww.ww.ww."
+  ]
+  let catSit = [
+    "......bb.....bb.",
+    "......bpbbbbbpb.",
+    "......bdbdbdbdb.",
+    "......bwebbbweb.",
+    "......bekbpbekb.",
+    ".......bwwwwwb..",
+    "......bbbbbbb...",
+    ".b...bbbbbbww...",
+    ".db..dbdbdbww...",
+    "..b.bbbbbbbww...",
+    "..bbbbbbbbbww...",
+    "...bbbb.bb.bb...",
+    "...wwww.ww.ww..."
+  ]
+  let catSitBlink = [
+    "......bb.....bb.",
+    "......bpbbbbbpb.",
+    "......bdbdbdbdb.",
+    "......bbbbbbbbb.",
+    "......bskbpbskb.",
+    ".......bwwwwwb..",
+    "......bbbbbbb...",
+    ".b...bbbbbbww...",
+    ".db..dbdbdbww...",
+    "..b.bbbbbbbww...",
+    "..bbbbbbbbbww...",
+    "...bbbb.bb.bb...",
+    "...wwww.ww.ww..."
+  ]
+  let catLoveA = [
+    "......bb.....bb.",
+    "......bpbbbbbpb.",
+    "......bbkbbbkbb.",
+    "......bkbkbkbkb.",
+    "......bpwwpwwpb.",
+    ".......bwwwwwb..",
+    "......bbbbbbb...",
+    ".b...bbbbbbww...",
+    ".db..dbdbdbww...",
+    "..b.bbbbbbbww...",
+    "..bbbbbbbbbww...",
+    "...bbbb.bb.bb...",
+    "...wwww.ww.ww..."
+  ]
+  let catLoveB = [
+    "......bb.....bb.",
+    "......bpbbbbbpb.",
+    "......bbkbbbkbb.",
+    "......bkbkbkbkb.",
+    "......bpwwpwwpb.",
+    ".......bwwwwwb..",
+    "..b...bbbbbbb...",
+    "..db.bbbbbbww...",
+    "...b.dbdbdbww...",
+    "...bbbbbbbbww...",
+    "..bbbbbbbbbww...",
+    "...bbbb.bb.bb...",
+    "...wwww.ww.ww..."
+  ]
+  let catSitBlep = [
+    "......bb.....bb.",
+    "......bpbbbbbpb.",
+    "......bdbdbdbdb.",
+    "......bwebbbweb.",
+    "......bekbpbekb.",
+    ".......bwwtwwb..",
+    "......bbbbbbb...",
+    ".b...bbbbbbww...",
+    ".db..dbdbdbww...",
+    "..b.bbbbbbbww...",
+    "..bbbbbbbbbww...",
+    "...bbbb.bb.bb...",
+    "...wwww.ww.ww..."
+  ]
+  let catSitAlert = [
+    "......bb.....bb.",
+    "......bpbbbbbpb.",
+    "......bdbdbdbdb.",
+    "......bwebbbweb.",
+    "......bekbpbekb.",
+    ".......bwwwwwb..",
+    "......bbbbbbb...",
+    "..b..bbbbbbww...",
+    "..db.dbdbdbww...",
+    "...bbbbbbbbww...",
+    "..bbbbbbbbbww...",
+    "...bbbb.bb.bb...",
+    "...wwww.ww.ww..."
+  ]
+  let catLoaf = [
+    "................",
+    "................",
+    "................",
+    "......bb.....bb.",
+    "......bpbbbbbpb.",
+    "..ddddbdbdbdbdb.",
+    ".bbbbbbwebbbweb.",
+    ".dbdbdbekbpbekb.",
+    ".bbbbbbbwwwwwb..",
+    ".dbbbbbbbbwwwb..",
+    ".bbbbbbbbbwwwb..",
+    ".dbbbbbbbbwwwb..",
+    "..wwwwddddwww..."
+  ]
+  let catLoafBlink = [
+    "................",
+    "................",
+    "................",
+    "......bb.....bb.",
+    "......bpbbbbbpb.",
+    "..ddddbdbdbdbdb.",
+    ".bbbbbbbbbbbbbb.",
+    ".dbdbdbskbpbskb.",
+    ".bbbbbbbwwwwwb..",
+    ".dbbbbbbbbwwwb..",
+    ".bbbbbbbbbwwwb..",
+    ".dbbbbbbbbwwwb..",
+    "..wwwwddddwww..."
+  ]
+  let catLickA = [
+    "......bb.....bb.",
+    "......bpbbbbbpb.",
+    "......bbkbbbkbb.",
+    "......bkbkbkbkb.",
+    "......bwwwpwwwb.",
+    ".......bwwwttb..",
+    "......bbbbbbww..",
+    ".b...bbbbbbbwb..",
+    ".db..dbdbdbbb...",
+    "..b.bbbbbbbww...",
+    "..bbbbbbbbbww...",
+    "...bbbbbb.bb....",
+    "...wwwwww.ww...."
+  ]
+  let catLickB = [
+    "................",
+    "......bb.....bb.",
+    "......bpbbbbbpb.",
+    "......bbkbbbkbb.",
+    "......bkbkbkbkb.",
+    "......bwwwtwwwb.",
+    "......bbbbbbww..",
+    ".b...bbbbbbbwb..",
+    ".db..dbdbdbbb...",
+    "..b.bbbbbbbww...",
+    "..bbbbbbbbbww...",
+    "...bbbbbb.bb....",
+    "...wwwwww.ww...."
+  ]
+  let catStretch = [
+    "................",
+    ".b..............",
+    ".db.............",
+    "..bb..dd........",
+    "..bbbb.bb.....bb",
+    "...dbdbbpbbbbbpb",
+    "...bbbbbbkbbbkbb",
+    "...bbbbbkbkbkbkb",
+    "...bb.bbwwwpwwwb",
+    "...bb.bb..bwww..",
+    "...bb..bb...bb..",
+    "...bb...bb...bb.",
+    "...ww...ww...ww."
+  ]
+  let catSleep = [
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    ".......bb.....bb",
+    ".......bpbbbbbpb",
+    "..dddddbdbdbdbdb",
+    ".bbbbbbbskbpbskb",
+    ".dbdbdbbwwwwwwwb",
+    ".bbbbbbbbwwwwwwb",
+    ".dbbbbbbbbbwwwb.",
+    "..wwwwddddddww.."
+  ]
+  let catDance = [
+    "....bb.....bb...",
+    "....bpbbbbbpb...",
+    "....bbkbbbkbb...",
+    "....bkbkbkbkb...",
+    ".ww.bwwwpwwwb...",
+    ".bbbbwwwwwwwb...",
+    "...bbbbbbbb.....",
+    ".b..bbbbbbbbbww.",
+    ".db.dbdbdbdbbbb.",
+    "..bbbbbbbbbb....",
+    "....bbbbbbb.....",
+    "....bb...bb.....",
+    "....ww...ww....."
+  ]
+  let catPounce = [
+    "......bb.....bb.",
+    "......bpbbbbbpb.",
+    "......bdbdbdbdb.",
+    "......bwebbbweb.",
+    "......bekbpbekb.",
+    ".b.....bwwwwwb..",
+    ".db.bdbdbdbbbb..",
+    "..bbbbbbbbbbbb..",
+    "...bbbbbbbbwww..",
+    "..bb.dbdbdbb.ww.",
+    ".ww..........bb.",
+    "................",
+    "................"
+  ]
+
+  // Rat / mouse sprites (9x5, facing right).
+  let ratA = [
+    ".....p...",
+    "....dmm..",
+    "p..dmmep.",
+    ".ppddmmm.",
+    "...m..m.."
+  ]
+  let ratB = [
+    ".....p...",
+    "...ddmm..",
+    ".p.dmmep.",
+    "..pddmmm.",
+    "....m.m.."
+  ]
+
+  let heartArt = ["hh.hh", "hhhhh", ".hhh.", "..h.."]
+  let noteArt = ["..nn", "..n.", ".nn.", "nnn.", ".n.."]
+  let zArt = ["zzzz", "..z.", ".z..", "zzzz"]
+  let moonArt = ["..mmm.", ".mMMmm", "mMMMmm", "mmMMdm", ".mmdm.", "..mm.."]
+  let menuArt = ["mm.mm.mm"]
+
+  let styleThemeMatch = styleToml != null ? match(styleToml, "theme\\s*=\\s*\"([^\"]+)\"") : null
+  let parsedTheme = (styleThemeMatch != null && len(styleThemeMatch) > 0) ? styleThemeMatch[0] : (sys != null && sys.theme != null ? sys.theme : "")
+  let isUltraBright = contains(["white", "lupine", "flexoki-light", "rose-pine", "catppuccin-latte"], lower(parsedTheme)) || themeBright == "1"
+  let effectiveCoat = isUltraBright ? "void" : coat
+
+  on parsedTheme first {
+    themeName = value
+  }
+
+  // Fixed cat fur & feature colors so all 4 coats stay true across themes (switching to a black cat on ultra-bright themes), while the biome adapts to the theme.
+  let coatBase = effectiveCoat == "tuxedo" ? #262933 : effectiveCoat == "siamese" ? #eadbc3 : effectiveCoat == "void" ? #16181f : #e07b28
+  let coatDark = effectiveCoat == "tuxedo" ? #16181f : effectiveCoat == "siamese" ? #6b4937 : effectiveCoat == "void" ? #0b0c10 : #a64c14
+  let coatWhite = effectiveCoat == "void" ? #2e323e : effectiveCoat == "siamese" ? #fbf7f0 : effectiveCoat == "tabby" ? #f6efe4 : #f4f6f8
+  let coatEye = effectiveCoat == "tuxedo" ? #f2c744 : effectiveCoat == "siamese" ? #46b8f0 : effectiveCoat == "void" ? #f5c542 : #43c44b
+  let catPalette = {
+    b: coatBase,
+    d: coatDark,
+    w: coatWhite,
+    p: effectiveCoat == "void" ? #a8556a : effectiveCoat == "siamese" ? #e5919b : #f08ca4,
+    e: coatEye,
+    k: effectiveCoat == "siamese" ? #241712 : effectiveCoat == "tabby" ? #1b120c : #06070a,
+    s: effectiveCoat == "tabby" ? #5c2c10 : effectiveCoat == "siamese" ? #4a3226 : #0c0e13,
+    t: #e85d82
+  }
+
+  every frame {
+    gt = gt + dt
+    if !inited && tileWidth != null {
+      catX = arenaW / 2
+      targetX = arenaW / 2
+      nextAutoRatAt = gt + 10.0 + random() * 14.0
+      inited = true
+    }
+
+    if ratActive {
+      let sinceSpawn = gt - ratSpawnAt
+      if sinceSpawn >= 0.22 {
+        let nextRatX = ratX + ratDir * 44 * dt
+        if nextRatX <= 18 {
+          ratX = 18
+          ratDir = 1
+        } else if nextRatX >= arenaW - 18 {
+          ratX = arenaW - 18
+          ratDir = -1
+        } else {
+          ratX = nextRatX
+        }
+
+        let dx = ratX - catX
+        catDir = dx >= 0 ? 1 : -1
+        catX = clamp(catX + sign(dx) * min(abs(dx), 145 * dt), catMargin, arenaW - catMargin)
+
+        if abs(catX - ratX) <= max(16, px * 4) {
+          ratActive = false
+          catchX = ratX
+          catchUntil = gt + 1.2
+          caughtCount = caughtCount + 1
+          awakeUntil = gt + 5.0
+          nextAutoRatAt = gt + 16.0 + random() * 18.0
+          haptic("medium")
+        }
+      } else {
+        catDir = ratX >= catX ? 1 : -1
+      }
+    } else if catchUntil > gt {
+      // Catch celebration
+    } else if loveUntil > gt {
+      // Showing love after touch
+    } else if musicPlaying {
+      // Dancing to music
+    } else if isNight && gt > awakeUntil {
+      if idleMode != "sleep" {
+        idleMode = "sleep"
+      }
+    } else {
+      if idleMode == "sleep" {
+        idleMode = "sit"
+        nextIdleAt = gt + 2.5
+      }
+
+      // Random automatic rat spawn while awake & idling
+      if gt >= nextAutoRatAt {
+        let side = catX > arenaW / 2 ? -1 : 1
+        let spawnX = clamp(catX + side * (55 + random() * 65), 20, max(26, arenaW - 20))
+        ratX = spawnX
+        ratDir = spawnX >= catX ? -1 : 1
+        ratActive = true
+        ratSpawnAt = gt
+        nextAutoRatAt = gt + 18.0 + random() * 20.0
+      } else {
+        if idleMode == "walk" {
+          let dx = targetX - catX
+          if abs(dx) <= 3 {
+            idleMode = random() < 0.4 ? "lick" : (random() < 0.7 ? "stretch" : "sit")
+            nextIdleAt = gt + 3.0 + random() * 1.5
+          } else {
+            catDir = dx >= 0 ? 1 : -1
+            catX = clamp(catX + sign(dx) * min(abs(dx), 36 * dt), catMargin, arenaW - catMargin)
+          }
+        }
+        if gt >= nextIdleAt {
+          let r = random()
+          if r < 0.26 {
+            idleMode = "lick"
+            nextIdleAt = gt + 3.2 + random() * 1.5
+          } else if r < 0.44 {
+            idleMode = "stretch"
+            nextIdleAt = gt + 2.4 + random() * 1.2
+          } else if r < 0.56 {
+            idleMode = "blep"
+            nextIdleAt = gt + 2.5 + random() * 1.2
+          } else if r < 0.78 {
+            idleMode = "walk"
+            targetX = clamp(catMargin + random() * max(20, arenaW - catMargin * 2), catMargin, arenaW - catMargin)
+            nextIdleAt = gt + 5.5
+          } else if r < 0.90 {
+            idleMode = "loaf"
+            nextIdleAt = gt + 3.2 + random() * 2.0
+          } else {
+            idleMode = "sit"
+            catDir = random() < 0.5 ? -1 : 1
+            nextIdleAt = gt + 2.5 + random() * 2.0
+          }
+        }
+      }
+    }
+
+    if gt >= nextBlinkAt {
+      blinkUntil = gt + 0.16
+      nextBlinkAt = gt + 2.2 + random() * 3.5
+    }
+  }
+
+  Canvas {
+    fill: true
+    let groundY = height - terrainH
+    let skyTop = alpha(isNight ? mix(color0, blue, 0.08) : mix(color0, blue, 0.16), 0.52)
+    let skyBot = alpha(isNight ? mix(color0, magenta, 0.08) : mix(color0, cyan, 0.14), 0.36)
+    let accentCol = isHunting ? red : isCatching ? green : isLoving ? red : isDancing ? cyan : isSleep ? blue : green
+
+    onTap: {
+      if x < 28 && y < 24 {
+        screen()
+      } else {
+        let tapGroundY = arenaH - terrainH
+        let hitCat = abs(x - catX) <= max(28, px * 7) && y >= tapGroundY - px * 15 && y <= tapGroundY + 2
+        if hitCat {
+          loveUntil = gt + 2.5
+          awakeUntil = gt + 6.0
+          petsCount = petsCount + 1
+          haptic("light")
+        } else {
+          ratX = clamp(x, 18, max(24, arenaW - 18))
+          ratDir = ratX >= catX ? 1 : -1
+          ratActive = true
+          ratSpawnAt = gt
+          awakeUntil = gt + 8.0
+          nextAutoRatAt = gt + 18.0 + random() * 18.0
+          haptic("light")
+        }
+      }
+    }
+
+    // Sky backdrop
+    rect(0, 0, width, groundY, fill: linear(0, 0, 0, groundY, [skyTop, skyBot]))
+
+    // Subtle terminal scanlines
+    let scanStep = max(12, px * 3)
+    for s in range(floor(groundY / scanStep)) {
+      rect(0, s * scanStep, width, 1, fill: alpha(foreground, 0.025))
+    }
+
+    // Minimal corner brackets + tiny subtle settings dots in top-left
+    let tickCol = alpha(accentCol, 0.45)
+    rect(4, 4, 5, 1, fill: tickCol)
+    rect(4, 4, 1, 5, fill: tickCol)
+    rect(width - 9, 4, 5, 1, fill: tickCol)
+    rect(width - 5, 4, 1, 5, fill: tickCol)
+    sprite(menuArt, 9, 8, 2, palette: {m: alpha(foreground, 0.28)})
+
+    // Day vs Night sky
+    if isNight {
+      for i in range(9) {
+        let sx = floor(hash(i, 1) * max(10, floor(width / px) - 2)) * px
+        let sy = floor(2 + hash(i, 2) * max(4, floor(groundY / px) - 6)) * px
+        let tw = 0.25 + 0.65 * abs(sin(time * (1.0 + hash(i, 3) * 1.4) + i))
+        rect(sx, sy, px, px, fill: alpha(foreground, tw))
+      }
+      sprite(moonArt, width - 8 * px, 2 * px, px, palette: {
+        m: mix(foreground, yellow, 0.18),
+        M: mix(foreground, yellow, 0.45),
+        d: mix(muted, color0, 0.35)
+      })
+      for i in range(3) {
+        let fx = floor((hash(i, 9) * (width - 20) + 10 + sin(time * 0.7 + i * 2) * 8) / px) * px
+        let fy = floor((groundY - 3 * px + cos(time * 1.1 + i * 1.7) * 2 * px) / px) * px
+        let fa = max(0, sin(time * 1.8 + i * 1.5))
+        rect(fx, fy, px, px, fill: alpha(yellow, fa * 0.85))
+      }
+    } else {
+      let sunX = width - 7 * px
+      let sunY = 2 * px
+      rect(sunX - px, sunY - px, 6 * px, 6 * px, fill: alpha(yellow, 0.16))
+      rect(sunX, sunY, 4 * px, 4 * px, fill: yellow)
+      rect(sunX + px, sunY + px, 2 * px, 2 * px, fill: mix(yellow, foreground, 0.45))
+
+      let cloudSpan = width + 14 * px
+      for i in range(2) {
+        let cx = floor(((time * (4 + i * 2) + i * cloudSpan * 0.55) % cloudSpan - 10 * px) / px) * px
+        let cy = (2 + i * 3) * px
+        sprite(["..wwww..", "wwwwwwww", "ssssssss"], cx, cy, px, palette: {
+          w: alpha(foreground, 0.3),
+          s: alpha(muted, 0.22)
+        })
+      }
+    }
+
+    // Minecraft grass & dirt block terrain
+    let grassTop = isNight ? mix(green, color0, 0.35) : green
+    let grassMid = isNight ? mix(green, color0, 0.55) : mix(green, color0, 0.22)
+    let dirtBase = isNight ? mix(orange, color0, 0.68) : mix(orange, color0, 0.48)
+    let dirtDark = isNight ? mix(orange, color0, 0.8) : mix(orange, color0, 0.66)
+    let blockW = 6 * px
+    let colsN = ceil(width / blockW)
+
+    rect(0, groundY, width, px, fill: grassTop)
+    rect(0, groundY + px, width, terrainH - px, fill: dirtBase)
+    for c in range(colsN) {
+      let bx = c * blockW
+      if hash(c, 11) > 0.45 {
+        rect(bx + px, groundY, px * 2, px, fill: grassMid)
+      }
+      rect(bx + (c % 2) * px, groundY + px, px * 2, px, fill: grassMid)
+      if hash(c, 13) > 0.35 {
+        rect(bx + floor(hash(c, 14) * 4) * px, groundY + 2 * px, px, px, fill: dirtDark)
+      }
+    }
+    for i in range(3) {
+      let gx = floor((0.15 + i * 0.3 + hash(i, 21) * 0.08) * floor(width / px)) * px
+      rect(gx, groundY - px, px, px, fill: grassMid)
+      if i % 2 == 1 {
+        rect(gx + px, groundY - 2 * px, px, px, fill: isNight ? cyan : yellow)
+        rect(gx + px, groundY - px, px, px, fill: grassTop)
+      }
+    }
+
+    // Music visualizer bars while dancing
+    if isDancing {
+      for i in range(5) {
+        let bh = (1 + floor((sin(time * 9 + i * 1.4) * 0.5 + 0.5) * 3)) * px
+        rect(8 + i * (px + 2), groundY - bh, px, bh, fill: alpha(i % 2 == 0 ? cyan : magenta, 0.7))
+      }
+    }
+
+    // Spawned rat / mouse
+    if ratActive {
+      let dropFrac = clamp(1 - (gt - ratSpawnAt) / 0.2, 0, 1)
+      let rDropY = dropFrac * dropFrac * 18
+      let rx = floor(ratX / px) * px
+      let ry = groundY - 5 * px - rDropY
+      let rSprite = floor(gt * 10) % 2 == 0 ? ratA : ratB
+      let rPal = {
+        m: mix(muted, foreground, 0.45),
+        d: mix(muted, color0, 0.25),
+        e: color0,
+        p: mix(red, foreground, 0.45)
+      }
+      if ratDir < 0 {
+        scale(-1, 1, rx, ry) {
+          sprite(rSprite, rx - 4 * px, ry, px, palette: rPal)
+        }
+      } else {
+        sprite(rSprite, rx - 4 * px, ry, px, palette: rPal)
+      }
+    }
+
+    // Cat pose, bounce, and draw
+    let blinking = gt < blinkUntil
+    let jumpOffset = isCatching && (catchUntil - gt) > 0.75 ? sin((catchUntil - gt - 0.75) / 0.45 * 3.14159) * (2 * px) : (isLoving ? abs(sin(time * 9)) * (0.6 * px) : (isDancing ? abs(sin(time * 7)) * (0.8 * px) : 0))
+    let danceFlip = isDancing ? (floor(time * 3.5) % 2 == 0 ? 1 : -1) : catDir
+
+    let activeSprite = isHunting ? ((gt - ratSpawnAt) < 0.22 ? catSitAlert : (floor(gt * 12) % 2 == 0 ? catWalkA : catWalkB)) : (isCatching ? ((catchUntil - gt) > 0.75 ? catPounce : (floor(gt * 6) % 2 == 0 ? catLoveA : catLoveB)) : (isLoving ? (floor(gt * 6) % 2 == 0 ? catLoveA : catLoveB) : (isDancing ? catDance : (isSleep ? catSleep : (idleMode == "walk" ? (floor(gt * 6) % 2 == 0 ? catWalkA : catWalkB) : (idleMode == "lick" ? (floor(gt * 4) % 2 == 0 ? catLickA : catLickB) : (idleMode == "stretch" ? catStretch : (idleMode == "blep" ? catSitBlep : (idleMode == "loaf" ? (blinking ? catLoafBlink : catLoaf) : (blinking ? catSitBlink : catSit))))))))))
+
+    let cx = floor(catX / px) * px
+    let cy = groundY - 13 * px - jumpOffset
+    rect(cx - 5 * px, groundY, 10 * px, px, fill: alpha(#000000, 0.26))
+
+    if danceFlip < 0 {
+      scale(-1, 1, cx, cy) {
+        sprite(activeSprite, cx - 8 * px, cy, px, palette: catPalette)
+      }
+    } else {
+      sprite(activeSprite, cx - 8 * px, cy, px, palette: catPalette)
+    }
+
+    // Alert '!' on rat spot
+    if isHunting && (gt - ratSpawnAt) < 0.35 {
+      rect(cx - floor(px / 2), cy - 4 * px, px, floor(px * 2.2), fill: red)
+      rect(cx - floor(px / 2), cy - px, px, px, fill: red)
+    }
+
+    // Catch burst pixels + heart
+    if isCatching {
+      let cp = 1 - (catchUntil - gt) / 1.2
+      let hSize = max(2, floor(px * 0.6))
+      sprite(heartArt, floor(cx - 2 * hSize), floor(cy - 3 * px - cp * 12), hSize, palette: {h: alpha(red, 1 - cp * 0.7)})
+      for i in range(5) {
+        let ang = i * 1.25 + 0.3
+        let spx = catchX + cos(ang) * cp * (4 * px)
+        let spy = groundY - 3 * px - abs(sin(ang)) * cp * (4 * px)
+        rect(floor(spx), floor(spy), px, px, fill: alpha(i % 2 == 0 ? yellow : green, 1 - cp))
+      }
+    }
+
+    // Love floating hearts when touched
+    if isLoving {
+      let rp = clamp(1 - (loveUntil - gt) / 2.5, 0, 1)
+      let hSize = max(2, floor(px * 0.6))
+      for i in range(3) {
+        let hp = (rp * 1.6 + i * 0.33) % 1
+        let hx = cx + (i - 1) * 4 * px + sin(hp * 6 + i) * 3
+        let hy = cy - 2 * px - hp * (3.5 * px)
+        sprite(heartArt, floor(hx), floor(hy), hSize, palette: {h: alpha(i == 1 ? red : magenta, 1 - hp * 0.8)})
+      }
+    }
+
+    // Floating music notes while dancing
+    if isDancing {
+      let nSize = max(2, floor(px * 0.55))
+      for i in range(3) {
+        let np = (time * 0.65 + i * 0.33) % 1
+        let nx = cx + (i - 1) * 5 * px + sin(np * 6.28 + i) * 4
+        let ny = cy - 2 * px - np * (3.5 * px)
+        sprite(noteArt, floor(nx), floor(ny), nSize, palette: {n: alpha(i == 0 ? cyan : i == 1 ? yellow : magenta, 1 - np * 0.85)})
+      }
+    }
+
+    // Floating Zzz while sleeping
+    if isSleep {
+      let zSize = max(2, floor(px * 0.5))
+      for i in range(3) {
+        let zp = (time * 0.4 + i * 0.33) % 1
+        let zx = cx + 4 * px + zp * (2 * px)
+        let zy = cy + 3 * px - zp * (4.5 * px)
+        sprite(zArt, floor(zx), floor(zy), zSize, palette: {z: alpha(blue, (1 - zp) * 0.9)})
+      }
+    }
+  }
+
+  screen {
+    title: str.screenTitle(catName)
+    Column {
+      scroll: true
+      gap: 12
+      padding: 4
+
+      Box {
+        fill: width
+        height: 160
+        background: alpha(isNight ? mix(color0, blue, 0.12) : mix(color0, cyan, 0.08), 0.55)
+        border: 1
+        borderColor: border
+        radius: 4 * corners
+        clip: true
+
+        Canvas {
+          fill: true
+          let spx = 6
+          let gY = height - 3 * spx
+          let cX = width / 2
+          let cY = gY - 13 * spx
+          rect(0, 0, width, gY, fill: linear(0, 0, 0, gY, [alpha(mix(color0, blue, 0.15), 0.55), alpha(mix(color0, cyan, 0.12), 0.38)]))
+          rect(0, gY, width, spx, fill: isNight ? mix(green, color0, 0.35) : green)
+          rect(0, gY + spx, width, 2 * spx, fill: isNight ? mix(orange, color0, 0.68) : mix(orange, color0, 0.48))
+          let previewSprite = isLoving ? (floor(gt * 6) % 2 == 0 ? catLoveA : catLoveB) : isDancing ? catDance : isSleep ? catSleep : idleMode == "lick" ? (floor(gt * 4) % 2 == 0 ? catLickA : catLickB) : idleMode == "stretch" ? catStretch : catSit
+          sprite(previewSprite, floor(cX - 8 * spx), floor(cY), spx, palette: catPalette)
+        }
+      }
+
+      Row {
+        fill: width
+        gap: 8
+        Column {
+          weight: 1
+          padding: 10
+          background: alpha(surface, 0.7)
+          border: 1
+          borderColor: border
+          radius: 4 * corners
+          Text { text: str.ratsCaught; style: label; font: mono; color: muted }
+          Text { text: "${caughtCount}"; style: title; font: mono; color: yellow }
+        }
+        Column {
+          weight: 1
+          padding: 10
+          background: alpha(surface, 0.7)
+          border: 1
+          borderColor: border
+          radius: 4 * corners
+          Text { text: str.petsGiven; style: label; font: mono; color: muted }
+          Text { text: "${petsCount}"; style: title; font: mono; color: magenta }
+        }
+      }
+
+      Text { text: str.actions; style: label; font: mono; color: muted }
+      Row {
+        fill: width
+        gap: 8
+        Button {
+          weight: 1
+          text: str.spawnRat
+          color: red
+          onTap: {
+            ratX = catX > arenaW / 2 ? 28 : max(36, arenaW - 28)
+            ratDir = ratX >= catX ? 1 : -1
+            ratActive = true
+            ratSpawnAt = gt
+            awakeUntil = gt + 8.0
+            haptic("light")
+          }
+        }
+        Button {
+          weight: 1
+          text: str.giveLove
+          color: accent
+          onTap: {
+            loveUntil = gt + 2.5
+            awakeUntil = gt + 6.0
+            petsCount = petsCount + 1
+            haptic("light")
+          }
+        }
+        Button {
+          weight: 1
+          text: str.lickPaw
+          color: green
+          onTap: {
+            loveUntil = -10
+            catchUntil = -10
+            ratActive = false
+            awakeUntil = gt + 6.0
+            idleMode = "lick"
+            nextIdleAt = gt + 4.0
+          }
+        }
+      }
+
+      Text { text: str.catCoat; style: label; font: mono; color: muted }
+      Row {
+        fill: width
+        gap: 6
+        for c in ["tabby", "tuxedo", "siamese", "void"] {
+          Button {
+            weight: 1
+            text: str.coatLabel(c)
+            color: coat == c ? accent : muted
+            onTap: coat = c
+          }
+        }
+      }
+
+      Text { text: str.dayNightCycle; style: label; font: mono; color: muted }
+      Row {
+        fill: width
+        gap: 6
+        for m in ["auto", "day", "night"] {
+          Button {
+            weight: 1
+            text: str.modeLabel(m)
+            color: nightMode == m ? accent : muted
+            onTap: {
+              nightMode = m
+              if m == "night" {
+                awakeUntil = -10
+              }
+            }
+          }
+        }
+      }
+
+      Column {
+        fill: width
+        padding: 10
+        background: alpha(surface, 0.7)
+        border: 1
+        borderColor: border
+        radius: 4 * corners
+        gap: 4
+        Text { text: str.musicDanceSensor; style: label; font: mono; color: muted }
+        Text {
+          text: musicPlaying ? str.playing(media.title ?? str.audio) : (media != null && media.available == false ? str.grantMediaAccess : str.musicIdle)
+          style: small
+          font: mono
+          color: musicPlaying ? cyan : foreground
+          maxLines: 2
+        }
+        if media != null && media.available == false {
+          Button { text: str.enableMediaAccess; onTap: media("open") }
+        }
+      }
+    }
+  }
+}

@@ -2,14 +2,14 @@ face "pomodoro" {
   page: 0
   edge: true
   statusBar: !zenMode
-  fps: running ? (modes.saver ? 6 : 15) : 1
+  fps: running ? (modes.saver ? 2 : 5) : 1
   padding: 0
   background: linear(0, 0, 0, 1, [alpha(background, 0.94), alpha(background, 0.86), alpha(background, 0.96)])
 
   meta {
     owl: 23
-    description: "Full-screen Pomodoro focus face with precision dial, Zen mode, task tracking, 7-day stats, 4-4-4-4 breathing guide, and media controls"
-    version: "2.0"
+    description: "Full-screen Pomodoro face with dial, Zen mode, task tracking, 7-day stats, 4-4-4-4 breathing guide, and media controls. The end-of-round chime is downloaded from Google (actions.google.com)."
+    version: "2.0.1"
     license: "MIT"
     category: "productivity"
   }

@@ -1,0 +1,408 @@
+widget "toca-discos" {
+  page: 1
+  order: 5
+  size: 6x4
+  minSize: 5x3
+  meta {
+    owl: 12
+    description: "O que está tocando no celular num toca-discos: a cada música o disco sai do encarte, desce no prato, o braço leva a agulha até o sulco e o disco gira. Toque no toca-discos para tocar ou pausar"
+    version: "1.0"
+    license: "MIT"
+    category: "media"
+  }
+
+  // {available, playing, title, artist, album, app, package, position, duration, art}
+  source m = android.media
+  source now = clock every 1s
+  // Idioma: "auto" segue o do celular (português, inglês ou espanhol; os outros ficam em inglês).
+  // Para fixar um: owl-send <arquivo> set lang en
+  source sys = android.system every 1h
+  state lang = "auto" persist
+  let phone = sub(lower(sys.locale ?? "en"), 0, 2)
+  let L = lang != "auto" ? lang : contains(["pt", "es"], phone) ? phone : "en"
+  let T = get({
+    pt: {name: "toca-discos", side: "LADO", idle: "nada tocando", hint: "toque uma música em qualquer app", access: "Permita o acesso às notificações para o launcher ver o que está tocando. Toque para abrir a configuração."},
+    en: {name: "turntable", side: "SIDE", idle: "nothing playing", hint: "play a song in any app", access: "Allow notification access so the launcher can see what's playing. Tap to open the setting."},
+    es: {name: "tocadiscos", side: "CARA", idle: "nada sonando", hint: "pon una canción en cualquier app", access: "Permite el acceso a las notificaciones para que el launcher vea lo que suena. Toca para abrir el ajuste."}
+  }, L)
+  let allowed = m == null || m.available != false
+  let has = m != null && m.title != null
+  let playing = has && m.playing == true
+  let dur = num(m.duration, 0)
+  let pos = dur > 0 ? clamp(num(m.position, 0), 0, dur) : 0
+  let p = dur > 0 ? pos / dur : 0
+  let lastP = prev(p)
+
+  // Label colors, picked per song: paper and ink.
+  let labels = [
+    ["#c0392b", "#fbeee6"], ["#f1c40f", "#2b2205"], ["#1f3a5f", "#e8eef5"], ["#ecebe4", "#222222"],
+    ["#6c3483", "#f5eef8"], ["#117a65", "#e8f8f5"], ["#e67e22", "#2a1605"], ["#212121", "#e0c068"]
+  ]
+
+  // The record on the platter and the one taken off it when the song changed.
+  let song = has ? m.title + "\n" + (m.artist ?? "") : ""
+  state cur = null
+  state old = null
+  state swapAt = -100
+  state swapNow = 0
+  state startAng = 0
+  state startAt = 0
+  state stopAng = -120
+  state stopAt = -100
+  state stopNow = 0
+  on song first {
+    old = cur == null ? null : merge(cur, {p: lastP ?? 0})
+    cur = has ? {
+      title: m.title,
+      artist: m.artist ?? m.app ?? "",
+      k: floor(hash(m.title, m.artist ?? "") * len(labels)),
+      side: hash(m.album ?? "", m.title) < 0.5 ? "B" : "A"
+    } : null
+    swapAt = time
+    swapNow = now
+    // The new record starts turning from rest once the needle is down.
+    startAng = 0
+    startAt = time + 4
+    stopAng = -120
+  }
+
+  // Seconds since the change, in the frame clock's `time`, which starts again from 0 when the page
+  // comes back on screen: the wall clock has the final say on an old change. 1000 means settled.
+  let swapping = now - swapNow < 7
+  let since = swapping && time >= swapAt ? time - swapAt : 1000
+  // The steps, each eased from 0 to 1 over its seconds:
+  // 0-1.1 the arm lifts and goes to its rest; 0.5-1 the old record leaves; 0.9-1.5 the new sleeve
+  // comes over the platter; 1.5-2 the record is pulled out; 2-2.5 the sleeve goes; 2.1-2.7 the
+  // record goes down on the platter; 2.7-4 the arm goes to the lead-in and the needle drops.
+  let s1 = clamp(since / 0.35, 0, 1)
+  let armUp1 = s1 * s1 * (3 - 2 * s1)
+  let s2 = clamp((since - 0.35) / 0.55, 0, 1)
+  let armBack = s2 * s2 * (3 - 2 * s2)
+  let s3 = clamp((since - 0.9) / 0.2, 0, 1)
+  let armDown1 = s3 * s3 * (3 - 2 * s3)
+  let s4 = clamp((since - 0.5) / 0.5, 0, 1)
+  let oldOut = s4 * s4
+  let s5 = clamp((since - 0.9) / 0.6, 0, 1)
+  let sleeveIn = s5 * s5 * (3 - 2 * s5)
+  let s6 = clamp((since - 1.5) / 0.5, 0, 1)
+  let pullOut = s6 * s6 * (3 - 2 * s6)
+  let s7 = clamp((since - 2.0) / 0.5, 0, 1)
+  let sleeveOut = s7 * s7
+  let s8 = clamp((since - 2.1) / 0.6, 0, 1)
+  let settle = s8 * s8 * (3 - 2 * s8)
+  let s9 = clamp((since - 2.7) / 0.3, 0, 1)
+  let armUp2 = s9 * s9 * (3 - 2 * s9)
+  let s10 = clamp((since - 3.0) / 0.6, 0, 1)
+  let armOver = s10 * s10 * (3 - 2 * s10)
+  let s11 = clamp((since - 3.6) / 0.4, 0, 1)
+  let armDown2 = s11 * s11 * (3 - 2 * s11)
+  // The platter turns at 33 1/3 rpm (200 degrees a second): from `startAng` at `startAt` it gets up
+  // to speed in 0.8 s, and from `stopAng` at `stopAt` it slows to a stop in 1.2 s, 120 degrees on.
+  // A frame clock that started again (time well before the start) just turns on from `time`.
+  let runD = playing ? (time >= startAt - 5 ? time - startAt : time + 1) : 0
+  let stopD = !playing && now - stopNow < 3 && time >= stopAt ? time - stopAt : 1.2
+  let spin = playing
+    ? (runD <= 0 ? startAng : runD < 0.8 ? startAng + 200 * runD * runD / 1.6 : startAng + 200 * (runD - 0.4))
+    : stopAng + 200 * min(stopD, 1.2) - 200 * min(stopD, 1.2) * min(stopD, 1.2) / 2.4
+  on playing {
+    if value {
+      // Up to speed again from where it came to rest.
+      let d = time >= stopAt ? min(time - stopAt, 1.2) : 1.2
+      startAng = stopAng + 200 * d - 200 * d * d / 2.4
+      startAt = time
+    } else {
+      // Slowing down from where it was turning.
+      let d = time >= startAt ? time - startAt : 0
+      stopAng = d < 0.8 ? startAng + 200 * d * d / 1.6 : startAng + 200 * (d - 0.4)
+      stopAt = time
+      stopNow = now
+    }
+  }
+
+  // The sleeve's square on the deck, worked out as the Canvas does from the room it gets: the tile
+  // less its padding, the gap and the 44 dp row under it.
+  padding: 12
+  let deckW = (tileWidth ?? 400) - 24
+  let deckH = (tileHeight ?? 300) - 24 - 8 - 44
+  let deckR = min(deckH * 0.44, deckW * 0.27)
+  let artS = deckR * 2.12
+  let artX = -artS / 2 - 6 + (deckW * 0.05 + deckR * 1.06 + artS / 2 + 6) * (sleeveIn - sleeveOut) - artS / 2
+  let artY = deckH / 2 - artS / 2
+
+  onTap: media("open")
+
+  // A deck key, as on the cassette: raised, and pressed in while it's the state it names.
+  component Key(kind, down = false) {
+    Box {
+      width: 48
+      height: 40
+      onTap: { haptic(); media(kind) }
+      Canvas {
+        let cx = width / 2
+        let cy = height / 2
+        let d = min(height, 36)
+        rect(1, down ? 4 : 1, width - 2, height - 5, radius: 4 * corners, fill: down ? alpha(accent, 0.25) : alpha(foreground, 0.08), stroke: alpha(muted, 0.5), width: 1)
+        if !down {
+          rect(1, height - 5, width - 2, 4, radius: 2 * corners, fill: alpha(muted, 0.3))
+        }
+        translate(0, down ? 1.5 : -1) {
+          if kind == "toggle" {
+            if playing {
+              rect(cx - d * 0.16, cy - d * 0.18, d * 0.11, d * 0.36, radius: 1, fill: foreground)
+              rect(cx + d * 0.05, cy - d * 0.18, d * 0.11, d * 0.36, radius: 1, fill: foreground)
+            } else {
+              path([[cx - d * 0.12, cy - d * 0.2], [cx + d * 0.2, cy], [cx - d * 0.12, cy + d * 0.2]], closed: true, fill: foreground)
+            }
+          } else {
+            let dir = kind == "next" ? 1 : -1
+            for j in range(2) {
+              let o = (j * 0.22 - 0.11) * d * dir
+              path([[cx + o - d * 0.11 * dir, cy - d * 0.17], [cx + o + d * 0.11 * dir, cy], [cx + o - d * 0.11 * dir, cy + d * 0.17]], closed: true, fill: foreground)
+            }
+          }
+        }
+      }
+    }
+  }
+
+  if !allowed {
+    Column {
+      justify: center
+      gap: 6
+      Text { text: T.name; style: muted }
+      Text { text: T.access; style: small; maxLines: 4 }
+    }
+  } else {
+    Column {
+      gap: 8
+      Box {
+        weight: 1
+        fill: width
+        clip: true
+        radius: 6 * corners
+        align: topStart
+        onTap: { haptic(); media("toggle") }
+        Canvas {
+          let W = width
+          let H = height
+          // The platter on the left, the tone arm's pivot up to its right.
+          let R = min(H * 0.44, W * 0.27)
+          let cy = H / 2
+          let cx = W * 0.05 + R * 1.06
+          let k = R / 40
+          let px = cx + R * 1.28
+          let py = cy - R * 0.5
+          let L = R * 1.32
+          // The arm's angle for the needle at distance d from the spindle: solved from the
+          // triangle spindle, pivot, needle. 0 points straight down; more swings it left.
+          let dx = px - cx
+          let dy = py - cy
+          let A = sqrt(dx * dx + dy * dy)
+          let phi = atan2(dx, dy)
+          let dOld = R * (0.95 - 0.57 * num(old.p, 0.5))
+          let dNow = R * (0.95 - 0.57 * p)
+          let thOld = deg(acos(clamp((dOld * dOld - A * A - L * L) / (2 * L) / A, -1, 1)) - phi)
+          let thNow = deg(acos(clamp((dNow * dNow - A * A - L * L) / (2 * L) / A, -1, 1)) - phi)
+          let thRest = -6
+          let liftA = old != null ? armUp1 - armDown1 : 0
+          let liftB = cur != null ? armUp2 - armDown2 : 0
+          let lift = liftA + liftB
+          let th1 = old != null ? lerp(thOld, thRest, armBack) : thRest
+          let th = cur == null ? th1 : since < 3 ? th1 : lerp(thRest, thNow, armOver)
+          // The sleeve is a little wider than the record.
+          let S = R * 2.12
+          let sx = -S / 2 - 6 + (cx + S / 2 + 6) * (sleeveIn - sleeveOut)
+          let rx = since < 1.5 ? sx : cx + R * 0.8 * (pullOut - settle)
+          let up = 1 - settle
+          let lab = labels[cur.k ?? 0]
+          let oldLab = labels[old.k ?? 0]
+          let artist = cur.artist ?? ""
+          let title = cur.title ?? ""
+
+          // The plinth: walnut, with its grain, and a black anodised top plate.
+          rect(0, 0, W, H, fill: linear(0, 0, W, H, ["#5a3a22", "#7b5233", "#5d3c23", "#6e4a2e"]))
+          for g in range(12) {
+            let gy = H * (g + 0.5) / 12
+            path(range(9).map(i => [W * i / 8, gy + sin(i * 1.3 + g * 2.1) * H * 0.012 + hash(g, i) * 2]), stroke: alpha("#2a1708", 0.25), width: 0.8)
+          }
+          rect(W * 0.018, H * 0.03, W * 0.964, H * 0.94, radius: 3, fill: linear(0, 0, 0, H, ["#2e2f33", "#1b1c1f", "#141518"]))
+          rect(W * 0.018, H * 0.03, W * 0.964, H * 0.94, radius: 3, stroke: "#ffffff1f", width: 0.8)
+          line(W * 0.03, H * 0.035, W * 0.97, H * 0.035, stroke: "#ffffff26", width: 0.6)
+
+          // The platter: shadow, a machined rim with strobe dots that turn with it, and the mat.
+          circle(cx + 2 * k, cy + 3 * k, R * 1.06, fill: "#00000080")
+          rotate(spin, cx, cy) {
+            circle(cx, cy, R * 1.05, fill: radial(cx - R * 0.3, cy - R * 0.4, R * 1.6, ["#e9ebee", "#a9adb3", "#6f747b"]))
+            for i in range(48) {
+              rotate(i * 7.5, cx, cy) { rect(cx - 0.5 * k, cy - R * 1.04, 1 * k, 1.2 * k, fill: i % 2 == 0 ? "#2a2c30" : "#00000000") }
+            }
+          }
+          circle(cx, cy, R * 1.0, fill: "#151515")
+          circle(cx, cy, R * 0.97, stroke: "#ffffff10", width: 0.6)
+
+          // The old record, lifted and slid off to the left.
+          if old != null && oldOut < 1 {
+            let ox = cx - (cx + R * 1.3) * oldOut
+            let osc = 1 + 0.05 * min(1, since / 0.5)
+            circle(ox + (3 + 6 * osc) * k * 0.4, cy + (4 + 8 * osc) * k * 0.4, R * osc, fill: "#00000066")
+            circle(ox, cy, R * osc, fill: radial(ox, cy, R * osc, ["#1a1a1a", "#0c0c0c", "#161616"]))
+            for g in range(26) {
+              circle(ox, cy, R * osc * (0.36 + g * 0.023), stroke: g % 7 == 6 ? "#ffffff14" : "#ffffff08", width: 0.6)
+            }
+            circle(ox, cy, R * osc * 0.33, fill: oldLab[0])
+            circle(ox, cy, 1.2 * k, fill: "#0b0b0b")
+          }
+
+          // The new record, the sleeve over it while it's pulled out, then the record on top as it
+          // goes down onto the platter.
+          for layer in ["low", "high"] {
+            let recordFirst = since < 2
+            if cur != null && since >= 0.9 && ((layer == "low") == recordFirst) {
+              let sc = 1 + 0.06 * up
+              let sh = (2 + 9 * up) * k * 0.45
+              // Label text fits the label: each line's room is the chord of the label's circle at
+              // its height, less a margin; the size shrinks to fit, down to a floor, and only past
+              // that is the line cut. A letter is taken as 0.62 of the size wide.
+              let lr = R * sc * 0.33
+              let tW = 2 * sqrt(lr * lr - (R * sc * 0.15) * (R * sc * 0.15)) * 0.86
+              let aW = 2 * sqrt(lr * lr - (R * sc * 0.14) * (R * sc * 0.14)) * 0.86
+              let tSz = clamp(tW / (max(len(title), 1) * 0.62), R * 0.034, R * 0.075)
+              let aSz = clamp(aW / (max(len(artist), 1) * 0.62), R * 0.03, R * 0.06)
+              let tN = floor(tW / (tSz * 0.62))
+              let aN = floor(aW / (aSz * 0.62))
+              circle(rx + sh, cy + sh * 1.3, R * sc, fill: "#00000073")
+              circle(rx, cy, R * sc, fill: radial(rx, cy, R * sc, ["#1c1c1c", "#0b0b0b", "#171717"]))
+              for g in range(28) {
+                circle(rx, cy, R * sc * (0.36 + g * 0.0215), stroke: g % 7 == 6 ? "#ffffff17" : "#ffffff09", width: 0.6)
+              }
+              circle(rx, cy, R * sc * 0.995, stroke: "#ffffff24", width: 0.8)
+              circle(rx, cy, R * sc * 0.345, fill: "#0a0a0a")
+              rotate(up > 0 ? 0 : spin, rx, cy) {
+                circle(rx, cy, R * sc * 0.33, fill: radial(rx - R * 0.08, cy - R * 0.1, R * 0.4, [mix(lab[0], "#ffffff", 0.15), lab[0], mix(lab[0], "#000000", 0.2)]))
+                circle(rx, cy, R * sc * 0.3, stroke: alpha(lab[1], 0.35), width: 0.4)
+                text(len(title) > tN ? sub(title, 0, tN - 1) + "…" : title, rx, cy - R * sc * 0.15, size: tSz, color: lab[1], align: center, bold: true)
+                text(len(artist) > aN ? sub(artist, 0, aN - 1) + "…" : artist, rx, cy + R * sc * 0.14, size: aSz, color: alpha(lab[1], 0.85), align: center)
+                text("${T.side} ${cur.side} · 33⅓ RPM", rx, cy + R * sc * 0.235, size: R * sc * 0.034, color: alpha(lab[1], 0.7), align: center)
+                rect(rx - R * 0.22, cy - R * 0.045, R * 0.13, R * 0.008, fill: alpha(lab[1], 0.5))
+                rect(rx + R * 0.09, cy - R * 0.045, R * 0.13, R * 0.008, fill: alpha(lab[1], 0.5))
+              }
+              circle(rx, cy, 1.3 * k, fill: "#0b0b0b")
+              // Light on the vinyl: two still wedges of sheen that the grooves turn through.
+              if up < 1 {
+                layer(1 - up) {
+                  arc(rx, cy, R * sc * 0.99, 300, 28, fill: radial(rx, cy, R, ["#ffffff00", "#ffffff10", "#ffffff22"]))
+                  arc(rx, cy, R * sc * 0.99, 120, 28, fill: radial(rx, cy, R, ["#ffffff00", "#ffffff08", "#ffffff14"]))
+                }
+              }
+            }
+            if cur != null && since >= 0.9 && since < 2.5 && ((layer == "high") == recordFirst) {
+              // The sleeve, with the album's art, held over the deck.
+              circle(0, 0, 0, fill: "#00000000")
+              rect(sx - S / 2 + 6 * k, cy - S / 2 + 8 * k, S, S, radius: 1, fill: "#00000080")
+              // With the album's art the Image over the Canvas draws the sleeve; without, it's printed here.
+              if m.art == null {
+                rect(sx - S / 2, cy - S / 2, S, S, fill: linear(sx - S / 2, cy - S / 2, sx + S / 2, cy + S / 2, [lab[0], mix(lab[0], "#000000", 0.55)]))
+                text(len(title) > 16 ? sub(title, 0, 15) + "…" : title, sx, cy - R * 0.1, size: R * 0.14, color: lab[1], align: center, bold: true)
+                text(len(artist) > 22 ? sub(artist, 0, 21) + "…" : artist, sx, cy + R * 0.12, size: R * 0.09, color: alpha(lab[1], 0.85), align: center)
+                rect(sx - S / 2, cy - S / 2, S, S, fill: linear(sx - S / 2, cy - S / 2, sx + S / 2, cy + S / 2, ["#ffffff22", "#ffffff00", "#00000030"]))
+                rect(sx - S / 2, cy - S / 2, S, S, stroke: "#00000060", width: 0.8)
+              }
+            }
+          }
+
+          // The spindle, when the platter is bare.
+          if cur == null || since < 2.5 {
+            circle(cx, cy, 2.2 * k, fill: radial(cx - 0.6 * k, cy - 0.6 * k, 2.6 * k, ["#ffffff", "#9aa0a6", "#55595e"]))
+          }
+
+          // The tone arm: its base, the rest it parks on, and the arm, which casts a shadow that
+          // moves away as it lifts.
+          let restX = px + L * 0.8 * sin(rad(6))
+          let restY = py + L * 0.8 * cos(rad(6))
+          circle(restX + 1.5 * k, restY + 2 * k, 2.6 * k, fill: "#00000070")
+          circle(restX, restY, 2.4 * k, fill: radial(restX - 0.8 * k, restY - 0.8 * k, 3 * k, ["#cfd2d6", "#6d7177", "#3a3d41"]))
+          rect(restX - 2.6 * k, restY - 0.8 * k, 5.2 * k, 1.6 * k, radius: 0.5 * k, fill: "#1d1e21")
+          circle(px + 2 * k, py + 3 * k, 9 * k, fill: "#00000070")
+          circle(px, py, 9 * k, fill: radial(px - 3 * k, py - 3 * k, 11 * k, ["#f1f2f4", "#a7abb1", "#5c6066"]))
+          circle(px, py, 9 * k, stroke: "#00000050", width: 0.5)
+          circle(px, py, 6 * k, fill: "#26282b")
+          circle(px, py, 6 * k, stroke: "#ffffff30", width: 0.5)
+          // The height dial and the anti-skate knob beside the base.
+          circle(px + 13 * k, py - 4 * k, 3 * k, fill: radial(px + 12 * k, py - 5 * k, 4 * k, ["#dadde1", "#7c8086"]))
+          line(px + 13 * k, py - 4 * k, px + 13 * k, py - 6.6 * k, stroke: "#222", width: 0.6)
+          let sh = (1.5 + lift * 5) * k
+          translate(sh, sh * 1.3) {
+            rotate(th, px, py) {
+              layer(0.45) {
+                rect(px - 0.8 * k, py - 0.2 * L, 1.6 * k, L * 1.02, fill: "#000000")
+                rotate(20, px, py + L * 0.84) { rect(px - 2.6 * k, py + L * 0.84, 5.2 * k, L * 0.17, radius: 0.6 * k, fill: "#000000") }
+                rect(px - 3.4 * k, py - 0.3 * L, 6.8 * k, L * 0.13, radius: 1 * k, fill: "#000000")
+              }
+            }
+          }
+          scale(1 + lift * 0.025, 1 + lift * 0.025, px, py) {
+            rotate(th, px, py) {
+              // Counterweight, the tube and the headshell with its cartridge and finger lift.
+              rect(px - 3.4 * k, py - 0.3 * L, 6.8 * k, L * 0.13, radius: 1 * k, fill: linear(px - 3.4 * k, 0, px + 3.4 * k, 0, ["#3a3c40", "#a0a4aa", "#2c2e31"]))
+              for r in range(4) {
+                line(px - 3.4 * k, py - 0.28 * L + r * L * 0.03, px + 3.4 * k, py - 0.34 * L + r * L * 0.03, stroke: "#00000040", width: 0.4)
+              }
+              rect(px - 0.8 * k, py - 0.22 * L, 1.6 * k, L * 1.04, radius: 0.8 * k, fill: linear(px - 0.8 * k, 0, px + 0.8 * k, 0, ["#7c8187", "#f6f7f9", "#9aa0a6", "#5f646a"]))
+              rect(px - 1.4 * k, py - 0.05 * L, 2.8 * k, L * 0.06, radius: 0.4 * k, fill: "#1e1f22")
+              rotate(20, px, py + L * 0.84) {
+                rect(px - 2.6 * k, py + L * 0.84, 5.2 * k, L * 0.17, radius: 0.6 * k, fill: linear(px - 2.6 * k, 0, px + 2.6 * k, 0, ["#141414", "#3a3a3a", "#101010"]))
+                rect(px - 1.9 * k, py + L * 0.9, 3.8 * k, L * 0.09, radius: 0.3 * k, fill: linear(px - 1.9 * k, 0, px + 1.9 * k, 0, ["#8a1f1f", "#d23b3b", "#7a1717"]))
+                line(px + 2.6 * k, py + L * 0.86, px + 5.2 * k, py + L * 0.83, stroke: "#bfc3c8", width: 0.8 * k, cap: round)
+              }
+            }
+          }
+
+          // The controls: start-stop, the speeds, and the strobe light that glows while it plays.
+          let bx = W * 0.965 - 26 * k
+          let by = H * 0.955 - 11 * k
+          rect(bx, by, 24 * k, 9 * k, radius: 1.5 * k, fill: linear(0, by, 0, by + 9 * k, ["#d9dce0", "#8e9298"]))
+          rect(bx, by, 24 * k, 9 * k, radius: 1.5 * k, stroke: "#00000080", width: 0.5)
+          text("START · STOP", bx + 12 * k, by + 4.5 * k, size: 2.3 * k, color: "#2a2c30", align: center, bold: true)
+          for sp, i in ["33", "45"] {
+            let qx = bx + 3 * k + i * 9 * k
+            circle(qx, by - 6 * k, 3 * k, fill: radial(qx - k, by - 7 * k, 4 * k, ["#e4e6e9", "#7f838a"]))
+            text(sp, qx, by - 6 * k, size: 2.2 * k, color: "#222", align: center, bold: true)
+          }
+          circle(bx + 21 * k, by - 6 * k, 1.6 * k, fill: playing ? "#ff3b30" : "#4a1a18")
+          if playing {
+            circle(bx + 21 * k, by - 6 * k, 3.2 * k, fill: radial(bx + 21 * k, by - 6 * k, 3.2 * k, ["#ff3b3066", "#ff3b3000"]))
+          }
+          text("OWL-1200 · DIRECT DRIVE", W * 0.965 - 1 * k, H * 0.075, size: 2.4 * k, color: "#ffffff66", align: end, bold: true)
+        }
+        // The album's art on the sleeve, as an Image so it's cropped to the square instead of
+        // stretched (a Canvas image fills its box). Placed where the Canvas puts the sleeve.
+        if cur != null && m.art != null && since >= 0.9 && since < 2.5 {
+          Box {
+            width: artS
+            height: artS
+            offset: [artX, artY]
+            clip: true
+            border: 1
+            borderColor: "#00000060"
+            Image { src: m.art; fit: cover; fill: true }
+            Box { fill: true; background: linear(0, 0, artS, artS, ["#ffffff22", "#ffffff00", "#00000030"]) }
+          }
+        }
+      }
+      Row {
+        height: 44
+        gap: 6
+        align: center
+        Column {
+          gap: 0
+          weight: 1
+          Text { text: has ? m.title : T.idle; style: body; bold: true; maxLines: 1 }
+          Text { text: has ? (m.artist ?? m.app ?? "") : T.hint; style: small; color: muted; maxLines: 1 }
+        }
+        Key { kind: "previous" }
+        Key { kind: "toggle"; down: playing }
+        Key { kind: "next" }
+      }
+    }
+  }
+}

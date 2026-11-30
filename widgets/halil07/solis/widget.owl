@@ -1,0 +1,442 @@
+widget "solis" {
+  size: 6x4
+  minSize: 3x2
+
+  meta {
+    owl: 18
+    description: "Solar cycle and shadow-length dial powered by NOAA astronomical sun position"
+    version: "1.0"
+    license: "MIT"
+    category: "world"
+  }
+
+  strings {
+    en {
+      locFallback: "Current Location"
+      mFirstLight: "First Light"
+      mSunrise: "Sunrise"
+      mSolarNoon: "Solar Noon"
+      mShadow1x: "1x Shadow"
+      mShadow2x: "2x Shadow"
+      mSunset: "Sunset"
+      mLastLight: "Last Light"
+      pDawn: "FIRST LIGHT"
+      pAscent: "ASCENT"
+      pNoon: "SOLAR NOON"
+      pShadow1x: "1X SHADOW"
+      pShadow2x: "2X SHADOW"
+      pTwilight: "TWILIGHT"
+      pNight: "NIGHT"
+      daySub: (pct, nextName) => "${pct}% · → ${nextName}"
+      nightSub: nextName => "→ ${nextName}"
+    }
+    tr {
+      locFallback: "Mevcut Konum"
+      mFirstLight: "İlk Gün Işığı"
+      mSunrise: "Doğuş"
+      mSolarNoon: "Tepe Noktası"
+      mShadow1x: "1x Gölge Boyu"
+      mShadow2x: "2x Gölge Boyu"
+      mSunset: "Batış"
+      mLastLight: "Son Gün Işığı"
+      pDawn: "İLK GÜN IŞIĞI"
+      pAscent: "YÜKSELİŞ"
+      pNoon: "TEPE NOKTASI"
+      pShadow1x: "1X GÖLGE BOYU"
+      pShadow2x: "2X GÖLGE BOYU"
+      pTwilight: "ALACAKARANLIK"
+      pNight: "GECE"
+      daySub: (pct, nextName) => "%${pct} · → ${nextName}"
+      nightSub: nextName => "→ ${nextName}"
+    }
+  }
+
+  source now = clock every 1s
+  source here = android.location
+  source geo = http("https://get.geojs.io/v1/ip/geo.json") every 6h timeout 10s json
+
+  state cachedGeo = null persist
+  on geo first {
+    if value != null && value.latitude != null && value.longitude != null {
+      cachedGeo = {
+        lat: num(value.latitude),
+        lon: num(value.longitude),
+        city: value.city ?? "",
+        region: value.region ?? ""
+      }
+    }
+  }
+
+  let geoInfo = geo != null && geo.latitude != null && geo.longitude != null
+    ? { lat: num(geo.latitude), lon: num(geo.longitude), city: geo.city ?? "", region: geo.region ?? "" }
+    : cachedGeo
+
+  let hasGps = here != null && here.available && here.lat != null && here.lon != null
+  let lat = hasGps ? here.lat : geoInfo != null ? geoInfo.lat : null
+  let lon = hasGps ? here.lon : geoInfo != null ? geoInfo.lon : null
+  let rawPlace = geoInfo == null ? "" : (geoInfo.city != "" && lower(geoInfo.city) != "merkez" ? geoInfo.city : geoInfo.region != "" ? geoInfo.region : geoInfo.city)
+  let locLabel = rawPlace != "" ? rawPlace : str.locFallback
+
+  // Local time and UTC offset in hours
+  let locH = num(fmtTime(now, "H")) ?? 0
+  let locM = num(fmtTime(now, "m")) ?? 0
+  let locS = num(fmtTime(now, "s")) ?? 0
+  let utcH = num(fmtTime(now, "H", "UTC")) ?? 0
+  let utcM = num(fmtTime(now, "m", "UTC")) ?? 0
+  let rawTzDiff = (locH * 60 + locM) - (utcH * 60 + utcM)
+  let tzDiffMin = rawTzDiff > 720 ? rawTzDiff - 1440 : rawTzDiff < -720 ? rawTzDiff + 1440 : rawTzDiff
+  let tzHours = tzDiffMin / 60
+
+  let nowSec = locH * 3600 + locM * 60 + locS
+  let nowMinF = nowSec / 60
+
+  // NOAA solar position equations for today's local solar noon
+  let localMidSec = (now ?? 0) - nowSec
+  let localNoonSec = localMidSec + 43200
+  let jd = localNoonSec / 86400 + 2440587.5
+  let jc = (jd - 2451545) / 36525
+
+  let l0 = ((280.46646 + jc * (36000.76983 + jc * 0.0003032)) % 360 + 360) % 360
+  let mAnom = 357.52911 + jc * (35999.05029 - 0.0001537 * jc)
+  let ecc = 0.016708634 - jc * (0.000042037 + 0.0000001267 * jc)
+  let sunEqC = sin(rad(mAnom)) * (1.914602 - jc * (0.004817 + 0.000014 * jc))
+    + sin(rad(2 * mAnom)) * (0.019993 - 0.000101 * jc)
+    + sin(rad(3 * mAnom)) * 0.000289
+  let sunTrueLon = l0 + sunEqC
+  let omega = 125.04 - 1934.136 * jc
+  let sunAppLon = sunTrueLon - 0.00569 - 0.00478 * sin(rad(omega))
+  let eps0 = 23 + (26 + (21.448 - jc * (46.815 + jc * (0.00059 - jc * 0.001813))) / 60) / 60
+  let eps = eps0 + 0.00256 * cos(rad(omega))
+  let decl = deg(asin(sin(rad(eps)) * sin(rad(sunAppLon))))
+
+  let yVar = pow(tan(rad(eps / 2)), 2)
+  let eot = 4 * deg(
+    yVar * sin(2 * rad(l0))
+    - 2 * ecc * sin(rad(mAnom))
+    + 4 * ecc * yVar * sin(rad(mAnom)) * cos(2 * rad(l0))
+    - 0.5 * yVar * yVar * sin(4 * rad(l0))
+    - 1.25 * ecc * ecc * sin(2 * rad(mAnom))
+  )
+
+  let ready = lat != null && lon != null && now != null
+  let useLat = lat ?? 0
+  let useLon = lon ?? 0
+
+  // Solar noon and solar altitude hour angles
+  let noonMin = 720 - 4 * useLon - eot + tzHours * 60
+  let sinLat = sin(rad(useLat))
+  let cosLat = cos(rad(useLat))
+  let sinDec = sin(rad(decl))
+  let cosDec = cos(rad(decl))
+  let denom = max(cosLat * cosDec, 0.0001)
+
+  // First / Last light: -18° astronomical twilight
+  let haTwilight = 4 * deg(acos(clamp((sin(rad(-18)) - sinLat * sinDec) / denom, -1, 1)))
+  // Sunrise / Sunset: -0.833° horizon crossing
+  let haSun = 4 * deg(acos(clamp((sin(rad(-0.833)) - sinLat * sinDec) / denom, -1, 1)))
+  // 1x shadow length: acot(1 + tan(|lat - decl|))
+  let shadow1xAlt = deg(atan2(1, 1 + tan(rad(abs(useLat - decl)))))
+  let haShadow1x = 4 * deg(acos(clamp((sin(rad(shadow1xAlt)) - sinLat * sinDec) / denom, -1, 1)))
+  // 2x shadow length: acot(2 + tan(|lat - decl|))
+  let shadow2xAlt = deg(atan2(1, 2 + tan(rad(abs(useLat - decl)))))
+  let haShadow2x = 4 * deg(acos(clamp((sin(rad(shadow2xAlt)) - sinLat * sinDec) / denom, -1, 1)))
+  // Solar noon maximum altitude & current live solar elevation angle
+  let solarNoonAlt = deg(asin(clamp(sinLat * sinDec + cosLat * cosDec, -1, 1)))
+  let curHaDeg = (nowMinF - noonMin) / 4
+  let curSunAlt = deg(asin(clamp(sinLat * sinDec + cosLat * cosDec * cos(rad(curHaDeg)), -1, 1)))
+  let curAltStr = "${fixed(curSunAlt, 1)}°"
+
+  let firstLightMin = noonMin - haTwilight
+  let sunriseMin = noonMin - haSun
+  let mShadow2xMin = noonMin - haShadow2x
+  let mShadow1xMin = noonMin - haShadow1x
+  let solarNoonMin = noonMin
+  let shadow1xMin = noonMin + haShadow1x
+  let shadow2xMin = noonMin + haShadow2x
+  let sunsetMin = noonMin + haSun
+  let lastLightMin = noonMin + haTwilight
+
+  let rawList = [
+    { name: str.mFirstLight, min: firstLightMin, alt: -18 },
+    { name: str.mSunrise,    min: sunriseMin,    alt: -0.833 },
+    { name: str.mShadow2x,   min: mShadow2xMin,  alt: shadow2xAlt },
+    { name: str.mShadow1x,   min: mShadow1xMin,  alt: shadow1xAlt },
+    { name: str.mSolarNoon,  min: solarNoonMin,  alt: solarNoonAlt },
+    { name: str.mShadow1x,   min: shadow1xMin,   alt: shadow1xAlt },
+    { name: str.mShadow2x,   min: shadow2xMin,   alt: shadow2xAlt },
+    { name: str.mSunset,     min: sunsetMin,     alt: -0.833 },
+    { name: str.mLastLight,  min: lastLightMin,  alt: -18 }
+  ]
+
+  let milestones = rawList.map(p => {
+    name: p.name,
+    min: p.min,
+    alt: p.alt,
+    rm: (round(p.min) % 1440 + 1440) % 1440
+  }).map(p => {
+    name: p.name,
+    min: p.min,
+    sec: p.rm * 60,
+    hm: "${pad(floor(p.rm / 60), 2, "0")}:${pad(p.rm % 60, 2, "0")}",
+    degStr: "${round(p.alt, 1)}°"
+  })
+
+  // Active solar phase and countdown to next milestone
+  let activeIdx = nowSec >= milestones[8].sec || nowSec < milestones[0].sec ? 8
+    : nowSec < milestones[1].sec ? 0
+    : nowSec < milestones[2].sec ? 1
+    : nowSec < milestones[3].sec ? 2
+    : nowSec < milestones[4].sec ? 3
+    : nowSec < milestones[5].sec ? 4
+    : nowSec < milestones[6].sec ? 5
+    : nowSec < milestones[7].sec ? 6
+    : 7
+  let nextIdx = (activeIdx + 1) % 9
+  let phaseNames = [
+    str.pDawn,
+    str.pAscent,
+    str.pShadow2x,
+    str.pShadow1x,
+    str.pNoon,
+    str.pShadow1x,
+    str.pShadow2x,
+    str.pTwilight,
+    str.pNight
+  ]
+  let activeName = phaseNames[activeIdx]
+  let nextName = milestones[nextIdx].name
+  let nextSec = milestones[nextIdx].sec
+  let remSec = nextSec > nowSec ? nextSec - nowSec : 86400 - nowSec + nextSec
+  let cdH = floor(remSec / 3600)
+  let cdM = floor((remSec % 3600) / 60)
+  let cdS = floor(remSec % 60)
+  let countdownStr = "${pad(cdH, 2, "0")}:${pad(cdM, 2, "0")}:${pad(cdS, 2, "0")}"
+
+  let isDay = nowMinF >= sunriseMin && nowMinF < sunsetMin
+  let daySpan = max(sunsetMin - sunriseMin, 1)
+  let dayFrac = clamp((nowMinF - sunriseMin) / daySpan, 0, 1)
+  let subInfoStr = isDay ? str.daySub(round(dayFrac * 100), nextName) : str.nightSub(nextName)
+
+  // Arc angles: 0° = top (Solar Noon), -90° = Sunrise, +90° = Sunset
+  let twSpan = 32
+  let shadow1xTheta = -90 + clamp((shadow1xMin - sunriseMin) / daySpan, 0.54, 0.88) * 180
+  let shadow2xTheta = max(shadow1xTheta + 10, -90 + clamp((shadow2xMin - sunriseMin) / daySpan, 0.58, 0.96) * 180)
+
+  let colIndigo = #6366f1
+  let colAmber = #f59e0b
+  let colAscent = #22d3ee
+  let colSky = #38bdf8
+  let colShadow1 = #eab308
+  let colSunset = #f97316
+  let colPurple = #9333ea
+  let colNight = #818cf8
+
+  let segColors = [colIndigo, colAmber, colShadow1, colAscent, colSky, colShadow1, colSunset, colPurple, colNight]
+  let activeColor = segColors[activeIdx]
+
+  background: linear(0, 0, 0, 1, [
+    alpha(#0f1629, 0.86),
+    alpha(#090d1a, 0.94)
+  ])
+  padding: 0
+  onTap: if !here.granted { location("request") } else { refresh() }
+
+  Canvas {
+    fill: true
+
+    let vw = 440
+    let vh = 300
+    let sc = min(width / vw, height / vh)
+    let ox = (width - vw * sc) / 2
+    let oy = (height - vh * sc) / 2
+
+    // Subtle top highlight at the widget's real top edge
+    line(40, 0.8, width - 40, 0.8, stroke: alpha(#ffffff, 0.12), width: 1.0)
+
+    translate(ox, oy) {
+      scale(sc, sc, 0, 0) {
+        let cx = 220
+        let cy = 166
+        let R = 108
+
+        // 1. Top-left location badge
+        circle(20, 22, 2.6, fill: alpha(activeColor, 0.9))
+        text(locLabel, 29, 22, size: 10.5, align: start, font: sans, fontWeight: 500, color: alpha(#e2e8f0, 0.72))
+
+        // 2. Sky and night atmospheric fills
+        arc(cx, cy, R - 2, 270, 180, fill: alpha(isDay ? activeColor : colIndigo, isDay ? 0.06 : 0.04))
+        arc(cx, cy, R - 2, 90, 180, fill: alpha(colNight, activeIdx == 8 ? 0.05 : 0.02))
+
+        // Night sky stars
+        if !isDay {
+          for i in range(10) {
+            let a = -82 + hash(i, 1) * 164
+            let r = R * (0.58 + 0.34 * hash(i, 2))
+            circle(cx + r * sin(rad(a)), cy - r * cos(rad(a)), 0.7 + hash(i, 3) * 0.7, fill: alpha(#e2e8f0, 0.22 + 0.22 * hash(i, 4)))
+          }
+        }
+
+        // 3. Horizon line
+        line(26, cy, vw - 26, cy, stroke: alpha(#cbd5e1, 0.28), width: 1.0, cap: round)
+
+        // 4. 9-segment 360° orbital ring
+        let segs = [
+          { s: 270 - twSpan,        sw: twSpan,                        col: colIndigo,  idx: 0 },
+          { s: 270,                 sw: 90 - shadow2xTheta,            col: colAmber,   idx: 1 },
+          { s: 360 - shadow2xTheta, sw: shadow2xTheta - shadow1xTheta, col: colShadow1, idx: 2 },
+          { s: 360 - shadow1xTheta, sw: shadow1xTheta,                 col: colAscent,  idx: 3 },
+          { s: 0,                   sw: shadow1xTheta,                 col: colSky,     idx: 4 },
+          { s: shadow1xTheta,       sw: shadow2xTheta - shadow1xTheta, col: colShadow1, idx: 5 },
+          { s: shadow2xTheta,       sw: 90 - shadow2xTheta,            col: colSunset,  idx: 6 },
+          { s: 90,                  sw: twSpan,                        col: colPurple,  idx: 7 },
+          { s: 90 + twSpan,         sw: 180 - 2 * twSpan,              col: colNight,   idx: 8 }
+        ]
+
+        for seg in segs {
+          let isAct = seg.idx == activeIdx
+          if isAct {
+            arc(cx, cy, R, seg.s, seg.sw, stroke: alpha(seg.col, 0.22), width: 11.0, cap: round)
+            arc(cx, cy, R, seg.s, seg.sw, stroke: seg.col, width: 4.5, cap: round)
+          } else {
+            arc(cx, cy, R, seg.s, seg.sw, stroke: alpha(seg.col, seg.idx == 8 ? 0.30 : 0.42), width: 3.0, cap: round)
+          }
+        }
+
+        // Midnight reference tick at bottom
+        line(cx, cy + R - 3.5, cx, cy + R + 3.5, stroke: alpha(#94a3b8, 0.38), width: 1.1, cap: round)
+
+        // 5. Milestone markers and non-overlapping labels
+        let pThetas = [
+          -90 - twSpan,
+          -90,
+          -shadow2xTheta,
+          -shadow1xTheta,
+          0,
+          shadow1xTheta,
+          shadow2xTheta,
+          90,
+          90 + twSpan
+        ]
+        let dotCols = [colIndigo, colAmber, colShadow1, colAscent, colSky, colShadow1, colSunset, colPurple, colNight]
+
+        // Vertical separation guard between 1x and 2x shadow labels
+        let s1Py = cy - R * cos(rad(shadow1xTheta))
+        let s2Py = cy - R * cos(rad(shadow2xTheta))
+        let s1Ly = clamp(s1Py - 5, 62, 102)
+        let s2Ly = clamp(max(s2Py + 3, s1Ly + 29), 91, 134)
+
+        for p, i in milestones {
+          let th = pThetas[i]
+          let px = cx + R * sin(rad(th))
+          let py = cy - R * cos(rad(th))
+          let isActP = i == activeIdx
+          let isNextP = i == nextIdx
+          let dCol = dotCols[i]
+          let nameCol = isActP ? #ffffff : isNextP ? alpha(#f8fafc, 0.92) : alpha(#cbd5e1, 0.76)
+          let timeCol = isActP ? alpha(#f8fafc, 0.90) : alpha(#94a3b8, 0.78)
+
+          if isActP {
+            circle(px, py, 6.2, fill: alpha(dCol, 0.28))
+          }
+          circle(px, py, isActP ? 3.8 : 3.0, fill: isActP ? #ffffff : dCol)
+          circle(px, py, isActP ? 2.2 : 1.5, fill: isActP ? dCol : #0b1120)
+
+          let timeDeg = "${p.hm} (${p.degStr})"
+          if i == 0 {
+            let lx = px - 16
+            let ly = py + 3
+            text(p.name,  lx, ly - 6, size: 10.2, align: end, font: sans, fontWeight: isActP ? 700 : 500, color: nameCol)
+            text(timeDeg, lx, ly + 7, size: 9.4,  align: end, font: sans, color: timeCol)
+          } else if i == 1 {
+            let lx = px - 16
+            let ly = py - 1
+            text(p.name,  lx, ly - 6, size: 10.5, align: end, font: sans, fontWeight: isActP ? 700 : 500, color: nameCol)
+            text(timeDeg, lx, ly + 7, size: 9.4,  align: end, font: sans, color: timeCol)
+          } else if i == 2 {
+            let lx = px - 15
+            text(p.name,  lx, s2Ly - 6, size: 10.0, align: end, font: sans, fontWeight: isActP ? 700 : 500, color: nameCol)
+            text(timeDeg, lx, s2Ly + 7, size: 9.2,  align: end, font: sans, color: timeCol)
+          } else if i == 3 {
+            let lx = px - 15
+            text(p.name,  lx, s1Ly - 6, size: 10.0, align: end, font: sans, fontWeight: isActP ? 700 : 500, color: nameCol)
+            text(timeDeg, lx, s1Ly + 7, size: 9.2,  align: end, font: sans, color: timeCol)
+          } else if i == 4 {
+            text(p.name,  px, py - 34, size: 10.6, align: center, font: sans, fontWeight: isActP ? 700 : 500, color: nameCol)
+            text(timeDeg, px, py - 21, size: 9.4,  align: center, font: sans, color: timeCol)
+          } else if i == 5 {
+            let lx = px + 15
+            text(p.name,  lx, s1Ly - 6, size: 10.0, align: start, font: sans, fontWeight: isActP ? 700 : 500, color: nameCol)
+            text(timeDeg, lx, s1Ly + 7, size: 9.2,  align: start, font: sans, color: timeCol)
+          } else if i == 6 {
+            let lx = px + 15
+            text(p.name,  lx, s2Ly - 6, size: 10.0, align: start, font: sans, fontWeight: isActP ? 700 : 500, color: nameCol)
+            text(timeDeg, lx, s2Ly + 7, size: 9.2,  align: start, font: sans, color: timeCol)
+          } else if i == 7 {
+            let lx = px + 16
+            let ly = py - 1
+            text(p.name,  lx, ly - 6, size: 10.5, align: start, font: sans, fontWeight: isActP ? 700 : 500, color: nameCol)
+            text(timeDeg, lx, ly + 7, size: 9.4,  align: start, font: sans, color: timeCol)
+          } else {
+            let lx = px + 16
+            let ly = py + 3
+            text(p.name,  lx, ly - 6, size: 10.2, align: start, font: sans, fontWeight: isActP ? 700 : 500, color: nameCol)
+            text(timeDeg, lx, ly + 7, size: 9.4,  align: start, font: sans, color: timeCol)
+          }
+        }
+
+        // 6. Live sun / moon orb along the 360° arc
+        let isTwilightPre = nowMinF >= firstLightMin && nowMinF < sunriseMin
+        let isTwilightPost = nowMinF >= sunsetMin && nowMinF < lastLightMin
+        let deepLen = max((1440 - lastLightMin) + firstLightMin, 1)
+        let deepElap = nowMinF >= lastLightMin ? nowMinF - lastLightMin : (1440 - lastLightMin) + nowMinF
+        let nf = clamp(deepElap / deepLen, 0, 1)
+
+        let curTheta = isDay
+          ? -90 + dayFrac * 180
+          : isTwilightPre
+            ? -90 - twSpan + clamp((nowMinF - firstLightMin) / max(sunriseMin - firstLightMin, 1), 0, 1) * twSpan
+            : isTwilightPost
+              ? 90 + clamp((nowMinF - sunsetMin) / max(lastLightMin - sunsetMin, 1), 0, 1) * twSpan
+              : 90 + twSpan + nf * (180 - 2 * twSpan)
+
+        let orbX = cx + R * sin(rad(curTheta))
+        let orbY = cy - R * cos(rad(curTheta))
+
+        if isDay {
+          circle(orbX, orbY, 16, fill: alpha(#fbbf24, 0.16))
+          for k in range(8) {
+            let ra = rad(k * 45)
+            let sx = sin(ra)
+            let cy2 = cos(ra)
+            line(orbX + 9.0 * sx, orbY - 9.0 * cy2, orbX + 12.2 * sx, orbY - 12.2 * cy2, stroke: alpha(#fde68a, 0.90), width: 1.4, cap: round)
+          }
+          circle(orbX, orbY, 6.4, fill: #fbbf24)
+          circle(orbX, orbY, 3.5, fill: #fef9c3)
+        } else {
+          circle(orbX, orbY, 14, fill: alpha(#818cf8, 0.07))
+          circle(orbX, orbY, 10, fill: alpha(#818cf8, 0.10))
+          circle(orbX, orbY, 6.6, fill: #e2e8f0)
+          circle(orbX + 3.1, orbY - 1.5, 5.5, fill: #0c1222)
+        }
+
+        // Current solar elevation angle beside the orbiting icon
+        if ready {
+          let orbLblR = R - 26
+          let orbLblX = cx + orbLblR * sin(rad(curTheta))
+          let orbLblY = cy - orbLblR * cos(rad(curTheta))
+          rect(orbLblX - 21, orbLblY - 7.5, 42, 15, radius: 7.5, fill: alpha(#0b1120, 0.84), stroke: alpha(isDay ? #fbbf24 : #818cf8, 0.48), width: 0.9)
+          text(curAltStr, orbLblX, orbLblY, size: 8.8, align: center, font: sans, fontWeight: 600, color: isDay ? #fef3c7 : #e2e8f0)
+        }
+
+        // 7. Center readout
+        if ready {
+          text(activeName, cx, cy - 60, size: 12.0, align: center, font: sans, fontWeight: 700, letterSpacing: 1.6, color: activeColor)
+          text(countdownStr, cx, cy - 33, size: 27, align: center, font: sans, fontWeight: 300, color: #f8fafc)
+          text(subInfoStr, cx, cy - 11, size: 10.8, align: center, font: sans, fontWeight: 500, color: alpha(#cbd5e1, 0.80))
+        } else {
+          text("…", cx, cy - 34, size: 24, align: center, font: sans, color: alpha(#cbd5e1, 0.6))
+        }
+      }
+    }
+  }
+}

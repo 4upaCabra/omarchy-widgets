@@ -1,5 +1,5 @@
 widget "led falante" {
-  meta { owl: 19; description: "Painel de LED estilo relógio digital: digite letras, números, palavras ou frases; aparece em LED e fala em voz alta"; version: "1.0"; license: "MIT"; category: "fun" }
+  meta { owl: 19; description: "Painel de LED estilo relógio digital: digite letras, números, palavras ou frases; aparece em LED e fala em voz alta; a voz vem do Google Tradutor (precisa de internet, o texto é enviado ao Google)"; version: "1.0.1"; license: "MIT"; category: "fun" }
   size: 6x6
   minSize: 4x5
   padding: 0
@@ -63,8 +63,8 @@ widget "led falante" {
   let desconhecido = ["#####", "#...#", "#...#", "#...#", "#...#", "#...#", "#####"]
 
   // Tira os acentos para desenhar (a voz continua lendo o texto original).
-  let semAcento = replace(replace(replace(replace(replace(upper(txt), "[ÁÀÂÃÄ]", "A"), "[ÉÈÊË]", "E"), "[ÍÌÎÏ]", "I"), "[ÓÒÔÕÖ]", "O"), "[ÚÙÛÜ]", "U")
-  let letras = matchAll(semAcento, ".")
+  let acentos = {"Á":"A","À":"A","Â":"A","Ã":"A","Ä":"A","É":"E","È":"E","Ê":"E","Ë":"E","Í":"I","Ì":"I","Î":"I","Ï":"I","Ó":"O","Ò":"O","Ô":"O","Õ":"O","Ö":"O","Ú":"U","Ù":"U","Û":"U","Ü":"U"}
+  let letras = matchAll(upper(txt), ".").map(c => get(acentos, c, c))
   let linhas = range(7).map(r => join(letras.map(c => get(fonte, c, desconhecido)[r]), "."))
   let textCols = max(len(letras) * 6 - 1, 0)
 

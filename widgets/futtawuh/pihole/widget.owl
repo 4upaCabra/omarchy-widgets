@@ -1,0 +1,715 @@
+widget "pihole" {
+  // Pi-hole v6 monitor, a port of the "Pi-hole Monitor" Plasma plasmoid: a tile that resizes, and a full
+  // view with every stat, the admin panel, a hold-to-reboot and the settings. Data comes from the bridge
+  // below, a small Python script run in Linux; the password stays in a file only Linux reads.
+  meta { owl: 23; description: "Pi-hole v6 monitor: blocked and queries today, % blocked, clients, system stats, top domains, pause blocking, updates, admin panel and reboot"; version: "1.0"; license: "MIT"; category: "home" }
+  requires { pacman: ["python", "openssh"] }
+  page: 1
+  order: 5
+  size: 3x2
+  minSize: 2x1
+
+  state host = "" persist
+  state port = 80 persist
+  state https = false persist
+  state interval = 5 persist
+  state user = "pihole" persist
+  state tab = "stats"
+  state nonce = 0          // bumped by refresh, restarts the bridge
+  state flashUntil = 0     // the block dot is lit until then
+  state rebootOut = null
+  state pwOut = null
+  state pubkey = null
+  state blockOut = null   // the answer to the last pause or resume
+
+  let widgetVersion = "1.0"   // keep equal to meta's version
+
+  // The Pi-hole bridge, run with python3 -c: logs in with the saved password, polls /api/padd and
+  // prints one JSON line per poll; it reuses its session after a restart and closes it when stopped.
+  // With --blocking on|off|SECONDS it resumes or pauses blocking instead, on the same session.
+  let bridge = """
+import fcntl, json, os, signal, ssl, sys, time, urllib.error, urllib.request
+
+# Pi-hole v6 bridge: logs in with the password in ~/.config/pihole-face/password,
+# polls /api/padd and prints one JSON line per poll.
+#   bridge host port https interval        the live data
+#   bridge --blocking on|off|SECONDS host port https
+#                                          resume blocking, or pause it (for SECONDS)
+
+PWFILE = os.path.expanduser("~/.config/pihole-face/password")
+SIDFILE = os.path.expanduser("~/.config/pihole-face/session")  # reused after a restart, so no seat leaks
+LOGINS = os.path.expanduser("~/.config/pihole-face/logins")  # shared with DNS Invaders
+MAXLOGINS, WINDOW = 3, 1800  # Pi-hole frees an idle seat after 30 min, so this caps our seats at 3
+
+
+def login_wait(who):
+    # The hard cap on new API sessions: at most MAXLOGINS logins in WINDOW seconds for each caller,
+    # counted on disk before the login is sent, so no crash, kill or retry loop can get past it.
+    # Returns 0 (and counts the login) when one is allowed, else the seconds until one is.
+    try:
+        os.makedirs(os.path.dirname(LOGINS), exist_ok=True)
+        old = os.umask(0o077)
+        with open(LOGINS + ".lock", "a") as lk:
+            fcntl.flock(lk, fcntl.LOCK_EX)
+            try:
+                with open(LOGINS) as f:
+                    d = json.load(f)
+            except (OSError, ValueError):
+                d = {}
+            now = time.time()
+            mine = [t for t in d.get(who) or [] if now - WINDOW < t < now + 60]
+            if len(mine) >= MAXLOGINS:
+                os.umask(old)
+                return int(mine[0] + WINDOW - now) + 1
+            d[who] = mine + [now]
+            with open(LOGINS + ".tmp", "w") as f:
+                json.dump(d, f)
+            os.replace(LOGINS + ".tmp", LOGINS)
+        os.umask(old)
+        return 0
+    except OSError:
+        return 60  # can't count: don't log in
+
+
+def emit(o):
+    try:
+        print(json.dumps(o, separators=(",", ":")), flush=True)
+    except BrokenPipeError:  # the widget stopped reading: log out and go
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        (globals().get("bye") or sys.exit)()
+
+
+args = sys.argv[1:]
+action = None
+if args[:1] == ["--blocking"]:
+    action, args = args[1] if len(args) > 1 else "on", args[2:]
+
+host = args[0].strip() if len(args) > 0 else ""
+port = int(args[1]) if len(args) > 1 and args[1].isdigit() else 80
+https = len(args) > 2 and args[2] == "1"
+interval = max(2, int(args[3])) if len(args) > 3 and args[3].isdigit() else 5
+
+if not host:
+    if action:
+        print("error: no Pi-hole set up")
+        sys.exit(1)
+    while True:
+        emit({"state": "setup", "host": "", "port": port})
+        time.sleep(60)
+
+base = ("https" if https else "http") + "://" + host + ":" + str(port) + "/api/"
+ctx = ssl._create_unverified_context() if https else None  # Pi-hole's own cert is self-signed
+sess = {"sid": None, "mtime": None}
+
+
+def pw_mtime():
+    try:
+        return os.path.getmtime(PWFILE)
+    except OSError:
+        return None
+
+
+def save_sid():
+    try:
+        if sess["sid"]:
+            old = os.umask(0o077)
+            with open(SIDFILE, "w") as f:
+                json.dump({"base": base, "mtime": sess["mtime"], "sid": sess["sid"]}, f)
+            os.umask(old)
+        elif os.path.exists(SIDFILE):
+            os.remove(SIDFILE)
+    except OSError:
+        pass
+
+
+def load_sid():
+    try:
+        with open(SIDFILE) as f:
+            d = json.load(f)
+        if d.get("base") == base and d.get("mtime") == pw_mtime():
+            sess["sid"], sess["mtime"] = d.get("sid"), d.get("mtime")
+    except (OSError, ValueError):
+        pass
+
+
+def req(method, path, body=None, timeout=5):
+    data = json.dumps(body).encode() if body is not None else None
+    r = urllib.request.Request(base + path, data=data, method=method)
+    if data is not None:
+        r.add_header("Content-Type", "application/json")
+    if sess["sid"]:
+        r.add_header("X-FTL-SID", sess["sid"])
+    with urllib.request.urlopen(r, timeout=timeout, context=ctx) as resp:
+        raw = resp.read()
+        return json.loads(raw) if raw else {}
+
+
+def get(d, *path, default=None):
+    for p in path:
+        if isinstance(d, dict) and p in d:
+            d = d[p]
+        elif isinstance(d, list) and isinstance(p, int) and len(d) > p:
+            d = d[p]
+        else:
+            return default
+    return d if d is not None else default
+
+
+def why(e):
+    if isinstance(e, urllib.error.HTTPError):
+        if e.code == 429:
+            return "no free API sessions on the Pi-hole (old ones expire after 30 min)"
+        return "wrong password" if e.code == 401 else "API returned HTTP " + str(e.code)
+    return "can't reach " + host + ":" + str(port)
+
+
+def login(who="pihole", keep=True):
+    # returns an error message, or None once sess["sid"] is set; keep=False doesn't save it for others
+    sess["mtime"] = pw_mtime()
+    try:
+        with open(PWFILE) as f:
+            pw = f.read().strip()
+    except OSError:
+        pw = ""
+    if not pw:
+        return "no password set"
+    sess["sid"] = None
+    wait = login_wait(who)
+    if wait:
+        return "too many logins, next try in %d min (this keeps the Pi-hole's API seats free)" % (wait // 60 + 1)
+    try:
+        sid = get(req("POST", "auth", {"password": pw}), "session", "sid")
+    except Exception as e:
+        return why(e)
+    if not sid:
+        return "authentication rejected (check password)"
+    sess["sid"] = sid
+    if keep:
+        save_sid()
+    return None
+
+
+load_sid()
+
+# ── one action: pause or resume blocking, with the shared session ──
+if action:
+    if action == "on":
+        body = {"blocking": True, "timer": None}
+    else:
+        body = {"blocking": False, "timer": int(action) if action.isdigit() else None}
+    fresh = False  # a session of its own, given back when done (the widget's stays the widget's)
+    for attempt in range(2):
+        if not sess["sid"]:
+            err = login("pihole-button", keep=False)
+            if err:
+                print("error: " + err)
+                sys.exit(1)
+            fresh = True
+        try:
+            req("POST", "dns/blocking", body)
+            print("ok " + ("resumed" if action == "on" else "paused"))
+            if fresh:
+                try:
+                    req("DELETE", "auth", timeout=3)
+                except Exception:
+                    pass
+            sys.exit(0)
+        except urllib.error.HTTPError as e:
+            if e.code == 401 and attempt == 0:
+                sess["sid"] = None
+                continue
+            print("error: " + why(e))
+            sys.exit(1)
+        except Exception as e:
+            print("error: " + why(e))
+            sys.exit(1)
+
+
+def close_session():
+    # give the seat back, as the plasmoid does; if that fails, keep the session for the next start
+    if sess["sid"]:
+        try:
+            req("DELETE", "auth", timeout=3)
+        except urllib.error.HTTPError as e:
+            if e.code != 401:  # 401: it had expired already
+                return
+        except Exception:
+            return
+        sess["sid"] = None
+    save_sid()
+
+
+def bye(*_):
+    close_session()
+    sys.exit(0)
+
+
+signal.signal(signal.SIGTERM, bye)
+signal.signal(signal.SIGINT, bye)
+signal.signal(signal.SIGHUP, bye)
+
+# one live bridge at a time: a new one waits for the old one to give its seat back
+_lock = open(SIDFILE + ".lock", "a")
+fcntl.flock(_lock, fcntl.LOCK_EX)
+load_sid()
+
+
+def version(d, part):
+    return get(d, "version", part, "local", "version", default="") or ""
+
+
+def parse(d):
+    blocking = get(d, "blocking")
+    if isinstance(blocking, str):
+        blocking = blocking.lower() == "enabled"
+    privacy = get(d, "config", "privacy_level", default=0) or 0
+    recent = get(d, "recent_blocked", default="")
+    if isinstance(recent, list):
+        recent = recent[0] if recent else ""
+    updates = []
+    for part in ("core", "web", "ftl"):
+        local, remote = version(d, part), get(d, "version", part, "remote", "version", default="") or ""
+        if local and remote and local != remote:
+            updates.append(part + " " + remote)
+    return {
+        "blocked": get(d, "queries", "blocked"),
+        "total": get(d, "queries", "total"),
+        "pct": get(d, "queries", "percent_blocked"),
+        "qpm": get(d, "queries", "query_frequency"),
+        "gravity": get(d, "gravity_size"),
+        "clients": get(d, "active_clients"),
+        "blocking": blocking,
+        "ip": get(d, "iface", "v4", "addr", default=""),
+        "uptime": get(d, "system", "uptime"),
+        "cpu": get(d, "system", "cpu", "%cpu"),
+        "load": get(d, "system", "cpu", "load", "raw", default=[]),
+        "cores": get(d, "system", "cpu", "nprocs"),
+        "ftlCpu": get(d, "system", "ftl", "%cpu"),
+        "mem": get(d, "system", "memory", "ram", "%used"),
+        "temp": get(d, "sensors", "cpu_temp"),
+        "unit": get(d, "sensors", "unit", default="C"),
+        "cache": get(d, "cache", "size"),
+        "dns": (get(d, "config", "dns_port", default=0) or 0) != 0,
+        "privacy": privacy,
+        "topBlocked": "" if privacy >= 1 else (get(d, "top_blocked", default="") or ""),
+        "topDomain": "" if privacy >= 1 else (get(d, "top_domain", default="") or ""),
+        "recentBlocked": "" if privacy >= 1 else (recent or ""),
+        "topClient": "" if privacy >= 2 else (get(d, "top_client", default="") or ""),
+        "name": get(d, "node_name", default="") or "",
+        "model": get(d, "host_model", default="") or "",
+        "core": version(d, "core"),
+        "web": version(d, "web"),
+        "ftl": version(d, "ftl"),
+        "updates": updates,
+    }
+
+
+out = {"state": "connecting", "err": "", "host": host, "port": port, "messages": []}
+backoff = 1
+last_msgs = 0
+
+
+def messages():
+    # Pi-hole's own warnings (Tools > Pi-hole diagnosis), newest first
+    found = []
+    for m in get(req("GET", "info/messages"), "messages", default=[]) or []:
+        text = (m.get("plain") or m.get("html") or "").strip()
+        found.append({"type": (m.get("type") or "").replace("_", " ").lower(), "text": text, "time": m.get("timestamp")})
+    return sorted(found, key=lambda m: -(m["time"] or 0))
+
+
+def fail(msg):
+    global backoff, last_msgs
+    last_msgs = 0
+    out["state"], out["err"], out["t"] = "down", msg, time.time()
+    emit(out)
+    time.sleep(min(backoff, 60))
+    backoff = min(backoff * 2, 60)
+
+
+while True:
+    if pw_mtime() != sess["mtime"]:  # the password changed: log in again
+        close_session()
+    if not sess["sid"]:
+        err = login()
+        if err:
+            fail(err)
+            continue
+        backoff = 1
+    try:
+        out.update(parse(req("GET", "padd")))
+        out["timer"] = None
+        if out["blocking"] is False:  # paused: how long until it comes back on
+            try:
+                out["timer"] = get(req("GET", "dns/blocking"), "timer")
+            except Exception:
+                pass
+        if time.time() - last_msgs > 30:
+            try:
+                out["messages"], last_msgs = messages(), time.time()
+            except Exception:
+                pass
+        out["state"], out["err"] = "online", ""
+    except urllib.error.HTTPError as e:
+        if e.code == 401:  # session expired: log in again now
+            sess["sid"] = None
+            save_sid()
+            continue
+        fail(why(e))
+        continue
+    except Exception as e:
+        fail(why(e))
+        continue
+    out["t"] = time.time()
+    emit(out)
+    time.sleep(interval)
+"""
+  let pwFile = "~/.config/pihole-face/password"
+
+  source k = stream("python3 -c ${sh(bridge)} ${sh(host)} ${int(port)} ${int(https ? 1 : 0)} ${int(interval)} ${int(nonce)}") json
+  source pwSet = cmd("test -s ~/.config/pihole-face/password && echo yes || echo no") every 1m
+
+  let setup = host == ""
+  let fresh = k.host == host && k.port == port
+  let on = !setup && fresh && k.state == "online"
+  let down = !setup && fresh && k.state == "down"
+  let flashing = flashUntil > 0
+  // Pi-hole's own problems: its diagnosis messages, and DNS being off
+  let problems = on ? flatten([k.dns == false ? [{type: "dns", text: "The DNS service is offline", time: null}] : [], k.messages ?? []]) : []
+  let nProblems = len(problems)
+  let err = down ? (k.err ?? "unreachable") : ""
+  let errHint = contains(err, "password") || startsWith(err, "authentication") ? "check the password in settings" : startsWith(err, "no free API") ? "wait, or end old sessions in the web interface (Settings, Web interface / API)" : startsWith(err, "can't reach") ? "check the address in settings, and that the Pi is on and on this network" : startsWith(err, "API returned") ? "the Pi-hole answered with an error: is it Pi-hole v6?" : ""
+  let statusColor = setup ? muted : down ? red : on && nProblems > 0 ? yellow : on ? green : blue
+  let statusWord = setup ? "not set up" : on ? "online" : down ? "error" : "connecting…"
+  let pct = on ? k.pct : null
+  let scheme = https ? "https" : "http"
+  let admin = port == 80 || port == 443 ? "${scheme}://${host}/admin" : "${scheme}://${host}:${port}/admin"
+  let lastBlocked = prev(k.blocked)
+  let blockedHist = history(on && lastBlocked != null ? max(0, k.blocked - lastBlocked) : null, 40)
+  let small = (tileHeight ?? 200) < 120
+  let tall = (tileHeight ?? 0) >= 280
+  let narrow = (tileWidth ?? 300) < 200
+  let hasUpdate = on && len(k.updates ?? []) > 0
+  let paused = on && k.blocking == false
+  let resumesIn = paused && k.timer != null ? max(0, k.timer - 0) : null
+
+  // A query was blocked since the last poll: flash the block dot, as the plasmoid's red dot does.
+  on k.blocked {
+    if old != null && value > old { flashUntil = (k.t ?? 0) + 2 }
+  }
+  at flashUntil { flashUntil = 0 }
+  // after a pause or resume, restart the bridge so the change shows now, not at the next poll
+  on blockOut { nonce = nonce + 1 }
+
+  onTap: { if setup { tab = "settings" }; screen() }
+
+  // ── components ─────────────────────────────────────────
+  component Dots(statusColor, flashing) {
+    Row {
+      gap: 3
+      align: center
+      Text { text: "●"; font: mono; fontSize: 10; color: statusColor }
+      Text { text: "●"; font: mono; fontSize: 10; color: flashing ? red : alpha(red, 0.3) }
+    }
+  }
+
+  component Head(label, note = "") {
+    Row {
+      gap: 6
+      align: center
+      Text { text: label; font: mono; bold: true; color: accent; fontSize: 11; letterSpacing: 1.5 }
+      Text { text: note; font: mono; color: muted; fontSize: 10; weight: 1; align: end; maxLines: 1 }
+    }
+  }
+
+  component Stat(label, value, dot = blue, tint = foreground) {
+    Row {
+      gap: 7
+      align: center
+      Text { text: "●"; font: mono; color: dot; fontSize: 8 }
+      Text { text: label; font: mono; color: muted; fontSize: 12; width: 100; maxLines: 1 }
+      Text { text: value; font: mono; color: tint; fontSize: 12; maxLines: 1; padding: [6, 2]; background: alpha(foreground, 0.07); radius: 3 * corners }
+    }
+  }
+
+  component Field(label) {
+    Text { text: label; font: mono; color: muted; fontSize: 11; letterSpacing: 1 }
+  }
+
+  // ── the tile ───────────────────────────────────────────
+  Column {
+    gap: small ? 2 : 4
+    fill: true
+    Row {
+      gap: 6
+      align: center
+      Text { text: "●"; font: mono; fontSize: 10; color: statusColor }
+      Text { text: "pi-hole"; font: mono; bold: true; color: accent; fontSize: 13; weight: 1; maxLines: 1 }
+      if down {
+        Text { text: "ERR"; font: mono; bold: true; color: red; fontSize: 11 }
+      }
+      if nProblems > 0 {
+        Text { text: "⚠ ${nProblems}"; font: mono; bold: true; color: yellow; fontSize: 11 }
+      }
+      if paused {
+        Text { text: "OFF"; font: mono; bold: true; color: orange; fontSize: 11 }
+      }
+      if hasUpdate {
+        Text { text: "↑"; font: mono; bold: true; color: yellow; fontSize: 12 }
+      }
+      if small && on {
+        Text { text: "${fixed(pct, 1)}%"; font: mono; bold: true; fontSize: 13 }
+      }
+    }
+    if !small {
+      if !on {
+        Spacer { weight: 1 }
+        Text { text: setup ? "> tap to set up" : down ? "> ${err}" : "> ${statusWord}"; font: mono; color: setup ? accent : statusColor; fontSize: 11; maxLines: 3 }
+        Spacer { weight: 1 }
+      } else {
+        Row {
+          align: bottom
+          gap: 4
+          Text { text: fixed(pct, 1); font: mono; fontWeight: 700; fontSize: narrow ? 26 : 32 }
+          Text { text: "% blocked"; font: mono; color: muted; fontSize: 11; padding: [0, 0, 0, 5] }
+        }
+        Row {
+          gap: 10
+          Text { spans: [{text: "▣ ", color: red}, {text: (k.blocked == null ? "?" : fmtNum(k.blocked, {compact: true, digits: 1}))}, {text: narrow ? "" : " blocked", color: muted}]; font: mono; fontSize: 11; maxLines: 1 }
+          Text { spans: [{text: "◇ ", color: blue}, {text: (k.total == null ? "?" : fmtNum(k.total, {compact: true, digits: 1}))}, {text: narrow ? "" : " queries", color: muted}]; font: mono; fontSize: 11; maxLines: 1 }
+        }
+        Text { spans: [{text: "▤ ", color: magenta}, {text: (k.gravity == null ? "?" : fmtNum(k.gravity, {compact: true, digits: 1}))}, {text: narrow ? " domains" : " domains on blocklist", color: muted}]; font: mono; fontSize: 11; maxLines: 1 }
+        if nProblems > 0 {
+          Text { spans: [{text: "⚠ ", color: yellow}, {text: problems[0].text, color: yellow}]; font: mono; fontSize: 11; maxLines: 1 }
+        }
+        if tall {
+          Row {
+            gap: 10
+            Text { spans: [{text: "◉ ", color: cyan}, {text: "${k.clients ?? "?"}"}, {text: " clients", color: muted}]; font: mono; fontSize: 11; maxLines: 1 }
+            Text { spans: [{text: "♨ ", color: orange}, {text: k.temp == null ? "N/A" : "${fixed(k.temp, 1)}°${k.unit}"}]; font: mono; fontSize: 11; maxLines: 1 }
+          }
+          Text { spans: [{text: "↯ ", color: yellow}, {text: k.qpm == null ? "?" : fixed(k.qpm, 1)}, {text: " queries/min", color: muted}]; font: mono; fontSize: 11; maxLines: 1 }
+          Text { text: "blocked per poll"; font: mono; color: muted; fontSize: 10 }
+          Sparkline { values: blockedHist; min: 0; color: red; area: true; fill: width; weight: 1 }
+        } else {
+          Spacer { weight: 1 }
+        }
+      }
+    }
+  }
+
+  // ── the full view ──────────────────────────────────────
+  screen {
+    title: "pi-hole"
+    Column {
+      fill: true
+      gap: 8
+      padding: [4, 4]
+
+      // header
+      Row {
+        gap: 8
+        align: center
+        Dots { statusColor: statusColor; flashing: flashing }
+        Column {
+          weight: 1
+          gap: 0
+          Text { text: "Pi-hole"; font: mono; bold: true; fontSize: 16; color: accent }
+          Text {
+            font: mono; fontSize: 11; color: muted; maxLines: 1
+            text: setup ? "not set up yet" : on ? (k.name != "" ? "${k.name} · online" : "online") + (nProblems > 0 ? " · ⚠ ${nProblems} problem${nProblems == 1 ? "" : "s"}" : "") : "${host}:${port} — ${down ? "error" : statusWord}"
+          }
+        }
+        Text { text: "[ ↻ ]"; font: mono; fontSize: 13; padding: [6, 4]; onTap: nonce = nonce + 1 }
+      }
+
+      // tabs
+      Row {
+        gap: 6
+        Text { text: tab == "stats" ? "[ stats ]" : "  stats  "; font: mono; fontSize: 13; bold: tab == "stats"; color: tab == "stats" ? accent : muted; padding: [6, 4]; onTap: tab = "stats" }
+        Text { text: tab == "settings" ? "[ settings ]" : "  settings  "; font: mono; fontSize: 13; bold: tab == "settings"; color: tab == "settings" ? accent : muted; padding: [6, 4]; onTap: tab = "settings" }
+      }
+
+      Column {
+        weight: 1
+        scroll: true
+        gap: 12
+        onPull: nonce = nonce + 1
+
+        if tab == "stats" {
+          if !on {
+            Column {
+              gap: 6
+              Head { label: setup ? "SETUP" : down ? "ERROR" : "CONNECTING" }
+              Text { text: setup ? "> open settings and enter your Pi-hole's address and password" : down ? "> ${err}" : "> connecting to ${host}:${port}…"; font: mono; fontSize: 12; color: down ? red : muted }
+              if errHint != "" {
+                Text { text: "  ${errHint}"; font: mono; fontSize: 11; color: muted }
+              }
+              if setup || contains(err, "password") || startsWith(err, "authentication") || startsWith(err, "can't reach") {
+                Text { text: "[ go to settings ]"; font: mono; fontSize: 12; color: accent; padding: [0, 4]; onTap: tab = "settings" }
+              }
+            }
+          } else {
+            if nProblems > 0 {
+              Column {
+                gap: 6
+                Head { label: "PROBLEMS"; note: "${nProblems} from Pi-hole" }
+                for p in problems {
+                  Row {
+                    gap: 7
+                    align: top
+                    Text { text: "⚠"; font: mono; color: yellow; fontSize: 12 }
+                    Column {
+                      weight: 1
+                      gap: 1
+                      Text { text: p.text; font: mono; fontSize: 12; color: foreground }
+                      Text { text: p.time == null ? p.type : "${p.type} · ${fmtAgo(p.time, k.t)}"; font: mono; fontSize: 10; color: muted }
+                    }
+                  }
+                }
+                Text { text: "  clear them in the web interface (Tools, Pi-hole diagnosis)"; font: mono; fontSize: 10; color: muted }
+              }
+            }
+            Column {
+              gap: 4
+              Head { label: "STATUS"; note: "hold a button" }
+              Stat { label: "blocking"; value: k.blocking == null ? "…" : k.blocking ? "Enabled" : (resumesIn != null ? "Paused · back in ${fmtDuration(resumesIn)}" : "Disabled"); dot: k.blocking ? green : orange }
+              Row {
+                gap: 8
+                padding: [15, 0, 0, 0]
+                if k.blocking == false {
+                  Text { text: "[ resume blocking ]"; font: mono; fontSize: 12; color: green; padding: [4, 6]; onLongPress: { haptic("light"); blockOut = run("python3 -c ${sh(bridge)} --blocking on ${sh(host)} ${int(port)} ${int(https ? 1 : 0)}") } }
+                } else {
+                  Text { text: "pause:"; font: mono; fontSize: 12; color: muted }
+                  Text { text: "[ 5m ]"; font: mono; fontSize: 12; color: orange; padding: [4, 6]; onLongPress: { haptic("light"); blockOut = run("python3 -c ${sh(bridge)} --blocking 300 ${sh(host)} ${int(port)} ${int(https ? 1 : 0)}") } }
+                  Text { text: "[ 30m ]"; font: mono; fontSize: 12; color: orange; padding: [4, 6]; onLongPress: { haptic("light"); blockOut = run("python3 -c ${sh(bridge)} --blocking 1800 ${sh(host)} ${int(port)} ${int(https ? 1 : 0)}") } }
+                  Text { text: "[ until resumed ]"; font: mono; fontSize: 12; color: red; padding: [4, 6]; onLongPress: { haptic("light"); blockOut = run("python3 -c ${sh(bridge)} --blocking off ${sh(host)} ${int(port)} ${int(https ? 1 : 0)}") } }
+                }
+              }
+              if blockOut != null && !startsWith(trim(blockOut), "ok") {
+                Text { text: trim(blockOut) == "" ? "error: no answer" : trim(blockOut); font: mono; fontSize: 11; color: red; padding: [15, 0, 0, 0] }
+              }
+              Stat { label: "dns"; value: k.dns ? "Active" : "Offline"; dot: k.dns ? green : red }
+              Stat { label: "updates"; value: hasUpdate ? "${join(k.updates, ", ")} available" : "up to date"; dot: hasUpdate ? yellow : green; tint: hasUpdate ? yellow : foreground }
+            }
+            Column {
+              gap: 4
+              Head { label: "TODAY" }
+              Stat { label: "blocked"; value: (k.blocked == null ? "?" : fmtNum(k.blocked, {compact: true, digits: 1})); dot: red }
+              Stat { label: "queries"; value: (k.total == null ? "?" : fmtNum(k.total, {compact: true, digits: 1})); dot: blue }
+              Stat { label: "% blocked"; value: "${fixed(pct, 1)}%"; dot: magenta }
+              Stat { label: "queries/min"; value: k.qpm == null ? "?" : fixed(k.qpm, 1); dot: yellow }
+              Stat { label: "clients"; value: "${k.clients ?? "?"}"; dot: cyan }
+              Stat { label: "last blocked"; value: k.recentBlocked != "" ? k.recentBlocked : "—"; dot: red }
+              Text { text: "blocked per poll"; font: mono; color: muted; fontSize: 10; padding: [15, 4, 0, 0] }
+              Sparkline { values: blockedHist; min: 0; color: red; area: true; height: 48; fill: width }
+            }
+            Column {
+              gap: 4
+              Head { label: "SYSTEM" }
+              Stat { label: "uptime"; value: k.uptime ? fmtDuration(k.uptime) : "?"; dot: blue }
+              Stat { label: "cpu"; value: k.cpu == null ? "?" : (k.ftlCpu == null ? "${fixed(k.cpu, 1)}%" : "${fixed(k.cpu, 1)}%  (ftl ${fixed(k.ftlCpu, 1)}%)"); dot: orange }
+              Stat { label: "load"; value: len(k.load ?? []) < 3 ? "?" : "${fixed(k.load[0], 2)}  ${fixed(k.load[1], 2)}  ${fixed(k.load[2], 2)}${k.cores == null ? "" : k.cores == 1 ? "  · 1 core" : "  · ${k.cores} cores"}"; dot: orange }
+              Stat { label: "mem"; value: k.mem == null ? "?" : "${fixed(k.mem, 1)}%"; dot: orange }
+              Stat {
+                label: "temp"
+                value: k.temp == null ? "N/A" : "${fixed(k.temp, 1)}°${k.unit}"
+                dot: k.temp == null ? muted : k.temp > 80 ? red : k.temp > 70 ? magenta : k.temp > 60 ? blue : cyan
+              }
+              Stat { label: "model"; value: k.model != "" ? k.model : "—"; dot: magenta }
+            }
+            Column {
+              gap: 4
+              Head { label: "NETWORK" }
+              Stat { label: "ip"; value: k.ip != "" ? k.ip : "N/A"; dot: green }
+              Stat { label: "list size"; value: (k.gravity == null ? "?" : fmtNum(k.gravity, {compact: true, digits: 1})); dot: cyan }
+              Stat { label: "cache"; value: (k.cache == null ? "?" : fmtNum(k.cache, {compact: true, digits: 1})); dot: blue }
+            }
+            Column {
+              gap: 4
+              Head { label: "TOP TODAY"; note: k.privacy > 0 ? "privacy level ${k.privacy}" : "" }
+              Stat { label: "blocked"; value: k.topBlocked != "" ? k.topBlocked : "—"; dot: red }
+              Stat { label: "allowed"; value: k.topDomain != "" ? k.topDomain : "—"; dot: green }
+              Stat { label: "client"; value: k.topClient != "" ? k.topClient : "—"; dot: cyan }
+            }
+            Text { text: "Core ${k.core != "" ? k.core : "?"}  ·  Web ${k.web != "" ? k.web : "?"}  ·  FTL ${k.ftl != "" ? k.ftl : "?"}  ·  widget v${widgetVersion}"; font: mono; fontSize: 10; color: alpha(foreground, 0.4); align: center }
+          }
+          if !setup {
+            Row {
+              gap: 12
+              justify: center
+              Text { text: "[ hold for admin panel ]"; font: mono; fontSize: 13; color: blue; padding: [8, 6]; onLongPress: { haptic("light"); url(admin) } }
+              Text {
+                text: "[ hold to reboot ]"
+                font: mono; fontSize: 13; color: orange; padding: [8, 6]
+                onLongPress: {
+                  haptic("strong")
+                  rebootOut = "sending reboot…"
+                  rebootOut = run("ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new ${sh(user)}@${sh(host)} sudo /sbin/reboot 2>&1 && echo 'reboot command sent'")
+                }
+              }
+            }
+            if rebootOut != null {
+              Text { text: trim(rebootOut) == "" ? "reboot failed: no answer" : (contains(rebootOut, "reboot command sent") || rebootOut == "sending reboot…" ? trim(rebootOut) : "reboot failed: ${trim(rebootOut)}"); font: mono; fontSize: 11; color: orange; align: center; maxLines: 3 }
+            }
+          }
+        } else {
+          // ── settings ──
+          Column {
+            gap: 6
+            Head { label: "PI-HOLE" }
+            Field { label: "host or ip" }
+            Input { text: host; placeholder: "192.168.1.2"; fontSize: 14; onSubmit: {
+              if startsWith(lower(trim(value)), "https://") { https = true; if port == 80 { port = 443 } }
+              if contains(split(replace(replace(trim(value), "https://", ""), "http://", ""), "/")[0], ":") { port = int(num(split(split(replace(replace(trim(value), "https://", ""), "http://", ""), "/")[0], ":")[1], port)) }
+              host = trim(split(split(replace(replace(trim(value), "https://", ""), "http://", ""), "/")[0], ":")[0])
+            } }
+            Field { label: "port" }
+            Input { text: "${port}"; placeholder: "80"; fontSize: 14; onSubmit: port = int(num(value, 80)) }
+            Text {
+              text: https ? "[x] use https (self-signed certificates accepted)" : "[ ] use https"
+              font: mono; fontSize: 12; padding: [0, 6]
+              onTap: { https = !https; if https && port == 80 { port = 443 } else { if !https && port == 443 { port = 80 } } }
+            }
+            Field { label: "api password  ${pwSet == "yes" ? "· saved" : "· not set"}" }
+            Input {
+              password: true
+              clear: true
+              placeholder: pwSet == "yes" ? "saved — type to replace" : "the Pi-hole web password or an app password"
+              fontSize: 14
+              onSubmit: pwOut = run("mkdir -p ~/.config/pihole-face && umask 077 && printf %s ${sh(value)} > ~/.config/pihole-face/password && echo saved")
+            }
+            if pwOut != null {
+              Text { text: trim(pwOut) == "saved" ? "> password saved, logging in again" : "> couldn't save: ${pwOut}"; font: mono; fontSize: 11; color: trim(pwOut) == "saved" ? green : red }
+            }
+            Text { text: "It's kept in ~/.config/pihole-face/password (readable only by Linux), never in the widget's settings."; font: mono; fontSize: 10; color: muted }
+            if pwSet == "yes" {
+              Text { text: "[ forget password ]"; font: mono; fontSize: 12; color: red; padding: [0, 4]; onTap: pwOut = run("rm -f ~/.config/pihole-face/password && echo forgotten") }
+            }
+          }
+          Column {
+            gap: 6
+            Head { label: "POLLING"; note: "every ${interval} s" }
+            Slider { value: interval; min: 2; max: 60; step: 1; onChange: interval = value }
+          }
+          Column {
+            gap: 6
+            Head { label: "REBOOT OVER SSH" }
+            Field { label: "ssh user" }
+            Input { text: user; placeholder: "pihole"; fontSize: 14; onSubmit: user = trim(value) }
+            Text { text: "The reboot button runs ssh ${user}@${host == "" ? "host" : host} sudo /sbin/reboot from this phone's Linux. The Pi needs this phone's key in ~/.ssh/authorized_keys and a sudoers rule: ${user} ALL=(ALL) NOPASSWD: /sbin/reboot"; font: mono; fontSize: 10; color: muted }
+            Text {
+              text: "[ show this phone's ssh key ]"; font: mono; fontSize: 12; color: accent; padding: [0, 4]
+              onTap: pubkey = run("mkdir -p ~/.ssh && chmod 700 ~/.ssh && (test -f ~/.ssh/id_ed25519 || ssh-keygen -q -t ed25519 -N '' -C omalauncher-pihole -f ~/.ssh/id_ed25519) && cat ~/.ssh/id_ed25519.pub")
+            }
+            if pubkey != null {
+              Text { text: trim(pubkey); font: mono; fontSize: 10; padding: [8, 6]; background: alpha(foreground, 0.07); radius: 3 * corners }
+              Text { text: "[ share key ]"; font: mono; fontSize: 12; color: accent; padding: [0, 4]; onTap: share(trim(pubkey)) }
+            }
+          }
+        }
+        Spacer { height: 8 }
+      }
+    }
+  }
+}

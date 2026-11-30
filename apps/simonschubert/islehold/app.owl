@@ -1,0 +1,1288 @@
+app "islehold" {
+  // A small turn-based strategy game on an island of square tiles, seen in 3D from above at an angle:
+  // your tribe and two rivals start with a capital and a warrior each. Take the villages, grow your
+  // cities, learn new skills, and be the last tribe with a city standing.
+  //
+  //   drag           moves the view; pinch zooms
+  //   tap a unit     it shows where it can go (dots) and whom it can hit (red squares); tap one
+  //   tap a city     train units there, while nobody stands on it
+  //   tap a resource in your land: harvest it for 2 stars, and its city grows
+  //   capture        a unit that starts its turn on a village or an enemy city can take it
+  //
+  // Stars come in at the start of each turn: a city's level, and one more for a capital. A city
+  // levels up after as many harvests as its level, and each level makes room for one more unit.
+  // Units that sit still for a turn heal. Melee units step into the tile of what they kill.
+  //
+  // Every move, attack, harvest and purchase, the player's and the rivals', is one `cmd`, which
+  // `on cmd` carries out. The rivals think in lets: `aiAct` is what the first of their units that
+  // hasn't finished does, and `eco` what they buy once all have; `every frame` sends one of them
+  // every few tenths of a second, so their turn plays out on the board.
+  //
+  // The ground is one mesh per row of tiles, so its blocks always overlap rightly; trees, mountains,
+  // towns and units stand on it in a second scene, and the markers, health and names are drawn flat
+  // over both, where `project` puts them.
+
+  meta { owl: 23; description: "A small turn-based strategy game on a 3D island: capture villages, grow cities, learn skills and outlast two rival tribes"; version: "1.0"; license: "MIT"; category: "games" }
+  strings {
+    en {
+      turn: n => "TURN ${n}"
+      endTurn: "END TURN"
+      tech: "SKILLS"
+      units: ["Warrior", "Rider", "Archer", "Guard", "Champion"]
+      techs: ["Riding", "Archery", "Shields", "Hunting", "Smithing", "Fishing", "Mining"]
+      unlocks: ["Train riders: two steps a turn", "Train archers: shoot two tiles away", "Train guards: hard to dislodge", "Harvest game in forests", "Train champions: the strongest", "Harvest fish in the water", "Harvest ore on hills"]
+      tribes: ["Ember", "Frost", "Dusk"]
+      you: "you"
+      village: "Village"
+      capital: "capital"
+      capture: "CAPTURE"
+      harvest: "HARVEST · 2★"
+      needs: t => "needs ${t}"
+      level: n => "level ${n}"
+      grows: k => k == 1 ? "1 harvest to grow" : "${k} harvests to grow"
+      terrain: ["Water", "Field", "Forest", "Hill"]
+      resource: ["Fish", "Fruit", "Game", "Ore"]
+      unexplored: "Unexplored"
+      moving: t => "${t} is moving…"
+      hint: "Tap a unit or a city"
+      moveHint: "Tap a dot to move, a red square to attack"
+      moved: "Done for this turn"
+      startHere: "Can capture next turn"
+      full: (n, c) => "Units ${n}/${c}: grow a city for more"
+      occupied: "Someone stands on the city"
+      learned: "LEARNED"
+      locked: t => "after ${t}"
+      won: "VICTORY"
+      lost: "DEFEAT"
+      wonBy: n => "Every city is yours, on turn ${n}"
+      lostBy: n => "Your last city fell on turn ${n}"
+      newGame: "NEW GAME"
+      resume: "RESUME"
+      close: "CLOSE"
+      wins: n => "Games won: ${n}"
+      rivals: "Two rival tribes share this island"
+      cities: n => n == 1 ? "1 city" : "${n} cities"
+    }
+    id {
+      turn: n => "GILIRAN ${n}"
+      endTurn: "AKHIRI GILIRAN"
+      tech: "KEAHLIAN"
+      units: ["Prajurit", "Penunggang", "Pemanah", "Penjaga", "Jawara"]
+      techs: ["Berkuda", "Memanah", "Perisai", "Berburu", "Pandai besi", "Memancing", "Menambang"]
+      unlocks: ["Latih penunggang: dua langkah sekali jalan", "Latih pemanah: menembak dua petak jauhnya", "Latih penjaga: sulit digeser", "Panen hewan buruan di hutan", "Latih jawara: yang terkuat", "Panen ikan di air", "Panen bijih di bukit"]
+      tribes: ["Ember", "Frost", "Dusk"]
+      you: "kamu"
+      village: "Desa"
+      capital: "ibu kota"
+      capture: "REBUT"
+      harvest: "PANEN · 2★"
+      needs: t => "perlu ${t}"
+      level: n => "level ${n}"
+      grows: k => "${k} panen lagi untuk tumbuh"
+      terrain: ["Air", "Padang", "Hutan", "Bukit"]
+      resource: ["Ikan", "Buah", "Buruan", "Bijih"]
+      unexplored: "Belum dijelajahi"
+      moving: t => "${t} sedang bergerak…"
+      hint: "Ketuk unit atau kota"
+      moveHint: "Ketuk titik untuk bergerak, kotak merah untuk menyerang"
+      moved: "Selesai untuk giliran ini"
+      startHere: "Bisa merebut giliran depan"
+      full: (n, c) => "Unit ${n}/${c}: kembangkan kota untuk menambah"
+      occupied: "Ada yang berdiri di kota"
+      learned: "DIPELAJARI"
+      locked: t => "setelah ${t}"
+      won: "MENANG"
+      lost: "KALAH"
+      wonBy: n => "Semua kota milikmu, pada giliran ${n}"
+      lostBy: n => "Kota terakhirmu jatuh pada giliran ${n}"
+      newGame: "PERMAINAN BARU"
+      resume: "LANJUTKAN"
+      close: "TUTUP"
+      wins: n => "Kemenangan: ${n}"
+      rivals: "Dua suku saingan berbagi pulau ini"
+      cities: n => "${n} kota"
+    }
+    es {
+      turn: n => "TURNO ${n}"
+      endTurn: "FIN DEL TURNO"
+      tech: "HABILIDADES"
+      units: ["Guerrero", "Jinete", "Arquero", "Guardia", "Campeón"]
+      techs: ["Equitación", "Arquería", "Escudos", "Caza", "Herrería", "Pesca", "Minería"]
+      unlocks: ["Entrena jinetes: dos pasos por turno", "Entrena arqueros: disparan a dos casillas", "Entrena guardias: difíciles de desalojar", "Cosecha caza en los bosques", "Entrena campeones: los más fuertes", "Cosecha peces en el agua", "Cosecha mineral en las colinas"]
+      tribes: ["Ember", "Frost", "Dusk"]
+      you: "tú"
+      village: "Aldea"
+      capital: "capital"
+      capture: "CONQUISTAR"
+      harvest: "COSECHAR · 2★"
+      needs: t => "requiere ${t}"
+      level: n => "nivel ${n}"
+      grows: k => k == 1 ? "crece con 1 cosecha más" : "crece con ${k} cosechas más"
+      terrain: ["Agua", "Prado", "Bosque", "Colina"]
+      resource: ["Peces", "Fruta", "Caza", "Mineral"]
+      unexplored: "Sin explorar"
+      moving: t => "${t} está moviendo…"
+      hint: "Toca una unidad o una ciudad"
+      moveHint: "Toca un punto para moverte, un cuadro rojo para atacar"
+      moved: "Ya actuó este turno"
+      startHere: "Podrá conquistar el próximo turno"
+      full: (n, c) => "Unidades ${n}/${c}: haz crecer una ciudad para tener más"
+      occupied: "Alguien está en la ciudad"
+      learned: "APRENDIDA"
+      locked: t => "tras ${t}"
+      won: "VICTORIA"
+      lost: "DERROTA"
+      wonBy: n => "Todas las ciudades son tuyas, en el turno ${n}"
+      lostBy: n => "Tu última ciudad cayó en el turno ${n}"
+      newGame: "NUEVA PARTIDA"
+      resume: "CONTINUAR"
+      close: "CERRAR"
+      wins: n => "Partidas ganadas: ${n}"
+      rivals: "Dos tribus rivales comparten esta isla"
+      cities: n => n == 1 ? "1 ciudad" : "${n} ciudades"
+    }
+    pt {
+      turn: n => "TURNO ${n}"
+      endTurn: "ENCERRAR TURNO"
+      tech: "HABILIDADES"
+      units: ["Guerreiro", "Cavaleiro", "Arqueiro", "Guarda", "Campeão"]
+      techs: ["Montaria", "Arqueria", "Escudos", "Caça", "Ferraria", "Pesca", "Mineração"]
+      unlocks: ["Treine cavaleiros: dois passos por turno", "Treine arqueiros: atiram a duas casas", "Treine guardas: difíceis de desalojar", "Colha caça nas florestas", "Treine campeões: os mais fortes", "Colha peixes na água", "Colha minério nas colinas"]
+      tribes: ["Ember", "Frost", "Dusk"]
+      you: "você"
+      village: "Aldeia"
+      capital: "capital"
+      capture: "CONQUISTAR"
+      harvest: "COLHER · 2★"
+      needs: t => "precisa de ${t}"
+      level: n => "nível ${n}"
+      grows: k => k == 1 ? "cresce com mais 1 colheita" : "cresce com mais ${k} colheitas"
+      terrain: ["Água", "Campo", "Floresta", "Colina"]
+      resource: ["Peixes", "Frutas", "Caça", "Minério"]
+      unexplored: "Inexplorado"
+      moving: t => "${t} está se movendo…"
+      hint: "Toque numa unidade ou cidade"
+      moveHint: "Toque num ponto para mover, num quadrado vermelho para atacar"
+      moved: "Já agiu neste turno"
+      startHere: "Pode conquistar no próximo turno"
+      full: (n, c) => "Unidades ${n}/${c}: faça uma cidade crescer para ter mais"
+      occupied: "Há alguém na cidade"
+      learned: "APRENDIDA"
+      locked: t => "depois de ${t}"
+      won: "VITÓRIA"
+      lost: "DERROTA"
+      wonBy: n => "Todas as cidades são suas, no turno ${n}"
+      lostBy: n => "Sua última cidade caiu no turno ${n}"
+      newGame: "NOVO JOGO"
+      resume: "CONTINUAR"
+      close: "FECHAR"
+      wins: n => "Partidas vencidas: ${n}"
+      rivals: "Duas tribos rivais dividem esta ilha"
+      cities: n => n == 1 ? "1 cidade" : "${n} cidades"
+    }
+    de {
+      turn: n => "RUNDE ${n}"
+      endTurn: "ZUG BEENDEN"
+      tech: "FÄHIGKEITEN"
+      units: ["Krieger", "Reiter", "Bogenschütze", "Wache", "Champion"]
+      techs: ["Reiten", "Bogenschießen", "Schilde", "Jagd", "Schmieden", "Fischen", "Bergbau"]
+      unlocks: ["Reiter ausbilden: zwei Schritte pro Zug", "Bogenschützen ausbilden: schießen zwei Felder weit", "Wachen ausbilden: schwer zu vertreiben", "Wild in Wäldern ernten", "Champions ausbilden: die Stärksten", "Fische im Wasser ernten", "Erz auf Hügeln ernten"]
+      tribes: ["Ember", "Frost", "Dusk"]
+      you: "du"
+      village: "Dorf"
+      capital: "Hauptstadt"
+      capture: "EINNEHMEN"
+      harvest: "ERNTEN · 2★"
+      needs: t => "braucht ${t}"
+      level: n => "Stufe ${n}"
+      grows: k => k == 1 ? "wächst nach 1 Ernte" : "wächst nach ${k} Ernten"
+      terrain: ["Wasser", "Feld", "Wald", "Hügel"]
+      resource: ["Fisch", "Früchte", "Wild", "Erz"]
+      unexplored: "Unerforscht"
+      moving: t => "${t} ist am Zug…"
+      hint: "Tippe auf eine Einheit oder eine Stadt"
+      moveHint: "Tippe auf einen Punkt zum Ziehen, auf ein rotes Quadrat zum Angreifen"
+      moved: "Für diese Runde fertig"
+      startHere: "Kann nächste Runde einnehmen"
+      full: (n, c) => "Einheiten ${n}/${c}: lass eine Stadt wachsen für mehr"
+      occupied: "Jemand steht auf der Stadt"
+      learned: "GELERNT"
+      locked: t => "nach ${t}"
+      won: "SIEG"
+      lost: "NIEDERLAGE"
+      wonBy: n => "Alle Städte gehören dir, in Runde ${n}"
+      lostBy: n => "Deine letzte Stadt fiel in Runde ${n}"
+      newGame: "NEUES SPIEL"
+      resume: "WEITER"
+      close: "SCHLIESSEN"
+      wins: n => "Gewonnene Spiele: ${n}"
+      rivals: "Zwei rivalisierende Stämme teilen sich diese Insel"
+      cities: n => n == 1 ? "1 Stadt" : "${n} Städte"
+    }
+    zh {
+      turn: n => "第 ${n} 回合"
+      endTurn: "结束回合"
+      tech: "技能"
+      units: ["战士", "骑手", "弓箭手", "卫兵", "勇士"]
+      techs: ["骑术", "弓术", "盾牌", "狩猎", "锻造", "捕鱼", "采矿"]
+      unlocks: ["训练骑手：每回合走两步", "训练弓箭手：射程两格", "训练卫兵：难以击退", "在森林中收获猎物", "训练勇士：最强的单位", "在水中收获鱼", "在山丘上收获矿石"]
+      tribes: ["Ember", "Frost", "Dusk"]
+      you: "你"
+      village: "村庄"
+      capital: "首都"
+      capture: "占领"
+      harvest: "收获 · 2★"
+      needs: t => "需要${t}"
+      level: n => "${n} 级"
+      grows: k => "再收获 ${k} 次升级"
+      terrain: ["水域", "田野", "森林", "山丘"]
+      resource: ["鱼", "水果", "猎物", "矿石"]
+      unexplored: "未探索"
+      moving: t => "${t}正在行动…"
+      hint: "点按单位或城市"
+      moveHint: "点按圆点移动，点按红框攻击"
+      moved: "本回合已行动"
+      startHere: "下回合可占领"
+      full: (n, c) => "单位 ${n}/${c}：发展城市以获得更多"
+      occupied: "城市上有单位"
+      learned: "已掌握"
+      locked: t => "需先掌握${t}"
+      won: "胜利"
+      lost: "失败"
+      wonBy: n => "第 ${n} 回合，所有城市都归你了"
+      lostBy: n => "你的最后一座城市在第 ${n} 回合陷落"
+      newGame: "新游戏"
+      resume: "继续"
+      close: "关闭"
+      wins: n => "胜利局数：${n}"
+      rivals: "两个敌对部落与你共享这座岛"
+      cities: n => "${n} 座城市"
+    }
+    ru {
+      turn: n => "ХОД ${n}"
+      endTurn: "ЗАВЕРШИТЬ ХОД"
+      tech: "НАВЫКИ"
+      units: ["Воин", "Всадник", "Лучник", "Страж", "Богатырь"]
+      techs: ["Верховая езда", "Стрельба из лука", "Щиты", "Охота", "Кузнечное дело", "Рыболовство", "Горное дело"]
+      unlocks: ["Всадники: два шага за ход", "Лучники: стреляют на две клетки", "Стражи: их трудно выбить", "Добыча дичи в лесах", "Богатыри: самые сильные", "Ловля рыбы в воде", "Добыча руды на холмах"]
+      tribes: ["Ember", "Frost", "Dusk"]
+      you: "вы"
+      village: "Деревня"
+      capital: "столица"
+      capture: "ЗАХВАТИТЬ"
+      harvest: "СОБРАТЬ · 2★"
+      needs: t => "нужно: ${t}"
+      level: n => "уровень ${n}"
+      grows: k => "до роста сборов: ${k}"
+      terrain: ["Вода", "Поле", "Лес", "Холм"]
+      resource: ["Рыба", "Фрукты", "Дичь", "Руда"]
+      unexplored: "Не исследовано"
+      moving: t => "Ходит ${t}…"
+      hint: "Нажмите на отряд или город"
+      moveHint: "Точка — идти, красная рамка — атаковать"
+      moved: "В этот ход уже действовал"
+      startHere: "Сможет захватить в следующий ход"
+      full: (n, c) => "Отряды ${n}/${c}: развивайте город, чтобы было больше"
+      occupied: "На городе кто-то стоит"
+      learned: "ИЗУЧЕНО"
+      locked: t => "после: ${t}"
+      won: "ПОБЕДА"
+      lost: "ПОРАЖЕНИЕ"
+      wonBy: n => "Все города ваши, ход ${n}"
+      lostBy: n => "Ваш последний город пал на ходу ${n}"
+      newGame: "НОВАЯ ИГРА"
+      resume: "ПРОДОЛЖИТЬ"
+      close: "ЗАКРЫТЬ"
+      wins: n => "Побед: ${n}"
+      rivals: "Два соперничающих племени делят этот остров"
+      cities: n => "городов: ${n}"
+    }
+    ja {
+      turn: n => "ターン ${n}"
+      endTurn: "ターン終了"
+      tech: "スキル"
+      units: ["戦士", "騎手", "弓兵", "衛兵", "勇者"]
+      techs: ["乗馬", "弓術", "盾", "狩猟", "鍛冶", "漁業", "採掘"]
+      unlocks: ["騎手を訓練：1ターンに2マス移動", "弓兵を訓練：2マス先まで射撃", "衛兵を訓練：なかなか倒れない", "森で獲物を収穫", "勇者を訓練：最強のユニット", "水辺で魚を収穫", "丘で鉱石を収穫"]
+      tribes: ["Ember", "Frost", "Dusk"]
+      you: "あなた"
+      village: "村"
+      capital: "首都"
+      capture: "占領"
+      harvest: "収穫 · 2★"
+      needs: t => "${t}が必要"
+      level: n => "レベル ${n}"
+      grows: k => "あと${k}回の収穫で成長"
+      terrain: ["水", "野原", "森", "丘"]
+      resource: ["魚", "果物", "獲物", "鉱石"]
+      unexplored: "未探索"
+      moving: t => "${t}が行動中…"
+      hint: "ユニットか都市をタップ"
+      moveHint: "点をタップで移動、赤い枠をタップで攻撃"
+      moved: "このターンは行動済み"
+      startHere: "次のターンに占領できます"
+      full: (n, c) => "ユニット ${n}/${c}：都市を育てると増やせます"
+      occupied: "都市の上にユニットがいます"
+      learned: "習得済み"
+      locked: t => "${t}の後"
+      won: "勝利"
+      lost: "敗北"
+      wonBy: n => "ターン${n}で全都市を制覇"
+      lostBy: n => "ターン${n}で最後の都市が陥落"
+      newGame: "新しいゲーム"
+      resume: "続ける"
+      close: "閉じる"
+      wins: n => "勝利数：${n}"
+      rivals: "2つのライバル部族がこの島にいます"
+      cities: n => "都市 ${n}"
+    }
+    uk {
+      turn: n => "ХІД ${n}"
+      endTurn: "ЗАВЕРШИТИ ХІД"
+      tech: "НАВИЧКИ"
+      units: ["Воїн", "Вершник", "Лучник", "Вартовий", "Богатир"]
+      techs: ["Верхова їзда", "Стрільба з лука", "Щити", "Полювання", "Ковальство", "Рибальство", "Гірництво"]
+      unlocks: ["Вершники: два кроки за хід", "Лучники: стріляють на дві клітинки", "Вартові: їх важко вибити", "Збирайте дичину в лісах", "Богатирі: найсильніші", "Збирайте рибу у воді", "Збирайте руду на пагорбах"]
+      tribes: ["Ember", "Frost", "Dusk"]
+      you: "ви"
+      village: "Село"
+      capital: "столиця"
+      capture: "ЗАХОПИТИ"
+      harvest: "ЗІБРАТИ · 2★"
+      needs: t => "потрібно: ${t}"
+      level: n => "рівень ${n}"
+      grows: k => "до росту зборів: ${k}"
+      terrain: ["Вода", "Поле", "Ліс", "Пагорб"]
+      resource: ["Риба", "Фрукти", "Дичина", "Руда"]
+      unexplored: "Не досліджено"
+      moving: t => "Ходить ${t}…"
+      hint: "Торкніться загону або міста"
+      moveHint: "Точка — іти, червона рамка — атакувати"
+      moved: "У цей хід уже діяв"
+      startHere: "Зможе захопити наступного ходу"
+      full: (n, c) => "Загони ${n}/${c}: розвивайте місто, щоб було більше"
+      occupied: "На місті хтось стоїть"
+      learned: "ВИВЧЕНО"
+      locked: t => "після: ${t}"
+      won: "ПЕРЕМОГА"
+      lost: "ПОРАЗКА"
+      wonBy: n => "Усі міста ваші, хід ${n}"
+      lostBy: n => "Ваше останнє місто впало на ходу ${n}"
+      newGame: "НОВА ГРА"
+      resume: "ПРОДОВЖИТИ"
+      close: "ЗАКРИТИ"
+      wins: n => "Перемог: ${n}"
+      rivals: "Два ворожі племена ділять цей острів"
+      cities: n => "міст: ${n}"
+    }
+    fr {
+      turn: n => "TOUR ${n}"
+      endTurn: "FIN DU TOUR"
+      tech: "SAVOIRS"
+      units: ["Guerrier", "Cavalier", "Archer", "Garde", "Champion"]
+      techs: ["Équitation", "Tir à l'arc", "Boucliers", "Chasse", "Forge", "Pêche", "Mines"]
+      unlocks: ["Former des cavaliers : deux pas par tour", "Former des archers : tirent à deux cases", "Former des gardes : durs à déloger", "Récolter le gibier en forêt", "Former des champions : les plus forts", "Récolter les poissons dans l'eau", "Récolter le minerai sur les collines"]
+      tribes: ["Ember", "Frost", "Dusk"]
+      you: "toi"
+      village: "Village"
+      capital: "capitale"
+      capture: "PRENDRE"
+      harvest: "RÉCOLTER · 2★"
+      needs: t => "il faut ${t}"
+      level: n => "niveau ${n}"
+      grows: k => k == 1 ? "grandit après 1 récolte" : "grandit après ${k} récoltes"
+      terrain: ["Eau", "Prairie", "Forêt", "Colline"]
+      resource: ["Poissons", "Fruits", "Gibier", "Minerai"]
+      unexplored: "Inexploré"
+      moving: t => "${t} joue…"
+      hint: "Touche une unité ou une ville"
+      moveHint: "Touche un point pour bouger, un carré rouge pour attaquer"
+      moved: "A fini pour ce tour"
+      startHere: "Pourra prendre au prochain tour"
+      full: (n, c) => "Unités ${n}/${c} : fais grandir une ville pour en avoir plus"
+      occupied: "Quelqu'un se tient sur la ville"
+      learned: "APPRIS"
+      locked: t => "après ${t}"
+      won: "VICTOIRE"
+      lost: "DÉFAITE"
+      wonBy: n => "Toutes les villes sont à toi, au tour ${n}"
+      lostBy: n => "Ta dernière ville est tombée au tour ${n}"
+      newGame: "NOUVELLE PARTIE"
+      resume: "REPRENDRE"
+      close: "FERMER"
+      wins: n => "Parties gagnées : ${n}"
+      rivals: "Deux tribus rivales partagent cette île"
+      cities: n => n == 1 ? "1 ville" : "${n} villes"
+    }
+    tr {
+      turn: n => "TUR ${n}"
+      endTurn: "TURU BİTİR"
+      tech: "BECERİLER"
+      units: ["Savaşçı", "Atlı", "Okçu", "Muhafız", "Şampiyon"]
+      techs: ["Binicilik", "Okçuluk", "Kalkanlar", "Avcılık", "Demircilik", "Balıkçılık", "Madencilik"]
+      unlocks: ["Atlı eğit: turda iki adım", "Okçu eğit: iki kare öteye atar", "Muhafız eğit: yerinden sökmek zor", "Ormanlarda av topla", "Şampiyon eğit: en güçlüsü", "Sudan balık topla", "Tepelerden maden topla"]
+      tribes: ["Ember", "Frost", "Dusk"]
+      you: "sen"
+      village: "Köy"
+      capital: "başkent"
+      capture: "ELE GEÇİR"
+      harvest: "TOPLA · 2★"
+      needs: t => "${t} gerekir"
+      level: n => "seviye ${n}"
+      grows: k => "büyümeye ${k} hasat"
+      terrain: ["Su", "Çayır", "Orman", "Tepe"]
+      resource: ["Balık", "Meyve", "Av", "Maden"]
+      unexplored: "Keşfedilmedi"
+      moving: t => "${t} hamle yapıyor…"
+      hint: "Bir birime ya da şehre dokun"
+      moveHint: "Gitmek için noktaya, saldırmak için kırmızı kareye dokun"
+      moved: "Bu tur için bitti"
+      startHere: "Gelecek tur ele geçirebilir"
+      full: (n, c) => "Birlikler ${n}/${c}: daha fazlası için bir şehri büyüt"
+      occupied: "Şehirde biri duruyor"
+      learned: "ÖĞRENİLDİ"
+      locked: t => "${t} sonrası"
+      won: "ZAFER"
+      lost: "YENİLGİ"
+      wonBy: n => "${n}. turda bütün şehirler senin"
+      lostBy: n => "Son şehrin ${n}. turda düştü"
+      newGame: "YENİ OYUN"
+      resume: "DEVAM"
+      close: "KAPAT"
+      wins: n => "Kazanılan oyun: ${n}"
+      rivals: "İki rakip kabile bu adayı paylaşıyor"
+      cities: n => "${n} şehir"
+    }
+    it {
+      turn: n => "TURNO ${n}"
+      endTurn: "FINE TURNO"
+      tech: "ABILITÀ"
+      units: ["Guerriero", "Cavaliere", "Arciere", "Guardia", "Campione"]
+      techs: ["Equitazione", "Tiro con l'arco", "Scudi", "Caccia", "Forgiatura", "Pesca", "Miniere"]
+      unlocks: ["Addestra cavalieri: due passi a turno", "Addestra arcieri: tirano a due caselle", "Addestra guardie: difficili da scacciare", "Raccogli selvaggina nei boschi", "Addestra campioni: i più forti", "Raccogli pesci nell'acqua", "Raccogli minerale sulle colline"]
+      tribes: ["Ember", "Frost", "Dusk"]
+      you: "tu"
+      village: "Villaggio"
+      capital: "capitale"
+      capture: "CONQUISTA"
+      harvest: "RACCOGLI · 2★"
+      needs: t => "serve ${t}"
+      level: n => "livello ${n}"
+      grows: k => k == 1 ? "cresce dopo 1 raccolto" : "cresce dopo ${k} raccolti"
+      terrain: ["Acqua", "Prato", "Bosco", "Collina"]
+      resource: ["Pesci", "Frutta", "Selvaggina", "Minerale"]
+      unexplored: "Inesplorato"
+      moving: t => "${t} sta muovendo…"
+      hint: "Tocca un'unità o una città"
+      moveHint: "Tocca un punto per muovere, un riquadro rosso per attaccare"
+      moved: "Ha finito per questo turno"
+      startHere: "Potrà conquistare al prossimo turno"
+      full: (n, c) => "Unità ${n}/${c}: fai crescere una città per averne di più"
+      occupied: "Qualcuno è sulla città"
+      learned: "APPRESA"
+      locked: t => "dopo ${t}"
+      won: "VITTORIA"
+      lost: "SCONFITTA"
+      wonBy: n => "Tutte le città sono tue, al turno ${n}"
+      lostBy: n => "La tua ultima città è caduta al turno ${n}"
+      newGame: "NUOVA PARTITA"
+      resume: "RIPRENDI"
+      close: "CHIUDI"
+      wins: n => "Partite vinte: ${n}"
+      rivals: "Due tribù rivali condividono quest'isola"
+      cities: n => n == 1 ? "1 città" : "${n} città"
+    }
+  }
+  // The header row below is the game's own.
+  title: ""
+  // a grassy block of island on the sea, a pine, a house with a red roof and a flag
+  icon: """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+    <rect width="256" height="256" rx="56" fill="#2C7CB8"/>
+    <path d="M128 92l92 46-92 46-92-46z" fill="#8FCB4F"/>
+    <path d="M36 138l92 46v34l-92-46z" fill="#8A6740"/>
+    <path d="M220 138l-92 46v34l92-46z" fill="#6E5132"/>
+    <path d="M64 142l20-62 20 62z" fill="#2E7D3A"/>
+    <path d="M84 80l20 62H84z" fill="#246430"/>
+    <path d="M136 150h40v-28h-40z" fill="#F3E9D2"/>
+    <path d="M176 150h14v-28h-14z" fill="#D9CCB0"/>
+    <path d="M130 124l26-26 26 26z" fill="#F07B3F"/>
+    <path d="M156 98l26 26h12l-24-26z" fill="#B8552A"/>
+    <rect x="112" y="40" width="7" height="70" fill="#F3E9D2"/>
+    <path d="M119 40h38l-10 12 10 12h-38z" fill="#F07B3F"/>
+  </svg>"""
+  let FONT = "https://raw.githubusercontent.com/google/fonts/main/ofl/lilitaone/LilitaOne-Regular.ttf"
+
+  // ---- the island: 12 x 12 square tiles; a tile's eight neighbours are a step away ---------------
+  let N = 144
+  let COL = range(144).map(i => i % 12)
+  let ROW = range(144).map(i => floor(i / 12))
+  let NB = range(144).map(i => [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]].filter(o => COL[i] + o[0] >= 0 && COL[i] + o[0] < 12 && ROW[i] + o[1] >= 0 && ROW[i] + o[1] < 12).map(o => i + o[0] + o[1] * 12))
+
+  // ---- rules ------------------------------------------------------------------------------------
+  // per unit: cost, attack, defence, health, steps, range, the skill that unlocks it
+  let UK = [
+    {c: 2, a: 2, d: 2, h: 10, m: 1, r: 1, t: -1},
+    {c: 3, a: 2, d: 1, h: 10, m: 2, r: 1, t: 0},
+    {c: 3, a: 2, d: 1, h: 10, m: 1, r: 2, t: 1},
+    {c: 4, a: 1, d: 3, h: 15, m: 1, r: 1, t: 2},
+    {c: 7, a: 4, d: 3, h: 15, m: 1, r: 1, t: 4}
+  ]
+  // per skill: its cost (one more for each city past the first) and the skill it needs first
+  let TK = [{c: 4, n: -1}, {c: 5, n: -1}, {c: 5, n: -1}, {c: 4, n: -1}, {c: 8, n: 6}, {c: 4, n: -1}, {c: 5, n: -1}]
+  // the skill harvesting needs, by terrain: water fishing, field nothing, forest hunting, hill mining
+  let HT = [5, -1, 3, 6]
+  let TRIBE = [#F07B3F, #3FA7F0, #B266E8]
+  let TRIBE_D = [#A44A1E, #1F6A9E, #6E3596]
+  let NEUTRAL = #A9A39A
+  let GOLD = #F5C242
+  let INK = #17202B
+  let PANEL = #22303F
+  let PANEL_D = #121A23
+  let SYL1 = ["Ka", "Lo", "Mi", "Ru", "Sen", "Ta", "Vo", "Yel", "Bri", "Dun", "Or", "Pel"]
+  let SYL2 = ["ra", "mo", "th", "lin", "dor", "sa", "ven", "ka", "rum", "wick", "holm", "ford"]
+
+  // ---- the game, kept across restarts -------------------------------------------------------------
+  state seed = 0 persist
+  // terrain per tile: 0 water, 1 field, 2 forest, 3 hill; and whether it still has a resource
+  state ter = [] persist
+  state res = [] persist
+  // {t: tile, o: owner (-1 a village), lv, pop: harvests toward the next level, cap: a capital}
+  state cities = [] persist
+  // {id, k: kind, o: owner, t: tile, hp, mv: moved, ac: attacked or captured, dn: the rivals' unit is done}
+  state units = [] persist
+  state stars = [3, 3, 3] persist
+  state techs = [[], [], []] persist
+  // the tiles the player has seen
+  state seen = [] persist
+  state turn = 1 persist
+  // whose turn: 0 the player, 1 and 2 the rivals; fresh until its stars and healing are in
+  state phase = 0 persist
+  state fresh = true persist
+  state over = "" persist
+  state nid = 3 persist
+  state wins = 0 persist
+  // the view: the point of the island at its middle, and how far away the camera is
+  state camX = 0 persist
+  state camZ = 0 persist
+  state zoom = 13 persist
+  state sel = -1
+  state panel = ""
+  state cmd = {a: "", n: 0}
+  // the fingers on the board: one pans, two zoom, one that lifts without moving taps
+  state tch = {n: 0, x: 0, y: 0, moved: false, multi: false, d: 0}
+  state tapAt = {x: 0, y: 0, n: 0}
+  // the game's own clock, for the rivals' pace and the animations
+  state clk = 0
+  state nextAt = 0
+  // the unit sliding into its tile, and the damage floating up
+  state fx = {id: -1, from: -1, at: -10}
+  state hits = []
+
+  // ---- a new island -----------------------------------------------------------------------------
+  when len(ter) == 0 {
+    let sd = random(1000000)
+    let fx0 = random(2)
+    let fy0 = random(2)
+    // three corners of a triangle, mirrored at random; the player gets one of them at random
+    let caps = shuffle([[2, 2], [9, 4], [4, 9]]).map(p => (fy0 == 1 ? 11 - p[1] : p[1]) * 12 + (fx0 == 1 ? 11 - p[0] : p[0]))
+    let h = range(144).map(i => hash(sd, i))
+    let e = range(144).map(i => (h[i] * 2 + sum(NB[i].map(j => h[j]))) / (2 + len(NB[i])) - (COL[i] == 0 || COL[i] == 11 || ROW[i] == 0 || ROW[i] == 11 ? 0.2 : 0))
+    let near = range(144).map(i => any(caps, c => max(abs(COL[c] - COL[i]), abs(ROW[c] - ROW[i])) <= 1))
+    let land0 = range(144).map(i => near[i] || e[i] >= 0.47)
+    let cand = shuffle(range(144).filter(i => land0[i] && COL[i] > 0 && COL[i] < 11 && ROW[i] > 0 && ROW[i] < 11))
+    let vil = cand.reduce((acc, i) => len(acc) < 10 && all(caps + acc, c => max(abs(COL[c] - COL[i]), abs(ROW[c] - ROW[i])) >= 3) ? acc + [i] : acc, [])
+    // land along the straight line between every two capitals, and from each village to its
+    // nearest capital, so nobody is cut off by water
+    let pairs = [[caps[0], caps[1]], [caps[1], caps[2]], [caps[0], caps[2]]] + vil.map(v => [v, caps.sortBy(c => max(abs(COL[c] - COL[v]), abs(ROW[c] - ROW[v])))[0]])
+    let land = range(144).map(i => land0[i] || any(pairs, p => [clamp(((COL[i] - COL[p[0]]) * (COL[p[1]] - COL[p[0]]) + (ROW[i] - ROW[p[0]]) * (ROW[p[1]] - ROW[p[0]])) / max(1, (COL[p[1]] - COL[p[0]]) * (COL[p[1]] - COL[p[0]]) + (ROW[p[1]] - ROW[p[0]]) * (ROW[p[1]] - ROW[p[0]])), 0, 1)].map(t => pow(COL[i] - COL[p[0]] - t * (COL[p[1]] - COL[p[0]]), 2) + pow(ROW[i] - ROW[p[0]] - t * (ROW[p[1]] - ROW[p[0]]), 2) <= 0.56)[0]))
+    let town = range(144).map(i => indexOf(caps, i) >= 0 || indexOf(vil, i) >= 0)
+    let t2 = range(144).map(i => !land[i] ? 0 : town[i] ? 1 : hash(sd, i, 2) < 0.14 ? 3 : hash(sd, i, 1) < 0.3 ? 2 : 1)
+    // water only holds fish next to land
+    res = range(144).map(i => !town[i] && (t2[i] > 0 || any(NB[i], j => t2[j] > 0)) && hash(sd, i, 3) < (near[i] ? 0.6 : 0.4))
+    cities = caps.map((t, o) => {t: t, o: o, lv: 1, pop: 0, cap: true}) + vil.map(t => {t: t, o: -1, lv: 1, pop: 0, cap: false})
+    units = caps.map((t, o) => {id: o, k: 0, o: o, t: t, hp: 10, mv: false, ac: false, dn: false})
+    seen = range(144).map(i => max(abs(COL[caps[0]] - COL[i]), abs(ROW[caps[0]] - ROW[i])) <= 2)
+    stars = [3, 3, 3]
+    techs = [[], [], []]
+    turn = 1
+    phase = 0
+    fresh = true
+    over = ""
+    nid = 3
+    sel = caps[0]
+    panel = ""
+    hits = []
+    camX = COL[caps[0]] - 5.5
+    camZ = ROW[caps[0]] - 5.5
+    zoom = 13
+    seed = sd
+    ter = t2
+  }
+
+  // ---- what stands where ----------------------------------------------------------------------------
+  let UAT = units.reduce((acc, u, k) => set(acc, u.t, k), range(144).map(i => -1))
+  let CAT = cities.reduce((acc, c, k) => set(acc, c.t, k), range(144).map(i => -1))
+  // the city whose land a tile is: one step round a city, two from level 3
+  let OWNC = range(144).map(j => indexOf(cities.map(c => max(abs(COL[c.t] - COL[j]), abs(ROW[c.t] - ROW[j])) <= (c.lv >= 3 ? 2 : 1)), true))
+  let NCITY = [0, 1, 2].map(o => count(cities, c => c.o == o))
+  let NUNIT = [0, 1, 2].map(o => count(units, u => u.o == o))
+  let CAP = [0, 1, 2].map(o => sum(cities.filter(c => c.o == o).map(c => c.lv + 1)))
+  let INCOME = [0, 1, 2].map(o => sum(cities.filter(c => c.o == o).map(c => c.lv + (c.cap ? 1 : 0))))
+  let CNAME = cities.map(c => SYL1[floor(hash(seed, c.t, 5) * 12)] + SYL2[floor(hash(seed, c.t, 6) * 12)])
+
+  // ---- the unit whose turn it is: the player's selected one, or the rivals' next ----------------------
+  let ready = over == "" && !fresh
+  let su = sel >= 0 && (seen[sel] ?? false) ? UAT[sel] : -1
+  let mine = ready && phase == 0 && su >= 0 && units[su].o == 0
+  let aiIdx = ready && phase > 0 ? indexOf(units.map(u => u.o == phase && !u.dn), true) : -1
+  let au = phase == 0 ? (mine ? su : -1) : aiIdx
+  let A = au >= 0 ? units[au] : null
+  let AK = A != null ? UK[A.k] : null
+  // tiles next to one of the other tribes' units, where a rider has to stop
+  let ZOC = A == null ? [] : range(144).map(j => any(NB[j], n => UAT[n] >= 0 && units[UAT[n]].o != A.o))
+  let step1 = A == null || A.mv || A.ac ? [] : NB[A.t].filter(j => ter[j] != 0 && UAT[j] < 0)
+  let step2 = AK != null && AK.m >= 2 ? flatten(step1.filter(j => ter[j] == 1 && !ZOC[j]).map(j => NB[j].filter(n => n != A.t && ter[n] != 0 && UAT[n] < 0))) : []
+  let reach = unique(step1 + step2)
+  // the player can only hit what they can see
+  let targets = A == null || A.ac ? [] : range(len(units)).filter(k => units[k].o != A.o && max(abs(COL[A.t] - COL[units[k].t]), abs(ROW[A.t] - ROW[units[k].t])) <= AK.r && (A.o != 0 || (seen[units[k].t] ?? false)))
+  let onCity = A != null ? CAT[A.t] : -1
+  let canCap = A != null && !A.mv && !A.ac && onCity >= 0 && cities[onCity].o != A.o
+
+  // ---- the rivals' minds ------------------------------------------------------------------------------
+  // the unit's force: attack, and the target's defence (half again on a hill or in a city), both
+  // weaker as their health runs down
+  let aF = A != null ? AK.a * (0.5 + 0.5 * A.hp / AK.h) : 0
+  // the expected damage on each target, then the one to hit: a kill first, else the most harm
+  let tDmg = phase == 0 ? [] : targets.map(k => max(1, round(5 * aF * aF / (aF + UK[units[k].k].d * (ter[units[k].t] == 3 || CAT[units[k].t] >= 0 ? 1.5 : 1) * (0.5 + 0.5 * units[k].hp / UK[units[k].k].h)))))
+  let aiTarget = phase == 0 ? -1 : range(len(targets)).sortBy(n => -(tDmg[n] + (tDmg[n] >= units[targets[n]].hp ? 100 : 0) - units[targets[n]].hp * 0.1)).map(n => targets[n])[0] ?? -1
+  let goals = A == null || phase == 0 ? [] : cities.filter(c => c.o != A.o).map(c => c.t) + units.filter(v => v.o != A.o).map(v => v.t)
+  let goal = A == null ? -1 : goals.sortBy(g => max(abs(COL[A.t] - COL[g]), abs(ROW[A.t] - ROW[g])) + hash(seed, A.id, g) * 0.5)[0] ?? -1
+  let gd = goal < 0 ? 99 : max(abs(COL[A.t] - COL[goal]), abs(ROW[A.t] - ROW[goal]))
+  let aiMove = goal < 0 ? -1 : reach.sortBy(j => max(abs(COL[j] - COL[goal]), abs(ROW[j] - ROW[goal])) * 10 + (abs(COL[j] - COL[goal]) + abs(ROW[j] - ROW[goal])) - (CAT[j] >= 0 && cities[CAT[j]].o != A.o ? 25 : 0) - (ter[j] == 3 ? 2 : 0) + hash(seed, turn, j) * 3)[0] ?? -1
+  let moveOn = aiMove >= 0 && (max(abs(COL[aiMove] - COL[goal]), abs(ROW[aiMove] - ROW[goal])) < gd || (CAT[aiMove] >= 0 && cities[CAT[aiMove]].o != A.o))
+  let aiAct = aiIdx < 0 ? null : canCap ? {a: "cap", u: aiIdx} : len(targets) > 0 && aiTarget >= 0 ? {a: "atk", u: aiIdx, v: aiTarget} : !A.mv && moveOn ? {a: "move", u: aiIdx, to: aiMove} : {a: "rest", u: aiIdx}
+  // once every unit is done: train, harvest or learn, one at a time, then end the turn
+  let ao = phase
+  let eon = ready && phase > 0 && aiIdx < 0
+  let freeC = eon ? range(len(cities)).filter(k => cities[k].o == ao && UAT[cities[k].t] < 0) : []
+  let okK = eon ? range(5).filter(k => (UK[k].t < 0 || indexOf(techs[ao], UK[k].t) >= 0) && UK[k].c <= stars[ao]) : []
+  let room = eon && NUNIT[ao] < CAP[ao]
+  let aiKind = okK.sortBy(k => -(UK[k].a * 2 + UK[k].d + UK[k].m + UK[k].r) - hash(seed, turn, ao, k) * 4)[0]
+  let aiCity = freeC.sortBy(k => hash(seed, turn, k))[0]
+  let harvT = eon ? range(144).filter(j => res[j] && OWNC[j] >= 0 && cities[OWNC[j]].o == ao && (HT[ter[j]] < 0 || indexOf(techs[ao], HT[ter[j]]) >= 0)) : []
+  let aiTech = eon ? [0, 3, 6, 1, 2, 5, 4].filter(k => indexOf(techs[ao], k) < 0 && (TK[k].n < 0 || indexOf(techs[ao], TK[k].n) >= 0))[0] : null
+  let aiTechCost = aiTech == null ? 999 : TK[aiTech].c + NCITY[ao] - 1
+  // every third turn the rivals save up rather than train
+  let saving = turn % 3 == 0 && NUNIT[ao] >= 2
+  let eco = !eon ? null : room && aiCity != null && aiKind != null && !saving ? {a: "train", c: aiCity, k: aiKind} : len(harvT) > 0 && stars[ao] >= 2 ? {a: "harv", t: harvT[0]} : aiTech != null && stars[ao] >= aiTechCost ? {a: "tech", k: aiTech} : room && aiCity != null && aiKind != null ? {a: "train", c: aiCity, k: aiKind} : {a: "end"}
+
+  // ---- the clock: the start of each turn, and the rivals' moves ---------------------------------------
+  let busy = phase > 0 || fresh || clk - fx.at < 1.5 || len(hits) > 0
+  fps: busy ? 60 : 4
+  every frame {
+    clk = clk + dt
+    if len(hits) > 0 && clk - hits[0].at > 1.2 { hits = hits.filter(h => clk - h.at <= 1.2) }
+    if over == "" && len(ter) > 0 && clk >= nextAt {
+      if fresh {
+        cmd = {a: "start", n: cmd.n + 1}
+        nextAt = clk + 0.15
+      } else if phase > 0 {
+        let act = aiIdx >= 0 ? aiAct : eco
+        // a rival's move the player can see plays slowly enough to follow
+        let shown = aiIdx >= 0 && ((seen[A.t] ?? false) || (act.to != null && (seen[act.to] ?? false)) || (act.v != null && (seen[units[act.v].t] ?? false)))
+        cmd = merge(act, {n: cmd.n + 1})
+        nextAt = clk + (shown ? (act.a == "rest" ? 0.12 : 0.45) : 0.12)
+      }
+    }
+  }
+
+  // ---- doing it -----------------------------------------------------------------------------------
+  on cmd {
+    let c = value
+    if c.a == "start" {
+      let o = phase
+      if NCITY[o] == 0 {
+        // out of the game
+        phase = (o + 1) % 3
+        if o == 2 { turn = turn + 1 }
+      } else {
+        stars = set(stars, o, stars[o] + INCOME[o])
+        // a unit that neither moved nor fought last turn heals, more in one of its own cities
+        units = units.map(u => u.o != o ? u : merge(u, {mv: false, ac: false, dn: false, hp: !u.mv && !u.ac ? min(UK[u.k].h, u.hp + (CAT[u.t] >= 0 && cities[CAT[u.t]].o == o ? 5 : 3)) : u.hp}))
+        fresh = false
+      }
+    } else if c.a == "end" {
+      let o = phase
+      phase = (o + 1) % 3
+      if o == 2 { turn = turn + 1 }
+      fresh = true
+    } else if c.a == "move" {
+      let u = units[c.u]
+      fx = {id: u.id, from: u.t, at: clk}
+      units = set(units, c.u, merge(u, {t: c.to, mv: true}))
+      if u.o == 0 {
+        seen = range(144).map(j => seen[j] || max(abs(COL[c.to] - COL[j]), abs(ROW[c.to] - ROW[j])) <= 1)
+        sel = c.to
+      }
+    } else if c.a == "atk" {
+      let u = units[c.u]
+      let v = units[c.v]
+      let ka = UK[u.k]
+      let kd = UK[v.k]
+      let bonus = ter[v.t] == 3 || CAT[v.t] >= 0 ? 1.5 : 1
+      let af = ka.a * (0.5 + 0.5 * u.hp / ka.h)
+      let df = kd.d * bonus * (0.5 + 0.5 * v.hp / kd.h)
+      let dmg = max(1, round(5 * af * af / (af + df)))
+      let left = v.hp - dmg
+      // the defender hits back if it lives and can reach
+      let df2 = kd.d * bonus * (0.5 + 0.5 * max(left, 0) / kd.h)
+      let reachBack = max(abs(COL[u.t] - COL[v.t]), abs(ROW[u.t] - ROW[v.t])) <= kd.r
+      let back = left > 0 && reachBack ? max(1, round(3 * df2 * df2 / (af + df2))) : 0
+      let into = left <= 0 && ka.r == 1 && u.hp - back > 0
+      hits = hits + [{t: v.t, v: dmg, at: clk}] + (back > 0 ? [{t: u.t, v: back, at: clk}] : [])
+      if into { fx = {id: u.id, from: u.t, at: clk} }
+      units = set(set(units, c.u, merge(u, {hp: u.hp - back, mv: true, ac: true, dn: true, t: into ? v.t : u.t})), c.v, merge(v, {hp: left})).filter(x => x.hp > 0)
+      if u.o == 0 || v.o == 0 { haptic(left <= 0 ? "medium" : "light") }
+      if u.o == 0 {
+        if into {
+          seen = range(144).map(j => seen[j] || max(abs(COL[v.t] - COL[j]), abs(ROW[v.t] - ROW[j])) <= 1)
+          sel = v.t
+        }
+      }
+    } else if c.a == "cap" {
+      let u = units[c.u]
+      let ci = CAT[u.t]
+      let was = cities[ci].o
+      cities = set(cities, ci, merge(cities[ci], {o: u.o}))
+      units = set(units, c.u, merge(u, {mv: true, ac: true, dn: true}))
+      // a tribe without cities is out, and its units with it
+      if was >= 0 && count(cities, x => x.o == was) == 0 { units = units.filter(x => x.o != was) }
+      if u.o == 0 {
+        haptic("strong")
+        seen = range(144).map(j => seen[j] || max(abs(COL[u.t] - COL[j]), abs(ROW[u.t] - ROW[j])) <= 2)
+      }
+    } else if c.a == "train" {
+      let ct = cities[c.c]
+      let k = UK[c.k]
+      stars = set(stars, ct.o, stars[ct.o] - k.c)
+      units = units + [{id: nid, k: c.k, o: ct.o, t: ct.t, hp: k.h, mv: true, ac: true, dn: true}]
+      nid = nid + 1
+      if ct.o == 0 { fx = {id: nid - 1, from: ct.t, at: clk} }
+    } else if c.a == "harv" {
+      let ci = OWNC[c.t]
+      let ct = cities[ci]
+      let grown = ct.pop + 1 >= ct.lv
+      stars = set(stars, ct.o, stars[ct.o] - 2)
+      res = set(res, c.t, false)
+      cities = set(cities, ci, merge(ct, {pop: grown ? 0 : ct.pop + 1, lv: grown ? ct.lv + 1 : ct.lv}))
+      if ct.o == 0 {
+        hits = hits + [{t: ct.t, v: grown ? "▲" : "+1", at: clk}]
+        if grown {
+          haptic("light")
+          seen = range(144).map(j => seen[j] || max(abs(COL[ct.t] - COL[j]), abs(ROW[ct.t] - ROW[j])) <= 3)
+        }
+      }
+    } else if c.a == "tech" {
+      let o = phase
+      stars = set(stars, o, stars[o] - (TK[c.k].c + NCITY[o] - 1))
+      techs = set(techs, o, techs[o] + [c.k])
+    } else if c.a == "rest" {
+      units = set(units, c.u, merge(units[c.u], {dn: true}))
+    }
+  }
+  when over == "" && len(cities) > 0 && NCITY[0] == 0 {
+    over = "lost"
+    panel = ""
+  }
+  when over == "" && len(cities) > 0 && NCITY[0] > 0 && NCITY[1] == 0 && NCITY[2] == 0 {
+    over = "won"
+    wins = wins + 1
+    panel = ""
+  }
+
+  // ---- the selected tile, for the panel -------------------------------------------------------------
+  let sSeen = sel >= 0 && (seen[sel] ?? false)
+  let sC = sSeen ? CAT[sel] : -1
+  let sU = sSeen ? UAT[sel] : -1
+  let SC = sC >= 0 ? cities[sC] : null
+  let SU = sU >= 0 ? units[sU] : null
+  let myCity = SC != null && SC.o == 0
+  let unlocked = range(5).filter(k => UK[k].t < 0 || indexOf(techs[0], UK[k].t) >= 0)
+  let canTrain = ready && phase == 0 && myCity && sU < 0 && NUNIT[0] < CAP[0]
+  // a resource in the player's land, and what harvesting it needs
+  let sRes = sSeen && (res[sel] ?? false)
+  let sLand = sSeen && OWNC[sel] >= 0 && cities[OWNC[sel]].o == 0
+  let sNeed = sSeen ? HT[ter[sel]] : -1
+  let sHasTech = sNeed < 0 || indexOf(techs[0], sNeed) >= 0
+  let canHarv = ready && phase == 0 && sRes && sLand && sHasTech && stars[0] >= 2
+
+  // ---- the screen's shape ------------------------------------------------------------------------------
+  let W = screenWidth ?? 412
+  let H = screenHeight ?? 915
+  let wide = W > H
+  let HUD = 56
+  // the board's height follows the width, and the panel under it takes the rest: screenHeight is the
+  // whole screen when the app is opened one way and the part under the status bar another, so the
+  // board can't be the rest
+  let MW = wide ? W * 0.6 : W
+  let MH = wide ? H - HUD - 40 : max(300, min(W * 1.22, H - HUD - 330))
+
+  // ---- the world: a tile's middle is at x = column - 5.5, z = row - 5.5, and its top at TH ----------
+  // land, hills and the unseen at one height, the water lower
+  let TH = range(144).map(i => (seen[i] ?? false) && ter[i] == 0 ? 0 : 0.3)
+  let TX = range(144).map(i => COL[i] - 5.5)
+  let TZ = range(144).map(i => ROW[i] - 5.5)
+  // the camera looks at the island from the front corner, from about 45 degrees up
+  let CAM = {eye: [camX + zoom * 0.62, zoom * 0.9, camZ + zoom * 0.62], look: [camX, 0, camZ], fov: 34, far: zoom * 4}
+  // how many world units a dp is at the middle of the view
+  let WPP = 2 * zoom * 1.24 * tan(rad(17)) / MH
+  // ground: water, field, forest and hill on top, earth or deep water down the sides, the unseen in
+  // slate; a tribe's land takes on a little of its colour
+  let OWNER = range(144).map(i => OWNC[i] >= 0 && (seen[i] ?? false) ? cities[OWNC[i]].o : -1)
+  let TOPC = range(144).map(i => !(seen[i] ?? false) ? mix(#2A3445, #313C50, hash(seed, i, 9)) : mix([#57AEE0, #92CC54, #74B04A, #9DBA5A][ter[i]], OWNER[i] >= 0 ? TRIBE[OWNER[i]] : #FFFFFF, OWNER[i] >= 0 ? 0.1 : 0))
+  let SIDEC = range(144).map(i => !(seen[i] ?? false) ? #1F2733 : ter[i] == 0 ? #2C6B99 : #8A6740)
+  // what marks a tile is part of the ground, so trees and towns stand over it: the tiles the
+  // selected unit can reach are lighter, and each tile's rim shows the selection (white), whom it can
+  // hit (red), or the edge of a tribe's land (its colour)
+  let TGT = range(144).map(i => mine && UAT[i] >= 0 && indexOf(targets, UAT[i]) >= 0)
+  let INC = range(144).map(i => mine && indexOf(reach, i) >= 0 ? mix(TOPC[i], #FFFFFF, 0.5) : TOPC[i])
+  let RIM = range(144).map(i => [[0, -1], [1, 0], [0, 1], [-1, 0]].map(o => [COL[i] + o[0] >= 0 && COL[i] + o[0] < 12 && ROW[i] + o[1] >= 0 && ROW[i] + o[1] < 12 ? i + o[0] + o[1] * 12 : -1].map(n => i == sel ? #FFFFFF : TGT[i] ? #FF4D4D : OWNER[i] >= 0 && (n < 0 || OWNER[n] != OWNER[i]) ? TRIBE[OWNER[i]] : INC[i])[0]))
+  // one mesh per row: each tile is an inset top, a rim of four strips round it, and the two sides
+  // the camera sees
+  let RW = 0.1
+  let ROWS = range(12).map(r => mesh(
+    flatten(range(12).map(c => [TH[r * 12 + c]].map(h => [[c - 6, h, r - 6], [c - 5, h, r - 6], [c - 5, h, r - 5], [c - 6, h, r - 5], [c - 6 + RW, h, r - 6 + RW], [c - 5 - RW, h, r - 6 + RW], [c - 5 - RW, h, r - 5 - RW], [c - 6 + RW, h, r - 5 - RW], [c - 6, -0.7, r - 6], [c - 5, -0.7, r - 6], [c - 5, -0.7, r - 5], [c - 6, -0.7, r - 5]])[0]), 1),
+    flatten(range(12).map(c => [[4, 7, 6, 5], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0], [2, 10, 9, 1], [3, 11, 10, 2]].map(f => f.map(k => k + c * 12))), 1),
+    flatten(range(12).map(c => [INC[r * 12 + c]] + RIM[r * 12 + c] + [SIDEC[r * 12 + c], SIDEC[r * 12 + c]]), 1)))
+  let SEA = plane(1)
+  let CUBE = cube()
+  let CYL = cylinder(8)
+  let DISC = cylinder(14)
+  let SPH = sphere(7)
+  let CONE4 = cone(4)
+  let CONE5 = cone(5)
+  let CONE6 = cone(6)
+  let CONE8 = cone(8)
+  // The units are blocky figures, each one mesh, so its parts always overlap rightly: boxes as
+  // [x, y, z, width, height, depth, colour], feet at 0, facing +z (the rider's horse along +x).
+  // Colours: 0 the tribe, 1 its dark, 2 skin, 3 trousers, 4 steel, 5 wood, 6 gold, 7 horse, 8 mane
+  let BODY = [[-0.07, 0.1, 0, 0.09, 0.2, 0.1, 3], [0.07, 0.1, 0, 0.09, 0.2, 0.1, 3], [0, 0.31, 0, 0.26, 0.22, 0.15, 0], [0, 0.215, 0, 0.27, 0.04, 0.16, 1], [-0.17, 0.31, 0, 0.07, 0.21, 0.09, 0], [0.17, 0.31, 0, 0.07, 0.21, 0.09, 0], [0, 0.51, 0, 0.17, 0.17, 0.17, 2]]
+  let PARTS = [
+    BODY + [[0, 0.61, 0, 0.19, 0.05, 0.19, 4], [0.17, 0.45, 0.09, 0.04, 0.36, 0.04, 4], [0.17, 0.26, 0.09, 0.12, 0.03, 0.05, 5]],
+    [[0, 0.33, 0, 0.46, 0.18, 0.18, 7], [0.16, 0.12, 0.06, 0.06, 0.24, 0.06, 8], [0.16, 0.12, -0.06, 0.06, 0.24, 0.06, 8], [-0.16, 0.12, 0.06, 0.06, 0.24, 0.06, 8], [-0.16, 0.12, -0.06, 0.06, 0.24, 0.06, 8], [0.22, 0.47, 0, 0.1, 0.2, 0.12, 7], [0.31, 0.55, 0, 0.16, 0.1, 0.1, 7], [0.19, 0.53, 0, 0.05, 0.18, 0.13, 8], [-0.26, 0.36, 0, 0.05, 0.16, 0.05, 8], [0, 0.42, 0.11, 0.08, 0.14, 0.05, 3], [0, 0.42, -0.11, 0.08, 0.14, 0.05, 3], [0, 0.58, 0, 0.14, 0.2, 0.22, 0], [0, 0.58, 0.14, 0.08, 0.18, 0.06, 0], [0, 0.58, -0.14, 0.08, 0.18, 0.06, 0], [0, 0.76, 0, 0.15, 0.15, 0.15, 2], [0.04, 0.85, 0, 0.17, 0.04, 0.17, 1], [0.06, 0.74, 0.17, 0.03, 0.56, 0.03, 5], [0.06, 1.04, 0.17, 0.05, 0.07, 0.05, 4]],
+    BODY + [[0, 0.61, -0.01, 0.2, 0.07, 0.2, 1], [0, 0.52, -0.08, 0.19, 0.16, 0.04, 1], [-0.22, 0.36, 0.06, 0.04, 0.46, 0.04, 5], [-0.19, 0.6, 0.06, 0.06, 0.04, 0.04, 5], [-0.19, 0.12, 0.06, 0.06, 0.04, 0.04, 5], [0.09, 0.4, -0.11, 0.07, 0.24, 0.06, 5]],
+    BODY + [[0, 0.61, 0, 0.19, 0.06, 0.19, 4], [0.02, 0.3, 0.12, 0.28, 0.32, 0.04, 1], [0.02, 0.3, 0.145, 0.09, 0.09, 0.02, 6], [0.21, 0.42, 0.02, 0.03, 0.62, 0.03, 5], [0.21, 0.75, 0.02, 0.05, 0.06, 0.05, 4]],
+    BODY + [[0, 0.61, 0, 0.19, 0.04, 0.19, 6], [-0.07, 0.65, 0.07, 0.04, 0.05, 0.04, 6], [0.07, 0.65, 0.07, 0.04, 0.05, 0.04, 6], [0, 0.66, 0.08, 0.04, 0.06, 0.04, 6], [0, 0.32, -0.1, 0.28, 0.32, 0.03, 1], [0.21, 0.47, 0.09, 0.05, 0.5, 0.05, 4], [0.21, 0.23, 0.09, 0.15, 0.04, 0.06, 6]]
+  ]
+  // per tribe, fresh and done for the turn
+  let PAL = range(6).map(m => [[floor(m / 2), m % 2]].map(ot => [ot[1] == 1 ? mix(TRIBE[ot[0]], #4A4F57, 0.5) : TRIBE[ot[0]], TRIBE_D[ot[0]], #F2C9A0, #3B3B48, #DDE3EA, #8B5A2B, GOLD, #9A6534, #5E3B1C])[0])
+  // UMESH[kind * 6 + tribe * 2 + done]
+  let UMESH = range(30).map(m => [[floor(m / 6), m % 6]].map(kp => mesh(
+    flatten(PARTS[kp[0]].map(b => [[b[0] - b[3] / 2, b[1] - b[4] / 2, b[2] - b[5] / 2], [b[0] + b[3] / 2, b[1] - b[4] / 2, b[2] - b[5] / 2], [b[0] + b[3] / 2, b[1] - b[4] / 2, b[2] + b[5] / 2], [b[0] - b[3] / 2, b[1] - b[4] / 2, b[2] + b[5] / 2], [b[0] - b[3] / 2, b[1] + b[4] / 2, b[2] - b[5] / 2], [b[0] + b[3] / 2, b[1] + b[4] / 2, b[2] - b[5] / 2], [b[0] + b[3] / 2, b[1] + b[4] / 2, b[2] + b[5] / 2], [b[0] - b[3] / 2, b[1] + b[4] / 2, b[2] + b[5] / 2]]), 1),
+    flatten(range(len(PARTS[kp[0]])).map(n => [[4, 7, 6, 5], [0, 1, 2, 3], [6, 2, 1, 5], [4, 0, 3, 7], [7, 3, 2, 6], [5, 1, 0, 4]].map(f => f.map(q => q + n * 8))), 1),
+    flatten(PARTS[kp[0]].map(b => range(6).map(f => PAL[kp[1]][b[6]])), 1)))[0])
+  // where each unit stands, sliding from its last tile while it moves
+  let tk = busy ? clk : 1000000000
+  let UPOS0 = units.map(u => [u.id == fx.id ? clamp((tk - fx.at) / 0.25, 0, 1) : 1].map(p => 1 - (1 - p) * (1 - p)).map(e => u.id == fx.id ? [lerp(TX[fx.from], TX[u.t], e), max(TH[fx.from], TH[u.t]) * (1 - e) * e * 4 * 0.4 + lerp(TH[fx.from], TH[u.t], e), lerp(TZ[fx.from], TZ[u.t], e)] : [TX[u.t], TH[u.t], TZ[u.t]])[0])
+  let UPOS = range(len(units)).map(k => CAT[units[k].t] >= 0 && units[k].id != fx.id ? [UPOS0[k][0] + 0.12, UPOS0[k][1], UPOS0[k][2] + 0.12] : UPOS0[k])
+
+  // ---- a tap on the board: the tile whose top shows nearest the finger ----------------------------
+  on tapAt {
+    let tp = range(144).map(i => project([TX[i], TH[i], TZ[i]], CAM, MW, MH))
+    let t = range(144).reduce((b, i) => tp[i] != null && (tp[b] == null || pow(tp[i].x - value.x, 2) + pow(tp[i].y - value.y, 2) < pow(tp[b].x - value.x, 2) + pow(tp[b].y - value.y, 2)) ? i : b, 0)
+    let pt = tp[t]
+    panel = ""
+    if pt != null && pow(pt.x - value.x, 2) + pow(pt.y - value.y, 2) < pow(60 / zoom * 11, 2) {
+      if mine && indexOf(reach, t) >= 0 {
+        cmd = {a: "move", u: su, to: t, n: cmd.n + 1}
+      } else if mine && UAT[t] >= 0 && indexOf(targets, UAT[t]) >= 0 {
+        cmd = {a: "atk", u: su, v: UAT[t], n: cmd.n + 1}
+      } else {
+        sel = sel == t ? -1 : t
+      }
+    } else {
+      sel = -1
+    }
+  }
+
+  // ---- the parts of the screen -------------------------------------------------------------------------
+  component Btn(label, on = true, tint = GOLD, ink = INK, size = 18, pad = 12) {
+    Column {
+      gap: 0
+      Text { text: label; fill: width; align: center; padding: [10, pad]; font: FONT; fontSize: size; color: on ? ink : alpha(#FFFFFF, 0.45); background: on ? tint : #3A4656; maxLines: 1 }
+      Spacer { fill: width; height: 5; background: on ? mix(tint, #000000, 0.35) : #262F3B }
+    }
+  }
+  component Hud() {
+    Row {
+      height: HUD
+      padding: [12, 6]
+      gap: 10
+      align: center
+      Text { text: "★ ${stars[0]}"; font: FONT; fontSize: 24; color: GOLD }
+      Text { text: "+${INCOME[0]}"; font: FONT; fontSize: 15; color: alpha(GOLD, 0.75) }
+      Spacer { weight: 1 }
+      Text { text: str.turn(turn); font: FONT; fontSize: 18; color: #FFFFFF }
+      Spacer { weight: 1 }
+      Box {
+        width: 118
+        ripple: false
+        onTap: panel = panel == "tech" ? "" : "tech"
+        Btn { label: str.tech; size: 14; pad: 8; tint: #6FC3A0 }
+      }
+      Box {
+        width: 44
+        ripple: false
+        onTap: panel = panel == "menu" ? "" : "menu"
+        Btn { label: "≡"; size: 18; pad: 6; tint: #C9D3DE }
+      }
+    }
+  }
+  component Board() {
+    Canvas {
+      width: MW
+      height: MH
+      clip: true
+      onTouch: {
+        let ts = touches
+        if len(ts) == 0 {
+          if tch.n == 1 && !tch.moved && !tch.multi { tapAt = {x: tch.x, y: tch.y, n: tapAt.n + 1} }
+          tch = {n: 0, x: 0, y: 0, moved: false, multi: false, d: 0}
+        } else if len(ts) == 1 {
+          let f = ts[0]
+          if tch.n != 1 {
+            tch = {n: 1, x: f.x, y: f.y, moved: tch.n > 1, multi: tch.multi, d: 0}
+          } else {
+            let dx = f.x - tch.x
+            let dy = f.y - tch.y
+            let mv = tch.moved || abs(f.x - f.startX) + abs(f.y - f.startY) > 14
+            if mv {
+              camX = clamp(camX - dx * WPP * 0.707 - dy * WPP, -6, 6)
+              camZ = clamp(camZ + dx * WPP * 0.707 - dy * WPP, -6, 6)
+            }
+            tch = merge(tch, {x: f.x, y: f.y, moved: mv})
+          }
+        } else {
+          let d = max(20, sqrt(pow(ts[0].x - ts[1].x, 2) + pow(ts[0].y - ts[1].y, 2)))
+          if tch.n != 2 {
+            tch = {n: 2, x: 0, y: 0, moved: true, multi: true, d: d}
+          } else {
+            zoom = clamp(zoom * tch.d / d, 6, 22)
+            tch = merge(tch, {d: d})
+          }
+        }
+      }
+      rect(0, 0, width, height, fill: linear(0, 0, 0, height, [#2A6FA3, #3C8FCB]))
+      // the sea, then the island's blocks, then what stands on them
+      scene(CAM, ambient: 0.55) {
+        model(SEA, at: [0, -0.06, 0], scale: 80, color: #3E92CE)
+      }
+      scene(CAM, light: [0.5, 1, 0.3], ambient: 0.5) {
+        for r in range(12) { model(ROWS[r]) }
+      }
+      scene(CAM, light: [0.5, 1, 0.3], ambient: 0.5) {
+        for i in range(144) {
+          if (seen[i] ?? false) && (ter[i] != 1 || res[i]) {
+            let x = TX[i]
+            let y = TH[i]
+            let z = TZ[i]
+            let tt = ter[i]
+            // with a unit on it, a tile's trees, mountain or bush stand back and smaller, out of its way
+            let occ = UAT[i] >= 0
+            if tt == 2 {
+              for o in (occ ? [[-0.3, -0.3, 0.8], [0.28, -0.32, 0.65], [-0.34, 0.24, 0.6]] : [[-0.24, -0.2, 1], [0.22, -0.12, 0.85], [-0.04, 0.24, 1.1]]) {
+                model(CONE6, at: [x + o[0], y, z + o[1]], scale: [0.3 * o[2], 0.42 * o[2], 0.3 * o[2]], color: #2E7D3A, smooth: false)
+                model(CONE6, at: [x + o[0], y + 0.22 * o[2], z + o[1]], scale: [0.22 * o[2], 0.34 * o[2], 0.22 * o[2]], color: #3B9448, smooth: false)
+              }
+              if res[i] && !occ {
+                model(CUBE, at: [x + 0.26, y + 0.17, z + 0.26], scale: [0.24, 0.12, 0.1], turn: [0, -45, 0], color: #A0673A)
+                model(CUBE, at: [x + 0.18, y + 0.27, z + 0.34], scale: [0.08, 0.14, 0.08], turn: [0, -45, 0], color: #8A5530)
+                model(CUBE, at: [x + 0.3, y + 0.06, z + 0.3], scale: [0.04, 0.12, 0.04], color: #6B4A2F)
+                model(CUBE, at: [x + 0.2, y + 0.06, z + 0.2], scale: [0.04, 0.12, 0.04], color: #6B4A2F)
+              }
+            } else if tt == 3 {
+              let mx = occ ? -0.26 : -0.04
+              let ms = occ ? 0.5 : 1
+              model(CONE5, at: [x + mx, y, z + mx], scale: [0.86 * ms, 0.72 * ms, 0.86 * ms], turn: [0, 18, 0], color: #8E8A7E, smooth: false)
+              model(CONE5, at: [x + mx, y + 0.48 * ms, z + mx], scale: [0.29 * ms, 0.25 * ms, 0.29 * ms], turn: [0, 18, 0], color: #F4F4F0, smooth: false)
+              if res[i] && !occ {
+                model(CUBE, at: [x + 0.3, y + 0.07, z + 0.24], scale: 0.15, turn: [20, 35, 10], color: #AEB8C6)
+                model(CUBE, at: [x + 0.24, y + 0.06, z + 0.36], scale: 0.11, turn: [10, 60, 25], color: GOLD)
+              }
+            } else if tt == 0 {
+              // a fish lying along x, its tail a flat diamond at the back
+              for f in [[-0.12, 0.1, 1], [0.12, -0.2, 0.8]] {
+                model(SPH, at: [x + f[0], 0.05, z + f[1]], scale: [0.34 * f[2], 0.12 * f[2], 0.15 * f[2]], color: #F39A45, smooth: false)
+                model(CUBE, at: [x + f[0] + 0.2 * f[2], 0.05, z + f[1]], scale: [0.11 * f[2], 0.03, 0.11 * f[2]], turn: [0, 45, 0], color: #E07B2A)
+                model(SPH, at: [x + f[0] - 0.1 * f[2], 0.08 * f[2], z + f[1] + 0.05 * f[2]], scale: 0.035 * f[2], color: #17202B)
+              }
+            } else if CAT[i] < 0 {
+              let bx = occ ? -0.3 : 0.04
+              let bs = occ ? 0.6 : 1
+              model(SPH, at: [x + bx, y + 0.12 * bs, z + bx], scale: [0.42 * bs, 0.3 * bs, 0.42 * bs], color: #3F8F2F, smooth: false)
+              model(SPH, at: [x + bx + 0.08 * bs, y + 0.22 * bs, z + bx + 0.16 * bs], scale: 0.09 * bs, color: #E8483B)
+              model(SPH, at: [x + bx - 0.14 * bs, y + 0.24 * bs, z + bx + 0.1 * bs], scale: 0.09 * bs, color: #E8483B)
+              model(SPH, at: [x + bx + 0.16 * bs, y + 0.18 * bs, z + bx - 0.08 * bs], scale: 0.09 * bs, color: #E8483B)
+            }
+          }
+        }
+        // the towns: a house for each level under the tribe's roofs; a capital has a tower
+        for c in cities {
+          if seen[c.t] ?? false {
+            let x = TX[c.t]
+            let y = TH[c.t]
+            let z = TZ[c.t]
+            let roof = c.o >= 0 ? TRIBE[c.o] : #C9A25A
+            let nh = c.o < 0 ? 2 : min(c.lv, 4)
+            // a stone yard under the town
+            model(CUBE, at: [x, y + 0.015, z], scale: [0.78, 0.03, 0.78], color: #D8CCB2)
+            for hp in [[-0.28, -0.28], [0.24, -0.3], [-0.3, 0.22], [0.3, 0.06]].take(nh) {
+              model(CUBE, at: [x + hp[0], y + 0.1, z + hp[1]], scale: [0.22, 0.2, 0.22], color: #F3E9D2)
+              model(CONE4, at: [x + hp[0], y + 0.2, z + hp[1]], scale: [0.34, 0.18, 0.34], turn: [0, 45, 0], color: roof, smooth: false)
+            }
+          }
+        }
+        // the units, the game's main figures: a figure on a disc of the tribe's colour nearly as wide as
+        // its tile, told apart by what it carries; G is its size, a champion a little bigger
+        for u, k in units {
+          if seen[u.t] ?? false {
+            let p = UPOS[k]
+            let x = p[0]
+            let y = p[1]
+            let z = p[2]
+            let tired = u.o == 0 && phase == 0 && (u.ac || u.mv)
+            let G = u.k == 4 ? 1.6 : 1.4
+            model(DISC, at: [x, y + 0.03, z], scale: [0.86, 0.05, 0.86], color: TRIBE_D[u.o])
+            model(UMESH[u.k * 6 + u.o * 2 + (tired ? 1 : 0)], at: [x, y + 0.08, z], scale: G, turn: [0, 45, 0], smooth: false)
+          }
+        }
+      }
+      // flat over the scene: the towns' names under their tiles, and every unit's health over its head
+      for c, k in cities {
+        if seen[c.t] ?? false {
+          let p = project([TX[c.t] + 0.5, TH[c.t], TZ[c.t] + 0.5], CAM, width, height)
+          if p != null {
+            // a capital's name has a star
+            let lbl = c.cap && c.o >= 0 ? "★ " + CNAME[k] : CNAME[k]
+            let w = len(lbl) * 7.5 + 14
+            rect(p.x - w / 2, p.y + 2, w, 18, fill: c.o >= 0 ? TRIBE_D[c.o] : #5A5650)
+            text(lbl, p.x, p.y + 11, size: 12, color: #FFFFFF, align: center, font: FONT)
+          }
+        }
+      }
+      for u, k in units {
+        if seen[u.t] ?? false {
+          let G = u.k == 4 ? 1.6 : 1.4
+          let p = project([UPOS[k][0], UPOS[k][1] + 0.06 + (u.k == 1 ? 0.95 : 0.7) * G + 0.08, UPOS[k][2]], CAM, width, height)
+          if p != null {
+            rect(p.x - 17, p.y - 5, 34, 7, fill: INK)
+            rect(p.x - 17, p.y - 5, 34 * u.hp / UK[u.k].h, 7, fill: u.hp * 2 > UK[u.k].h ? #7BD44A : #F0A23B)
+          }
+        }
+      }
+      // damage, and a city's growth, floating up
+      for h in hits {
+        if seen[h.t] ?? false {
+          let a = clamp((tk - h.at) / 1.2, 0, 1)
+          let p = project([TX[h.t], TH[h.t] + 1.3, TZ[h.t]], CAM, width, height)
+          let up = str(h.v) == "▲" || startsWith(str(h.v), "+")
+          if p != null { text(up ? str(h.v) : "-${h.v}", p.x, p.y - a * 30, size: 22, color: alpha(up ? GOLD : #FF5A4F, 1 - a * a), align: center, font: FONT) }
+        }
+      }
+    }
+  }
+  component Info() {
+    Column {
+      gap: 8
+      padding: [14, 12]
+      scroll: true
+      if phase > 0 && over == "" {
+        Row {
+          gap: 8
+          align: center
+          Box { size: 14; background: TRIBE[phase] }
+          Text { text: str.moving(str.tribes[phase]); font: FONT; fontSize: 18; color: #FFFFFF }
+        }
+      } else if !sSeen {
+        Text { text: sel >= 0 ? str.unexplored : str.hint; font: FONT; fontSize: 18; color: alpha(#FFFFFF, 0.7) }
+      } else {
+        // the tile
+        if SC == null { Text { text: str.terrain[ter[sel]] + (res[sel] ? " · " + str.resource[ter[sel]] : ""); font: FONT; fontSize: 14; color: alpha(#FFFFFF, 0.6) } }
+        if SU != null {
+          Row {
+            gap: 8
+            align: center
+            Box { size: 14; background: TRIBE[SU.o] }
+            Text { text: "${str.units[SU.k]} · ${SU.o == 0 ? str.you : str.tribes[SU.o]}"; font: FONT; fontSize: 18; color: #FFFFFF; weight: 1; maxLines: 1 }
+            Text { text: "♥ ${SU.hp}/${UK[SU.k].h}  ⚔ ${UK[SU.k].a}  ⛨ ${UK[SU.k].d}"; font: FONT; fontSize: 14; color: alpha(#FFFFFF, 0.75) }
+          }
+          if mine {
+            if canCap {
+              Box { ripple: false; onTap: cmd = {a: "cap", u: su, n: cmd.n + 1}; Btn { label: str.capture; tint: GOLD } }
+            } else {
+              Text { text: SC != null && SC.o != 0 && SU.mv ? str.startHere : len(reach) + len(targets) > 0 ? str.moveHint : str.moved; font: FONT; fontSize: 14; color: alpha(#FFFFFF, 0.6) }
+            }
+          }
+        }
+        if SC != null {
+          Row {
+            gap: 8
+            align: center
+            Text { text: SC.o < 0 ? "${str.village} ${CNAME[sC]}" : "${CNAME[sC]}${SC.cap ? " · " + str.capital : ""}"; font: FONT; fontSize: 18; color: SC.o < 0 ? NEUTRAL : TRIBE[SC.o]; weight: 1; maxLines: 1 }
+            Text { text: "${str.level(SC.lv)} · ${str.grows(SC.lv - SC.pop)}"; font: FONT; fontSize: 14; color: alpha(#FFFFFF, 0.75) }
+          }
+          if myCity && phase == 0 {
+            Grid {
+              columns: 3
+              gap: 6
+              fill: width
+              for k in unlocked {
+                Box {
+                  ripple: false
+                  onTap: { if canTrain && stars[0] >= UK[k].c { cmd = {a: "train", c: sC, k: k, n: cmd.n + 1} } }
+                  Btn { label: "${str.units[k]} ${UK[k].c}★"; on: canTrain && stars[0] >= UK[k].c; tint: #C9D3DE; size: 13; pad: 9 }
+                }
+              }
+            }
+            if sU >= 0 {
+              Text { text: str.occupied; font: FONT; fontSize: 13; color: alpha(#FFFFFF, 0.55) }
+            } else if NUNIT[0] >= CAP[0] {
+              Text { text: str.full(NUNIT[0], CAP[0]); font: FONT; fontSize: 13; color: alpha(#FFFFFF, 0.55) }
+            }
+          }
+        }
+        if sRes && sLand && SC == null {
+          if sHasTech {
+            Box { ripple: false; onTap: { if canHarv { cmd = {a: "harv", t: sel, n: cmd.n + 1} } }; Btn { label: str.harvest; on: canHarv; tint: #7BD44A } }
+          } else {
+            Text { text: str.needs(str.techs[sNeed]); font: FONT; fontSize: 14; color: alpha(#FFFFFF, 0.6) }
+          }
+        }
+      }
+    }
+  }
+  component EndTurn() {
+    Box {
+      padding: [14, 0, 14, 10]
+      ripple: false
+      onTap: {
+        if ready && phase == 0 {
+          sel = -1
+          panel = ""
+          cmd = {a: "end", n: cmd.n + 1}
+        }
+      }
+      Btn { label: str.endTurn; on: ready && phase == 0; tint: GOLD; size: 20; pad: 11 }
+    }
+  }
+  component Skills() {
+    Column {
+      gap: 8
+      padding: [14, 12]
+      scroll: true
+      Text { text: str.tech; font: FONT; fontSize: 22; color: #FFFFFF }
+      for k in range(7) {
+        let have = indexOf(techs[0], k) >= 0
+        let can = TK[k].n < 0 || indexOf(techs[0], TK[k].n) >= 0
+        let cost = TK[k].c + NCITY[0] - 1
+        let ok = !have && can && stars[0] >= cost && ready && phase == 0
+        Box {
+          ripple: false
+          onTap: { if ok { cmd = {a: "tech", k: k, n: cmd.n + 1} } }
+          Column {
+            gap: 0
+            Row {
+              padding: [12, 9]
+              gap: 10
+              align: center
+              background: have ? #2E4A3E : ok ? #34465A : #28323F
+              Column {
+                gap: 1
+                weight: 1
+                Text { text: str.techs[k]; font: FONT; fontSize: 17; color: have ? #9BE3B9 : #FFFFFF }
+                Text { text: can ? str.unlocks[k] : str.locked(str.techs[TK[k].n]); font: FONT; fontSize: 13; color: alpha(#FFFFFF, 0.65); maxLines: 2 }
+              }
+              Text { text: have ? str.learned : "${cost}★"; font: FONT; fontSize: 16; color: have ? #9BE3B9 : ok ? GOLD : alpha(#FFFFFF, 0.4) }
+            }
+            Spacer { fill: width; height: 4; background: PANEL_D }
+          }
+        }
+      }
+      Box { ripple: false; onTap: panel = ""; Btn { label: str.close; tint: #C9D3DE } }
+    }
+  }
+  component Menu() {
+    Column {
+      gap: 6
+      padding: [14, 10]
+      scroll: true
+      Row {
+        gap: 10
+        align: center
+        Text { text: "ISLEHOLD"; font: FONT; fontSize: 24; color: GOLD; weight: 1 }
+        Text { text: str.wins(wins); font: FONT; fontSize: 13; color: alpha(#FFFFFF, 0.55) }
+      }
+      for o in [0, 1, 2] {
+        Row {
+          gap: 8
+          align: center
+          Box { size: 14; background: TRIBE[o] }
+          Text { text: o == 0 ? "${str.tribes[0]} (${str.you})" : str.tribes[o]; font: FONT; fontSize: 16; color: NCITY[o] > 0 ? #FFFFFF : alpha(#FFFFFF, 0.4); weight: 1 }
+          Text { text: str.cities(NCITY[o]); font: FONT; fontSize: 14; color: alpha(#FFFFFF, 0.6) }
+        }
+      }
+      Spacer { height: 4 }
+      Row {
+        gap: 10
+        fill: width
+        Box { weight: 1; ripple: false; onTap: panel = ""; Btn { label: str.resume; tint: #C9D3DE } }
+        Box { weight: 1; ripple: false; onTap: { panel = ""; ter = [] }; Btn { label: str.newGame; tint: GOLD } }
+      }
+    }
+  }
+  component GameOver() {
+    Column {
+      gap: 10
+      padding: [14, 16]
+      align: center
+      Text { text: over == "won" ? str.won : str.lost; font: FONT; fontSize: 40; color: over == "won" ? GOLD : #FF6B5E }
+      Text { text: over == "won" ? str.wonBy(turn) : str.lostBy(turn); font: FONT; fontSize: 15; color: alpha(#FFFFFF, 0.75); align: center }
+      Box { fill: width; ripple: false; onTap: ter = []; Btn { label: str.newGame; tint: GOLD; size: 22; pad: 14 } }
+    }
+  }
+  component Sheet() {
+    Column {
+      gap: 0
+      fill: true
+      background: PANEL
+      if over != "" {
+        GameOver { }
+      } else if panel == "tech" {
+        Skills { weight: 1 }
+      } else if panel == "menu" {
+        Menu { weight: 1 }
+      } else {
+        Info { weight: 1 }
+        EndTurn { }
+      }
+    }
+  }
+
+  Column {
+    gap: 0
+    fill: true
+    background: INK
+    Hud { }
+    if wide {
+      Row {
+        gap: 0
+        weight: 1
+        Box { fill: height; clip: true; align: top; background: #3E92CE; Board { } }
+        Sheet { weight: 1 }
+      }
+    } else {
+      Board { }
+      Sheet { weight: 1 }
+    }
+  }
+}

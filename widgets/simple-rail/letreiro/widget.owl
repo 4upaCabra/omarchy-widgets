@@ -1,5 +1,5 @@
 widget "letreiro" {
-  meta { owl: 13; description: "Letreiro digital de LEDs: texto rolando em pixels, com emojis, cores, tamanho, velocidade e pisca-pisca. Toque para editar"; version: "1.0"; license: "MIT"; category: "fun" }
+  meta { owl: 13; description: "Letreiro digital de LEDs: texto rolando em pixels, com emojis, cores, tamanho, velocidade e pisca-pisca. Toque para editar. 🔊 fala o texto via Google Tradutor (envia o texto ao Google)"; version: "1.1"; license: "MIT"; category: "fun" }
   page: 4
   order: 2
   size: 6x2
@@ -47,8 +47,8 @@ widget "letreiro" {
   onTap: { cheia = false; screen() }
 
   // Fala o texto do letreiro, sem os emojis, com a voz do Google (toca no Android).
-  let dito = trim(replace(txt, "[^\\p{L}\\p{N}\\s.,!?;:'\"-]", ""))
-  let voz = sub(lower(sys.locale ?? "pt-BR"), 0, 2) == "en" ? "en" : sub(lower(sys.locale ?? "pt-BR"), 0, 2) == "es" ? "es" : "pt-BR"
+  let dito = trim(join(matchAll(txt, "[\\p{L}\\p{N}\\s.,!?;:'\"-]"), ""))
+  let voz = L == "pt" ? "pt-BR" : L
 
   // O painel de LEDs. Desenha o fundo, os LEDs apagados (a cor do texto bem
   // fraca), o texto andando de LED em LED, e por cima a grade na cor do fundo,
@@ -62,7 +62,7 @@ widget "letreiro" {
       let cols = floor(W / p)
       let rows = floor(H / p)
       let span = cols + textCols
-      let step = floor(time * speed) % max(span, 1)
+      let step = dir == "static" ? 0 : floor(time * speed) % max(span, 1)
       let x = dir == "static" ? floor((cols - textCols) / 2) * p : dir == "right" ? (step - textCols) * p : (cols - step) * p
       let y = floor((rows - 8) / 2) * p
       let lit = blink == "off" || (blink == "slow" ? time % 1.2 < 0.8 : time % 0.5 < 0.3)

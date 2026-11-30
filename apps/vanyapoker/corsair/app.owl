@@ -2,7 +2,7 @@ app "corsair" {
   meta {
     owl: 13
     description: "A pirate survivors-like: upgrade your ship, sail five biomes, claim four relics and slay the Sea King."
-    version: "1.7.1"
+    version: "1.7.2"
     license: "MIT"
     category: "games"
   }
@@ -22,8 +22,8 @@ app "corsair" {
 
   // The game's clock: a line every ~0.12 s while the app is open. Each tick moves the world one
   // step; nodes tween their offset and rotation over a tick, so motion in between is smooth.
-  // Only while sailing: a null command stops the stream, so menus and pauses cost nothing.
-  source tick = stream(phase == "play" ? 'while :; do date +%s%3N; sleep 0.11; done' : null)
+  // It runs in menus and pauses too, where on tick only notes the time, so the world stands still.
+  source tick = stream('while :; do date +%s%3N; sleep 0.11; done')
 
   state phase = "title"        // title, play, level, shop, pause, over
   state last = 0
@@ -110,7 +110,7 @@ app "corsair" {
   state wins = 0 persist
   state bestRelics = 0 persist
 
-  let VERSION = "1.7.1"          // bump with each change to the game (and meta's version with it); shown in the bottom corner
+  let VERSION = "1.7.2"          // bump with each change to the game (and meta's version with it); shown in the bottom corner
   let W = screenWidth
   let H = screenHeight
   let nRel = len(relics)

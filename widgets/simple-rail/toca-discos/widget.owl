@@ -1,12 +1,10 @@
 widget "toca-discos" {
-  page: 1
-  order: 5
   size: 6x4
   minSize: 5x3
   meta {
     owl: 12
     description: "O que está tocando no celular num toca-discos: a cada música o disco sai do encarte, desce no prato, o braço leva a agulha até o sulco e o disco gira. Toque no toca-discos para tocar ou pausar"
-    version: "1.0"
+    version: "1.0.1"
     license: "MIT"
     category: "media"
   }

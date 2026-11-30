@@ -1,0 +1,273 @@
+widget "water" {
+  size: 3x1
+  minSize: 3x1
+  padding: 0
+  // A água sobe e respinga: mais rápido durante a animação após o toque
+  fps: since < 0.8 || time - bubbleAt < 1.2 || time - flipAt < 0.5 ? 30 : 8
+
+  meta { owl: 23; description: "Hydration tracker in pixel art: tap to log 250 ml cups, 7-day chart, adjustable daily goal. Source: https://github.com/edevsiv/water_widget_plus"; version: "2.2"; license: "MIT"; category: "sport" }
+  requires { pacman: [] }
+
+  // nenhum comando de sistema é usado: apenas clock e dados do aparelho
+  // textos em pt-BR; "en" é o fallback usado enquanto o aparelho estiver em inglês
+  strings {
+    en { title: "WATER"; unit: "ML"; days: "MTWTFSS" }
+    pt { title: "ÁGUA"; unit: "ML"; days: "STQQSSD" }
+  }
+
+  source now = clock every 30s
+  state glasses = 0 persist
+  state day = "" persist
+  state goal = 8 persist
+  state log = {} persist     // copos por dia: {"20261124": 7, ...}
+  state tapAt = -100
+  state from = 0
+  state press = ""
+  state bubbleAt = -100
+  state face = 0
+  state flipFrom = 0
+  state flipAt = -100
+
+  let today = fmtTime(now, "yyyyMMdd")
+  let done = glasses >= goal
+
+  // ---- giro 2D: frente (0) e configuração da meta (1) ----
+  let bubbleAge = time - bubbleAt
+  let flipAge = time - flipAt
+  let spin = (flipFrom + (face - flipFrom) * clamp(flipAge / 0.45, 0, 1)) * 180
+  let rawFlip = cos(rad(spin))
+  let flipX = abs(rawFlip) < 0.02 ? (rawFlip < 0 ? -0.02 : 0.02) : rawFlip
+  let front = spin < 90
+
+  // novo dia — o anterior vai para o histórico e o contador volta a zero
+  when today != day {
+    if day != "" { log = set(log, day, glasses) }
+    glasses = 0
+    from = 0
+    day = today
+  }
+
+  // ---- tamanhos: a tela em «pixels de arte», 100x30 ----
+  let W = tileWidth ?? 305
+  let H = tileHeight ?? 106
+  let P = max(2, floor(min(W / 100, H / 30) * 2) / 2)
+  let gw = floor(W / P)
+  let gh = floor(H / P)
+  let oy = floor((gh - 30) / 2)
+
+  // ---- água: sobe suavemente após o toque ----
+  let since = time >= tapAt ? time - tapAt : 1000
+  let ease = 1 - pow(1 - min(1, since / 0.4), 3)
+  let shown = from + (glasses - from) * ease
+  let base = round(clamp(shown / goal, 0, 1) * 20)
+
+  // ---- gráfico de 7 dias: [6..0] dias atrás ----
+  let WD = {"Mon": 0, "Tue": 1, "Wed": 2, "Thu": 3, "Fri": 4, "Sat": 5, "Sun": 6}
+  let bars = range(7).map((i) => {
+    i: i,
+    k: 6 - i,
+    v: i == 6 ? glasses : get(log, fmtTime(now - (6 - i) * 86400, "yyyyMMdd"), 0),
+    d: sub(str.days, get(WD, fmtTime(now - (6 - i) * 86400, "EEE", null, "en"), 0), get(WD, fmtTime(now - (6 - i) * 86400, "EEE", null, "en"), 0) + 1)
+  })
+  let top = reduce(bars, (m, b) => max(m, b.v), goal)
+
+  // ---- arte ----
+  let GLASS = ["WWWWWWWWWWWW", "L..........D", "Lh.........D", "Lh.........D", "Lh.........D", "Lh.........D", "Lh.........D", "Lh.........D", "Lh.........D", "L..........D", "L..........D", "L..........D", "L..........D", "L..........D", "L..........D", "L..........D", "L..........D", "L..........D", "L..........D", "L..........D", "L..........D", "LLLLLLLLLLLL", ".DDDDDDDDDD."]
+  let PLUS = ["..WWW..", "..WWW..", "WWWWWWW", "WWWWWWW", "WWWWWWW", "..WWW..", "..WWW.."]
+  let MINUS = ["WWWWWWW", "WWWWWWW"]
+  let FONT = {
+    "0": ["aaa", "a.a", "a.a", "a.a", "aaa"], "1": [".a.", "aa.", ".a.", ".a.", "aaa"], "2": ["aaa", "..a", "aaa", "a..", "aaa"],
+    "3": ["aaa", "..a", "aaa", "..a", "aaa"], "4": ["a.a", "a.a", "aaa", "..a", "..a"], "5": ["aaa", "a..", "aaa", "..a", "aaa"],
+    "6": ["aaa", "a..", "aaa", "a.a", "aaa"], "7": ["aaa", "..a", "..a", "..a", "..a"], "8": ["aaa", "a.a", "aaa", "a.a", "aaa"],
+    "9": ["aaa", "a.a", "aaa", "..a", "aaa"], "/": ["..a", "..a", ".a.", "a..", "a.."],
+    "A": ["aaa", "a.a", "aaa", "a.a", "a.a"], "E": ["aaa", "a..", "aaa", "a..", "aaa"], "F": ["aaa", "a..", "aaa", "a..", "a.."],
+    "L": ["a..", "a..", "a..", "a..", "aaa"], "M": ["a.a", "aaa", "a.a", "a.a", "a.a"], "R": ["aa.", "a.a", "aa.", "a.a", "a.a"],
+    "S": ["aaa", "a..", "aaa", "..a", "aaa"], "T": ["aaa", ".a.", ".a.", ".a.", ".a."], "W": ["a.a", "a.a", "aaa", "aaa", "a.a"],
+    "Á": [".a.", "aaa", "a.a", "aaa", "a.a"], "G": ["aaa", "a..", "a.a", "a.a", "aaa"], "U": ["a.a", "a.a", "a.a", "a.a", "aaa"],
+    "D": ["aa.", "a.a", "a.a", "a.a", "aa."], "Q": ["aaa", "a.a", "a.a", "a.a", ".aa"]
+  }
+
+  let ml = str(glasses * 250)
+  let labels = [
+    {s: str.title, x: 19, y: 3, p: 1, c: mix(foreground, muted, 0.5)},
+    {s: str(glasses), x: 19, y: 10, p: 2, c: done ? mix(accent, foreground, 0.7) : foreground},
+    {s: "/" + str(goal), x: 19 + len(str(glasses)) * 8, y: 15, p: 1, c: muted},
+    {s: ml + " " + str.unit, x: 19, y: 22, p: 1, c: done ? mix(accent, foreground, 0.7) : accent}
+  ] + bars.map(b => {s: b.d, x: 45 + b.i * 4, y: 23, p: 1, c: b.k == 0 ? foreground : muted})
+  let glyphs = flatten(labels.map(l => range(len(l.s)).map(i => {g: get(FONT, sub(l.s, i, i + 1), null), x: l.x + i * 4 * l.p, y: l.y, p: l.p, c: l.c})))
+  let goalMl = str(goal * 250)
+  let backGlyphs = flatten([
+    {s: "META", x: 19, y: 3, p: 1, c: mix(foreground, muted, 0.5)},
+    {s: goalMl, x: 19, y: 10, p: 2, c: accent},
+    {s: str.unit, x: 19 + len(goalMl) * 8, y: 15, p: 1, c: muted}
+  ].map(l => range(len(l.s)).map(i => {g: get(FONT, sub(l.s, i, i + 1), null), x: l.x + i * 4 * l.p, y: l.y, p: l.p, c: l.c})))
+
+  let pushed = press == "plus"
+  let pulled = press == "minus"
+  let BTN = [
+    {x: gw - 20, y: 3, w: 17, h: 14, face: accent, hi: mix(accent, foreground, 0.6), lo: mix(accent, background, 0.5), on: pushed, art: PLUS, ax: 5, ay: 2, aw: 7},
+    {x: gw - 20, y: 19, w: 17, h: 8, face: surface, hi: muted, lo: background, on: pulled, art: MINUS, ax: 5, ay: 1, aw: 7}
+  ]
+
+  Canvas {
+    // toque: o copo e «+» adicionam, «−» remove
+    onPress: {
+      press = x / P >= gw - 22 ? (y / P - oy > 18 ? "minus" : "plus") : ""
+      haptic("light")
+    }
+    onRelease: press = ""
+    onTap: {
+      let gx = x / P
+      let gy = y / P - oy
+      if face == 1 {
+        // na configuração: «+»/«−» ajustam a meta (padrão: 2 L = 8 copos)
+        if gx >= gw - 22 {
+          if gy > 18 {
+            if goal > 1 { goal = goal - 1 }
+          } else {
+            if goal < 30 { goal = goal + 1 }
+          }
+        } else {
+          flipFrom = face
+          face = 0
+          flipAt = time
+        }
+        press = ""
+      } else if gx >= 18 && gx < gw - 22 {
+        // área inativa: gira para a configuração da meta diária
+        flipFrom = face
+        face = 1
+        flipAt = time
+        press = ""
+      } else if gx >= gw - 22 && gy > 18 {
+        if glasses > 0 {
+          from = shown
+          glasses = glasses - 1
+          tapAt = time
+        }
+      } else {
+        if (gx >= gw - 22 || gx < 18) && glasses < 30 {
+          from = shown
+          glasses = glasses + 1
+          tapAt = time
+          bubbleAt = time
+        }
+      }
+    }
+    scale(P, P, 0, 0) {
+      scale(flipX, 1, gw / 2, gh / 2) {
+        // moldura
+      rect(1, 1, gw - 2, 1, fill: border)
+      rect(1, gh - 2, gw - 2, 1, fill: border)
+      rect(1, 1, 1, gh - 2, fill: border)
+      rect(gw - 2, 1, 1, gh - 2, fill: border)
+
+        translate(0, oy) {
+          if front {
+            // ---- copo ----
+        rect(5, 4, 10, 20, fill: surface)
+        for i in range(1, goal) {
+          rect(5, 24 - round(i * 20 / goal), 2, 1, fill: alpha(muted, 0.6))
+        }
+        for c in range(10) {
+          let h = base > 0 ? clamp(base + (sin(c * 1.1 + time * 5) > 0.3 ? 1 : 0), 0, 20) : 0
+          if h > 0 {
+            rect(5 + c, 24 - h, 1, h, fill: accent)
+            rect(5 + c, 24 - min(h, 6), 1, min(h, 6), fill: mix(accent, background, 0.3))
+            rect(5 + c, 24 - h, 1, 1, fill: mix(accent, foreground, 0.6))
+          }
+        }
+        // bolhas
+        for i in range(3) {
+          let by = 23 - ((time * (1.5 + hash(i, 1) * 2) + i * 7) % max(base - 2, 1))
+          if base > 4 {
+            rect(6 + floor(hash(i) * 8), floor(by), 1, 1, fill: alpha(foreground, 0.8))
+          }
+        }
+        // bolhas ao beber: sobem pelo copo depois do «+»
+        if bubbleAge >= 0 && bubbleAge < 1.2 && glasses > 0 {
+          for i in range(6) {
+            let rise = (bubbleAge * (0.9 + hash(i, 11) * 0.7)) % 1
+            rect(6 + floor(hash(i, 12) * 8), 23 - floor(rise * max(base, 4)), 1, 1, fill: alpha(foreground, 0.85))
+          }
+        }
+        sprite(GLASS, 4, 3, 1, palette: {W: foreground, L: mix(foreground, muted, 0.5), D: muted, h: alpha(foreground, 0.3)})
+        // respingos após o «+»
+        if since < 0.6 && glasses > from {
+          for i in range(7) {
+            rect(6 + floor(hash(i, 3) * 8), floor(3 - (since * 18 * (0.6 + hash(i, 4)) - since * since * 24)), 1, 1, fill: mix(accent, foreground, 0.6))
+          }
+        }
+        // meta atingida — faíscas
+        for i in range(3) {
+          if done && (floor(time * 3) + i) % 3 == 0 {
+            rect([17, 18, 17][i], [5, 13, 21][i] - 1, 1, 3, fill: mix(accent, foreground, 0.85))
+            rect([17, 18, 17][i] - 1, [5, 13, 21][i], 3, 1, fill: mix(accent, foreground, 0.85))
+          }
+        }
+
+        // ---- gráfico ----
+        rect(45, 21, 27, 1, fill: alpha(muted, 0.6))
+        for b in bars {
+          let h = b.v > 0 ? max(1, round(b.v / top * 15)) : 0
+          let hit = b.v >= goal
+          if h > 0 {
+            rect(45 + b.i * 4, 21 - h, 3, h, fill: hit ? mix(accent, foreground, 0.7) : accent)
+            rect(45 + b.i * 4, 21 - h, 3, 1, fill: hit ? mix(accent, foreground, 0.85) : mix(accent, foreground, 0.6))
+          } else {
+            rect(45 + b.i * 4, 20, 3, 1, fill: alpha(muted, 0.6))
+          }
+        }
+        for i in range(14) {
+          rect(45 + i * 2, 21 - round(goal / top * 15), 1, 1, fill: alpha(accent, 0.7))
+        }
+
+        // ---- legendas ----
+        for g in glyphs {
+          if g.g != null {
+            sprite(g.g, g.x, g.y, g.p, palette: {a: g.c})
+          }
+        }
+
+        // ---- botões ----
+        for b in BTN {
+          let o = b.on ? 2 : 0
+          rect(b.x, b.y + 2, b.w, b.h - 2, fill: b.lo)
+          rect(b.x, b.y + o, b.w, b.h - 2, fill: b.face)
+          rect(b.x + 1, b.y + o, b.w - 2, 1, fill: b.hi)
+          rect(b.x, b.y + o + 1, 1, b.h - 4, fill: b.hi)
+          rect(b.x, b.y + o, 1, 1, fill: background)
+          rect(b.x + b.w - 1, b.y + o, 1, 1, fill: background)
+          rect(b.x, b.y + b.h - 1, 1, 1, fill: background)
+          rect(b.x + b.w - 1, b.y + b.h - 1, 1, 1, fill: background)
+          sprite(b.art, b.x + b.ax + 1, b.y + o + b.ay + 1, 1, palette: {W: b.lo})
+          sprite(b.art, b.x + b.ax, b.y + o + b.ay, 1, palette: {W: foreground})
+        }
+          } else {
+            // ---- configuração da meta diária (padrão: 2000 ML = 2 L) ----
+            scale(-1, 1, gw / 2, gh / 2) {
+              for g in backGlyphs {
+                if g.g != null {
+                  sprite(g.g, g.x, g.y, g.p, palette: {a: g.c})
+                }
+              }
+              for b in BTN {
+          let o = b.on ? 2 : 0
+          rect(b.x, b.y + 2, b.w, b.h - 2, fill: b.lo)
+          rect(b.x, b.y + o, b.w, b.h - 2, fill: b.face)
+          rect(b.x + 1, b.y + o, b.w - 2, 1, fill: b.hi)
+          rect(b.x, b.y + o + 1, 1, b.h - 4, fill: b.hi)
+          rect(b.x, b.y + o, 1, 1, fill: background)
+          rect(b.x + b.w - 1, b.y + o, 1, 1, fill: background)
+          rect(b.x, b.y + b.h - 1, 1, 1, fill: background)
+          rect(b.x + b.w - 1, b.y + b.h - 1, 1, 1, fill: background)
+          sprite(b.art, b.x + b.ax + 1, b.y + o + b.ay + 1, 1, palette: {W: b.lo})
+          sprite(b.art, b.x + b.ax, b.y + o + b.ay, 1, palette: {W: foreground})
+        }
+            }
+          }
+        }
+      }
+    }
+  }
+}

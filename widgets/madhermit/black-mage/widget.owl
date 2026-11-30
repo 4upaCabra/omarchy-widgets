@@ -1,5 +1,5 @@
 widget "black mage" {
-  meta { owl: 18; description: "An FF3 black mage keeps a wind-crystal cave. The crystal shows the next event in the phone's calendars."; version: "5.5"; license: "MIT"; category: "fun" }
+  meta { owl: 18; description: "A pixel black mage keeps a wind-crystal cave: fight wandering monsters and explore dungeons. The crystal shows the next event in the phone's calendars; weather from wttr.in, mail from notifications."; version: "5.5.1"; license: "MIT"; category: "fun" }
   requires { pacman: [] }
   // Text a person reads. The phone uses this English set.
   strings {
@@ -63,7 +63,7 @@ widget "black mage" {
       itemForest: "Forest robe"
       itemViolet: "Violet robe"
       itemNight: "Night robe"
-      itemMoogle: "Moogle companion"
+      itemMoogle: "Merchant companion"
       itemEther: "Ether: +12 MP"
       itemStaff: "Ember staff: +10 max MP"
       itemBoots: "Swift boots: walk faster out there"
@@ -94,7 +94,7 @@ widget "black mage" {
       teaBlessed: "Tea! MP full, blessed"
       bardXp: "♪ +20 XP"
       needGil: "Not enough Gil"
-      thanksKupo: "Thank you, kupo!"
+      thanksKupo: "Thank you!"
       plusHerbs: "+3 herbs"
       watered: "watered"
       poof: "poof!"
@@ -120,7 +120,7 @@ widget "black mage" {
       goHome: "go home"
       freeBonus: "free time ×1.5"
       walkHint: "tap to walk · tap a monster to cast"
-      kupo: "kupo~!"
+      kupo: "thank you~!"
       bardThanks: "♪ many thanks!"
       lovelyTea: "lovely tea!"
       songTip: "a song? tip 5 G"
@@ -185,8 +185,8 @@ widget "black mage" {
       save: "save"
       clear: "clear"
       noticesTitle: "what he notices"
-      lore: "Monsters wander into the lair: tap one and he casts Fire at it, for MP. Beaten monsters pay Gil and 3 XP; goblins take two hits (three in the dungeon), bats won't keep still, and a gold slime pays the most but flees fast. MP comes back a point a minute, four while the phone charges and two while he sleeps. Each brew in the cauldron turns an herb into an Ether; tap a bottle to drink it. Herbs grow in the bed by the west wall in three hours while watered (tap it to water, or to pick it when it flowers; rain waters it too). Visitors drop by now and then: a moogle merchant with a deal, a friend for tea who restores MP and blesses the next trip with a heart, or a bard to tip. Each calendar event that ends is a quest done, worth 15 G. All-day events float around the wind crystal as little shards: tap one and he says the title. A trip begun with two free hours ahead pays 1.5x. Bosses leave trophies for the cabinet by the hearth. New dungeons open at levels 6 and 9, each corridor has a locked gate (find its key), spike traps and a side chest. Tap the door in the back wall and he goes on an adventure: out there, tap the floor to walk him down the corridor and tap monsters to cast. Monsters chase him and cost hearts if they reach him (out of hearts, he faints and loses everything he found), and kills pay a fifth more. In the chamber at the end a boss guards a chest and calls more monsters: it swells up, then throws a shard at where he stands, so walk out of the way, or Fire while it swells to interrupt it. Tap the pool at home and he goes fishing. He also earns 10 XP a day and 25 for each event that passes."
-      notices: "Charging: he meditates. Music: he dances. Night: he sleeps by the torch. An alarm: an hourglass. Rain, snow or a hot sun come in from the weather. Mail brings a moogle, once the launcher has notification access; tap the moogle to open the newest one. This is his lair: he reads at his desk, brews at the cauldron, fishes in the pool and sleeps in his bed, and his cat keeps him company: tap it and it purrs. The window shows the sky outside, weather and all. Tap him to pet him, his bed for a nap, or the floor to send him there."
+      lore: "Monsters wander into the lair: tap one and he casts Fire at it, for MP. Beaten monsters pay Gil and 3 XP; goblins take two hits (three in the dungeon), bats won't keep still, and a gold slime pays the most but flees fast. MP comes back a point a minute, four while the phone charges and two while he sleeps. Each brew in the cauldron turns an herb into an Ether; tap a bottle to drink it. Herbs grow in the bed by the west wall in three hours while watered (tap it to water, or to pick it when it flowers; rain waters it too). Visitors drop by now and then: a merchant with a deal, a friend for tea who restores MP and blesses the next trip with a heart, or a bard to tip. Each calendar event that ends is a quest done, worth 15 G. All-day events float around the wind crystal as little shards: tap one and he says the title. A trip begun with two free hours ahead pays 1.5x. Bosses leave trophies for the cabinet by the hearth. New dungeons open at levels 6 and 9, each corridor has a locked gate (find its key), spike traps and a side chest. Tap the door in the back wall and he goes on an adventure: out there, tap the floor to walk him down the corridor and tap monsters to cast. Monsters chase him and cost hearts if they reach him (out of hearts, he faints and loses everything he found), and kills pay a fifth more. In the chamber at the end a boss guards a chest and calls more monsters: it swells up, then throws a shard at where he stands, so walk out of the way, or Fire while it swells to interrupt it. Tap the pool at home and he goes fishing. He also earns 10 XP a day and 25 for each event that passes."
+      notices: "Charging: he meditates. Music: he dances. Night: he sleeps by the torch. An alarm: an hourglass. Rain, snow or a hot sun come in from the weather. Mail brings a merchant, once the launcher has notification access; tap the merchant to open the newest one. This is his lair: he reads at his desk, brews at the cauldron, fishes in the pool and sleeps in his bed, and his cat keeps him company: tap it and it purrs. The window shows the sky outside, weather and all. Tap him to pet him, his bed for a nap, or the floor to send him there."
       n55: "All-day events float around the wind crystal as little shards: tap one and he says the title."
       n54: "All-day events sit on the floor as little chests: tap one and he says the title."
       n53a: "The crystal reads the phone's own calendars, synced ones too: real titles, no addresses to paste, and it works offline. Wake it once from the Omen tab or Config."
@@ -259,7 +259,7 @@ widget "black mage" {
   // is read. Keep news[0].v the same as meta's version.
   state seenNews = "" persist
   let news = [
-    {v: "5.5", date: str.d24nov, items: [
+    {v: "5.5.1", date: str.d24nov, items: [
       str.n55
     ]},
     {v: "5.4", date: str.d24nov, items: [
@@ -938,9 +938,8 @@ widget "black mage" {
   let lowBat = D.low ?? (bat != null && bat.level != null && bat.level < 15 && bat.charging != true)
   let music = D.music ?? (media != null && media.playing == true)
   // Only mail he can deliver: notifications that can be swiped away, not the
-  // persistent ones apps keep pinned in the shade. YNAB's reminders sit
-  // there for days, so they're left out too.
-  let letters = notes != null && notes.available == true ? (notes.items ?? []).filter(i => i.clearable == true && !contains(i.package ?? "", "youneedabudget") && !contains(lower(i.app ?? ""), "ynab")) : []
+  // persistent ones apps keep pinned in the shade.
+  let letters = notes != null && notes.available == true ? (notes.items ?? []).filter(i => i.clearable == true) : []
   let mail = D.mail ?? len(letters) > 0
   let mailCount = D.mail != null ? 3 : len(letters)
   let alarmIn = alarm != null && alarm.set == true && alarm.time != null ? alarm.time - nowS : null

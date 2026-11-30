@@ -1,0 +1,328 @@
+widget "cronômetro" {
+  page: 1
+  order: 9
+  size: 6x3
+  minSize: 3x3
+  meta {
+    owl: 11
+    description: "Cronômetro de produtividade: mede o tempo por tarefa, soma o dia contra uma meta, lembra de fazer pausas e guarda o histórico da semana"
+    version: "1.0"
+    license: "MIT"
+    category: "productivity"
+  }
+
+  // Só relógio e estado, sem shell. Tempos são Unix absolutos, então o cronômetro continua
+  // certo com a página fora da tela e depois de reiniciar o launcher.
+  source now = clock every 1s
+  state startedAt = 0 persist          // início do trecho em andamento; 0 = parado
+  state banked = 0 persist             // segundos dos trechos anteriores desta sessão
+  state task = "foco" persist
+  state tasks = ["foco", "trabalho", "estudo", "leitura"] persist
+  state log = [] persist               // sessões, a mais nova primeiro: {d, t, s, at}
+  state goalMin = 240 persist          // meta do dia
+  state breakMin = 50 persist          // lembrete de pausa; 0 = desligado
+  state goalDay = "" persist           // dia em que a meta já foi avisada
+  state nudged = 0 persist             // trecho cuja pausa já foi lembrada
+
+  let running = startedAt > 0
+  let active = running || banked > 0
+  let elapsed = banked + (running ? max(now - startedAt, 0) : 0)
+  let clockHM = "${pad(floor(elapsed / 3600), 2, "0")}:${pad(floor(elapsed / 60) % 60, 2, "0")}"
+  let clockS = ":${pad(elapsed % 60, 2, "0")}"
+  let timeColor = running ? accent : active ? yellow : foreground
+
+  // O dia e a semana: só mudam à meia-noite ou ao salvar uma sessão, não a cada segundo.
+  let today = fmtTime(now, "yyyy-MM-dd")
+  let noon = parseTime(today) + 43200   // meio-dia: subtrair dias nunca cai no dia errado
+  let days = range(7).map(i => fmtTime(noon - (6 - i) * 86400, "yyyy-MM-dd"))
+  let week = days.map(k => ({d: k, s: sum(log.filter(e => e.d == k).map(e => e.s))}))
+  let weekLog = log.filter(e => days.indexOf(e.d) >= 0)
+  let doneToday = week[6].s
+  let doneWeek = sum(week.map(w => w.s))
+  let byTask = unique(weekLog.map(e => e.t))
+    .map(t => ({name: t, s: sum(weekLog.filter(e => e.t == t).map(e => e.s))}))
+    .sortBy(x => -x.s)
+
+  let goal = goalMin * 60
+  let goalText = replace(fmtDuration(goal), " 0m", "")
+  let total = doneToday + elapsed
+  let pct = min(total / goal, 1)
+  let reached = total >= goal
+  let totalText = total >= 60 ? replace(fmtDuration(total - total % 60), " 0m", "") : "0m"
+
+  // Avisos por `at`, que disparam mesmo com a página fora da tela.
+  let goalAt = running && goalDay != today && doneToday + banked < goal ? startedAt + goal - doneToday - banked : 0
+  let breakAt = running && breakMin > 0 && nudged != startedAt ? startedAt + breakMin * 60 : 0
+  at goalAt {
+    goalDay = today
+    notify("meta do dia alcançada", "${goalText} de foco hoje")
+  }
+  at breakAt {
+    nudged = startedAt
+    notify("hora de uma pausa", "${breakMin} min seguidos em ${task}")
+  }
+
+  onTap: screen()
+
+  component Controls() {
+    Row {
+      gap: 6
+      Button {
+        text: running ? "pausar" : active ? "retomar" : "iniciar"
+        color: running ? yellow : accent
+        onTap: {
+          haptic()
+          if running {
+            banked = elapsed
+            startedAt = 0
+          } else {
+            startedAt = now
+          }
+        }
+      }
+      if active {
+        Button {
+          text: "salvar"
+          color: green
+          onTap: {
+            haptic()
+            log = ([{d: today, t: task, s: elapsed, at: now}] + log).take(500)
+            banked = 0
+            startedAt = 0
+          }
+        }
+      }
+    }
+  }
+
+  component Clock(size) {
+    Text {
+      spans: [clockHM, {text: clockS, color: alpha(timeColor, 0.6)}]
+      font: mono; fontSize: size; fontWeight: 300; color: timeColor; maxLines: 1
+    }
+  }
+
+  // A tarefa: um toque passa para a próxima, enquanto não há sessão em curso.
+  component TaskChip() {
+    Text {
+      text: active ? task : "${task}  ›"
+      style: small; bold: true; maxLines: 1
+      color: active ? timeColor : muted
+      onTap: task = active ? task : tasks[(tasks.indexOf(task) + 1) % len(tasks)]
+    }
+  }
+
+  component DayLine() {
+    Text {
+      text: "hoje ${totalText} de ${goalText}"
+      style: small; maxLines: 1; color: reached ? green : muted
+    }
+  }
+
+  if (tileWidth ?? 999) >= 280 {
+    Row {
+      gap: 16
+      align: center
+      fill: true
+      Box {
+        width: 104; height: 104
+        align: center
+        Ring {
+          fill: true; thickness: 8
+          value: pct; color: reached ? green : accent
+          animate value: tween(900ms, "linear")
+        }
+        Column {
+          gap: 0
+          align: center
+          Text { text: "${floor(pct * 100)}%"; bold: true; align: center; color: reached ? green : foreground }
+          Text { text: "da meta"; style: small; color: muted; align: center }
+        }
+      }
+      Column {
+        weight: 1
+        gap: 2
+        TaskChip { }
+        Clock { size: 40 }
+        DayLine { }
+        Spacer { height: 6 }
+        Controls { }
+      }
+    }
+  } else {
+    Column {
+      gap: 4
+      fill: true
+      justify: spaceBetween
+      TaskChip { }
+      Clock { size: 30 }
+      Progress { value: pct * 100; color: reached ? green : accent; animate value: tween(900ms, "linear") }
+      DayLine { }
+      Controls { }
+    }
+  }
+
+  screen {
+    title: "cronômetro"
+    Column {
+      scroll: true
+      gap: 18
+      padding: 16
+
+      // agora
+      Column {
+        gap: 8
+        align: center
+        Clock { size: 56 }
+        Text {
+          text: running ? "em andamento · ${task}" : active ? "pausado · ${task}" : "pronto para começar"
+          color: muted; align: center
+        }
+        Controls { }
+        if active {
+          Text {
+            text: "descartar esta sessão"; style: small; color: red; align: center
+            onTap: {
+              banked = 0
+              startedAt = 0
+            }
+          }
+        }
+      }
+
+      // tarefas
+      Column {
+        gap: 8
+        Text { text: "tarefa"; style: label }
+        Flow {
+          gap: 6
+          for t in tasks key t {
+            Text {
+              text: t
+              style: small
+              padding: [10, 6]
+              radius: 6 * corners
+              background: t == task ? alpha(accent, 0.25) : alpha(foreground, 0.08)
+              color: t == task ? accent : foreground
+              onTap: task = active ? task : t
+              onLongPress: {
+                if len(tasks) > 1 {
+                  tasks = tasks.filter(x => x != t)
+                  task = task == t ? tasks[0] : task
+                }
+              }
+            }
+          }
+        }
+        Input {
+          placeholder: "nova tarefa"
+          clear: true
+          onSubmit: {
+            let name = lower(trim(value))
+            if name != "" && tasks.indexOf(name) < 0 {
+              tasks = tasks + [name]
+              task = active ? task : name
+            }
+          }
+        }
+        Text { text: "segure uma tarefa para remover"; style: small; color: muted }
+      }
+
+      // semana
+      Column {
+        gap: 8
+        Row {
+          Text { text: "últimos 7 dias"; style: label; weight: 1 }
+          Text { text: replace(fmtDuration(doneWeek + elapsed - (doneWeek + elapsed) % 60), " 0m", ""); bold: true }
+        }
+        Row {
+          gap: 6
+          height: 130
+          for w in week key w.d {
+            Column {
+              let v = w.d == today ? total : w.s
+              let peak = max(goal, max(week.map(x => x.s).sort().last() ?? 0, total))
+              weight: 1
+              gap: 4
+              align: center
+              Box {
+                weight: 1
+                fill: width
+                align: bottom
+                Box {
+                  fill: width
+                  height: max(v / peak * 96, 3)
+                  radius: 3 * corners
+                  background: v >= goal ? green : v > 0 ? accent : alpha(foreground, 0.12)
+                }
+              }
+              Text { text: v > 0 ? "${fixed(v / 3600, 1)}h" : "–"; style: small; color: muted; align: center; maxLines: 1 }
+              Text {
+                text: sub(fmtTime(parseTime(w.d), "EEE"), 0, 3)
+                style: small; align: center; maxLines: 1
+                color: w.d == today ? accent : muted
+              }
+            }
+          }
+        }
+      }
+
+      // por tarefa
+      if len(byTask) > 0 {
+        Column {
+          gap: 8
+          Text { text: "por tarefa"; style: label }
+          for b in byTask key b.name {
+            Column {
+              gap: 2
+              Row {
+                Text { text: b.name; weight: 1; maxLines: 1 }
+                Text { text: replace(fmtDuration(b.s), " 0s", ""); color: muted }
+              }
+              Progress { value: b.s / byTask[0].s * 100 }
+            }
+          }
+        }
+      }
+
+      // sessões
+      if len(log) > 0 {
+        Column {
+          gap: 6
+          Text { text: "sessões recentes"; style: label }
+          for e, i in log.take(15) {
+            Row {
+              align: center
+              Text { text: fmtTime(e.at, "EEE HH:mm"); style: small; color: muted; width: 84; maxLines: 1 }
+              Text { text: e.t; weight: 1; maxLines: 1 }
+              Text { text: replace(fmtDuration(e.s), " 0s", ""); color: muted }
+              Text { text: "✕"; color: muted; padding: [8, 2]; onTap: log = remove(log, i) }
+            }
+          }
+        }
+      }
+
+      // ajustes
+      Column {
+        gap: 8
+        Text { text: "ajustes"; style: label }
+        Row {
+          align: center
+          Text { text: "meta do dia"; weight: 1 }
+          Button { text: "−"; color: muted; onTap: goalMin = max(goalMin - 30, 30) }
+          Text { text: goalText; width: 64; align: center }
+          Button { text: "+"; color: muted; onTap: goalMin = min(goalMin + 30, 720) }
+        }
+        Row {
+          align: center
+          Text { text: "lembrete de pausa"; weight: 1 }
+          Button {
+            text: breakMin > 0 ? "a cada ${breakMin} min" : "desligado"
+            color: muted
+            onTap: breakMin = breakMin == 0 ? 25 : breakMin == 25 ? 50 : breakMin == 50 ? 90 : 0
+          }
+        }
+      }
+    }
+  }
+}

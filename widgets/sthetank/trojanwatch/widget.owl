@@ -1,8 +1,9 @@
-// TrojanWatch: generated from the TeamWatch engine.
+// TrojanWatch: generated from TeamWatch (teamwatch/teams/trojanwatch.json).
+// See teamwatch/AGENTS.md before editing (data/config vs core UI code).
 widget "trojanwatch" {
   meta {
     description: "Jenks Trojans varsity football dashboard: live scores, playoff and district tracker, MaxPreps ratings, stats, standings, schedule, and local news"
-    version: "1.2"
+    version: "1.3"
     license: "MIT"
     category: "sport"
     owl: 19
@@ -27,14 +28,14 @@ widget "trojanwatch" {
   state screenTab = "game"
   state newsFilter = "all"
   state statsFilter = "all"
+  state skippedFinalId = "" persist
+  state confirmSkip = false
 
   // Team theme palette
   let primaryColor    = #681A3A
   let secondaryColor  = #FFFFFF
   let accentColor     = #681A3A
   let winColor        = #3ddc84
-  let teamText        = foreground
-  let accentText      = mix(accentColor, foreground, 0.55)
 
   // Auto-derived UI tokens
   let tabActiveBg     = alpha(primaryColor, 0.6)
@@ -43,6 +44,8 @@ widget "trojanwatch" {
   let highlightBg     = alpha(primaryColor, 0.30)
   let barFillColor    = accentColor
   let liveColor       = accentColor
+  let teamText        = foreground
+  let accentText      = mix(accentColor, foreground, 0.55)
 
   let jenksId = "4cf688f9-83e5-4f16-9af7-eadebbff8a83"
 
@@ -57,6 +60,7 @@ widget "trojanwatch" {
   let schedMatch = match(schedRaw, '<script[^>]*id="__NEXT_DATA__"[^>]*>([\\s\\S]*?)</script>')
   let schedJson = schedMatch != null && len(schedMatch) > 0 ? parseJson(schedMatch[0]) : null
   let schedProps = schedJson.props.pageProps ?? {}
+  let maxprepsUnavailable = schedHtml != null && (!schedHtml.ok || schedJson == null)
 
   let standRaw = (standHtml != null && standHtml.ok ? standHtml.out : "") ?? ""
   let standMatch = match(standRaw, '<script[^>]*id="__NEXT_DATA__"[^>]*>([\\s\\S]*?)</script>')
@@ -180,7 +184,10 @@ widget "trojanwatch" {
 
   // Featured game: live first, then recent final within 24h of kickoff, then next upcoming, fallback to last game
   let showRecentFinal = lastGame != null && lastGame.ts != null && now >= lastGame.ts && (now - lastGame.ts) < 86400
-  let featuredGame = first(liveGames) ?? (showRecentFinal ? lastGame : null) ?? nextSchedGame ?? lastGame
+  let recentFinalId = lastGame != null && lastGame.id != null ? str(lastGame.id) : ""
+  let isFinalSkipped = recentFinalId != "" && skippedFinalId == recentFinalId
+  let canSkipFinal = showRecentFinal && !isFinalSkipped && nextSchedGame != null
+  let featuredGame = first(liveGames) ?? (showRecentFinal && !isFinalSkipped ? lastGame : null) ?? nextSchedGame ?? lastGame
   let prevGame = lastGame
 
   let fgIsLive = featuredGame != null && featuredGame.state == "in"
@@ -483,6 +490,21 @@ widget "trojanwatch" {
           weight: 1
           maxLines: 1
         }
+        if canSkipFinal {
+          Text {
+            text: "Next ▸"
+            style: label
+            bold: true
+            color: foreground
+            padding: [5, 1]
+            radius: 3 * corners
+            background: alpha(surface, 0.7)
+            border: 1
+            borderColor: border
+            maxLines: 1
+            onTap: { haptic(); confirmSkip = !confirmSkip }
+          }
+        }
         if fgIsFinal {
           Text {
             text: fgJenksWon ? "WIN" : (fgJenksLost ? "LOSS" : "TIE")
@@ -506,6 +528,62 @@ widget "trojanwatch" {
         }
       }
 
+      if confirmSkip && canSkipFinal {
+        Box {
+          fill: width
+          padding: [7, 5]
+          radius: 6 * corners
+          background: alpha(orange, 0.14)
+          border: 1
+          borderColor: alpha(orange, 0.55)
+          Column {
+            fill: width
+            gap: 4
+            Text {
+              text: "Skip to next matchup? Hides this week's game recap and shows upcoming matchup."
+              style: label
+              color: orange
+              maxLines: 2
+            }
+            Row {
+              fill: width
+              gap: 6
+              Box {
+                weight: 1
+                padding: [8, 4]
+                radius: 4 * corners
+                background: alpha(surface, 0.7)
+                border: 1
+                borderColor: border
+                onTap: { haptic(); confirmSkip = false }
+                Text { text: "Cancel"; style: label; color: muted; align: center }
+              }
+              Box {
+                weight: 1
+                padding: [8, 4]
+                radius: 4 * corners
+                background: alpha(orange, 0.25)
+                border: 1
+                borderColor: orange
+                onTap: { haptic(); skippedFinalId = recentFinalId; confirmSkip = false }
+                Text { text: "Skip"; style: label; bold: true; color: orange; align: center }
+              }
+            }
+          }
+        }
+      }
+
+      if maxprepsUnavailable {
+        Column {
+          fill: width
+          weight: expand ? 1 : 0
+          align: center
+          gap: 4
+          padding: [8, 12]
+          Text { text: "MaxPreps isn't available in your region"; style: small; bold: true; color: muted; align: center }
+          Text { text: "Live scores and schedules require a US connection"; style: label; color: muted; align: center }
+        }
+      } else {
       // Teams and scores/time
       Row {
         fill: width
@@ -700,6 +778,7 @@ widget "trojanwatch" {
             }
           }
         }
+      }
       }
     }
   }
@@ -1089,10 +1168,10 @@ widget "trojanwatch" {
               fill: width
               gap: 4
               for m in [
-                {k: "OFF PPG", v: jenksPpgStr, c: teamText},
+                {k: "OFF PPG", v: jenksPpgStr, c: secondaryColor},
                 {k: "DEF PPG", v: jenksPapgStr, c: foreground},
                 {k: "DIFF", v: diffStr, c: totalDiff >= 0 ? winColor : red},
-                {k: "RATING", v: jenksRankObj != null ? fixed(jenksRankObj.rating, 1) : "–", c: teamText}
+                {k: "RATING", v: jenksRankObj != null ? fixed(jenksRankObj.rating, 1) : "–", c: secondaryColor}
               ] {
                 Box {
                   weight: 1
@@ -1915,7 +1994,7 @@ widget "trojanwatch" {
                 fill: width
                 gap: 8
                 for m in [
-                  {k: "OFFENSE PPG", v: jenksPpgStr, sub: "${int(totalPf)} PF", c: teamText},
+                  {k: "OFFENSE PPG", v: jenksPpgStr, sub: "${int(totalPf)} PF", c: secondaryColor},
                   {k: "DEFENSE PPG", v: jenksPapgStr, sub: "${int(totalPa)} PA", c: foreground},
                   {k: "POINT DIFF", v: diffStr, sub: "${gamesPlayed} Games", c: totalDiff >= 0 ? winColor : red}
                 ] {
@@ -1941,8 +2020,8 @@ widget "trojanwatch" {
                   fill: width
                   gap: 8
                   for m in [
-                    {k: "OK RANK", v: "#${jenksRankObj.rank}", c: teamText},
-                    {k: "MP RATING", v: fixed(jenksRankObj.rating, 1), c: teamText},
+                    {k: "OK RANK", v: "#${jenksRankObj.rank}", c: secondaryColor},
+                    {k: "MP RATING", v: fixed(jenksRankObj.rating, 1), c: secondaryColor},
                     {k: "STRENGTH (SOS)", v: fixed(jenksRankObj.strength, 1), c: foreground}
                   ] {
                     Box {

@@ -1,0 +1,2297 @@
+face "pomodoro" {
+  page: 0
+  edge: true
+  statusBar: !zenMode
+  fps: running ? (modes.saver ? 6 : 15) : 1
+  padding: 0
+  background: linear(0, 0, 0, 1, [alpha(background, 0.94), alpha(background, 0.86), alpha(background, 0.96)])
+
+  meta {
+    owl: 23
+    description: "Full-screen Pomodoro focus face with precision dial, Zen mode, task tracking, 7-day stats, 4-4-4-4 breathing guide, and media controls"
+    version: "2.0"
+    license: "MIT"
+    category: "productivity"
+  }
+
+  strings {
+    en {
+      focus: "Focus"; shortBreak: "Short Break"; longBreak: "Long Break"
+      focusUpper: "FOCUS"; shortBreakUpper: "SHORT BREAK"; longBreakUpper: "LONG BREAK"
+      breathIn: "Inhale"; breathHold: "Hold"; breathOut: "Exhale"; breathRest: "Rest"
+      endsAt: t => "Ends ${t}"; paused: "Paused"; readyMins: m => "Ready · ${m} min"
+      btnPause: "⏸  Pause"; btnResume: "▶  Resume"; btnStart: "▶  Start"
+      shareTitle: d => "Pomodoro Summary (${d})"
+      shareToday: (c, g, m) => "• Today: ${c}/${g} rounds (${m} min)"
+      shareStreak: s => "• Streak: ${s} days"
+      shareWeek: (c, m) => "• Weekly: ${c} rounds (${m} min)"
+      shareTasks: (d, t) => "• Completed tasks: ${d}/${t}"
+      notifFocusTitle: "Focus Complete!"
+      notifFocusBody: (mins, isLong, nextMins) => "${mins} min completed. Time for a ${isLong ? "long" : "short"} break (${nextMins} min)."
+      notifBreakTitle: "Break Over!"
+      notifBreakBody: m => "Ready for a new focus session (${m} min)."
+      roundPill: (i, n) => "Round ${i}/${n}"
+      media: "Media"
+      breathTitle: "BREATHING GUIDE · 4-4-4-4"
+      completeNow: m => "✓  Complete & Log Now (${m} min)"
+      dndOn: "DND On"; dnd: "DND"; exitZen: "✕  Exit"
+      activeTaskRounds: (d, t) => "Active task · ${d}/${t} rounds"
+      zenToday: (c, g, m) => "Today ${c}/${g} pomodoros · ${m} min"
+      streakShort: d => "🔥 ${d}d"
+      tabTimer: "Timer"; tabTasks: "Tasks"; tabTasksCount: n => "Tasks (${n})"
+      tabStats: "Stats"; tabSettings: "Settings"
+      todaySummary: (c, g, m) => "Today ${c}/${g} (${m} min)"
+      phaseTabFocus: m => "Focus · ${m}m"; phaseTabShort: m => "Short · ${m}m"; phaseTabLong: m => "Long · ${m}m"
+      deltaMins: d => d > 0 ? "+${d} min" : "${d} min"
+      activeTaskCap: "ACTIVE TASK"; selectTaskCap: "SELECT TASK"
+      selectTaskHint: "Pick or add a task to focus on"
+      dailyGoalCap: "DAILY GOAL"; goalPctBadge: (c, g, p) => "${c}/${g} · ${p}%"
+      todayAndStreak: (m, s) => "Today: ${m} min · Streak: ${s}d"
+      detailsLink: "Details ›"
+      addTaskCap: "ADD NEW TASK"; listening: "Listening…"
+      taskPlaceholder: "What will you work on?"; targetRounds: "Target rounds:"; addBtn: "Add"
+      filterAll: n => "All (${n})"; filterOpen: n => "Open (${n})"; filterDone: n => "Done (${n})"
+      clear: "Clear"
+      noTasks: "No tasks yet. Add one above and tap it to set your active focus task."
+      noTasksInFilter: "No tasks in this filter."
+      taskActiveRounds: (d, t) => "Active focus · ${d}/${t} rounds"
+      taskRounds: (d, t) => "${d}/${t} rounds"
+      goalMet: "Goal Met ✓"; focusBtn: "▶ Focus"
+      kpiToday: "TODAY"; kpiTodaySub: m => "${m} min focus"
+      kpiStreak: "STREAK"; kpiStreakVal: d => "${d}d"
+      kpiStreakActive: "active streak"; kpiStreakStart: "start today"
+      kpiTotal: "TOTAL"; kpiTotalSub: h => "${h} hrs"
+      goalReached: "Goal reached ✓"
+      roundsLeft: n => n == 1 ? "1 round left" : "${n} rounds left"
+      goalProgress: (c, g, p) => "${c} / ${g} pomodoros (${p}%)"
+      last7Summary: (c, m) => "7 days: ${c} rounds · ${m} min"
+      last7Cap: "LAST 7 DAYS"; goalLine: g => "Goal line: ${g} rounds"
+      copySummary: "Copy Summary"; shareDay: "Share Day"
+      recentSessionsCap: "RECENT SESSIONS"
+      noSessions: "Completed focus sessions and breaks will appear here."
+      minsShort: m => "${m} min"
+      presetsCap: "PRESETS"
+      presetClassic: "Classic"; presetClassicSub: "25/5/15 · 4 rounds"
+      presetDeep: "Deep Focus"; presetDeepSub: "50/10/20 · 3 rounds"
+      presetQuick: "Quick"; presetQuickSub: "15/3/10 · 4 rounds"
+      preset5217Sub: "52/17/25 · 2 rounds"
+      durationsCap: "DURATION & CYCLE"
+      longInterval: "Long Break Interval"; dailyGoalLbl: "Daily Goal"
+      roundsCount: n => "${n} rds"
+      automationCap: "AUTOMATION & EXPERIENCE"; testSound: "♪ Test Sound"
+      autoBreakLbl: "Auto-start breaks"; autoBreakDesc: "Automatically start break when focus ends"
+      autoFocusLbl: "Auto-start focus"; autoFocusDesc: "Start next focus session right after break"
+      notifyLbl: "Send notifications"; notifyDesc: "Show an Android notification when a round ends"
+      soundLbl: "Sound alert"; soundDesc: "Play a chime when the timer finishes"
+      hapticLbl: "Haptic feedback"; hapticDesc: "Vibrate on button taps and when timer ends"
+      autoDndLbl: "Do Not Disturb while focusing"; autoDndDesc: "Enable Do Not Disturb when a focus round starts"
+      breathLbl: "Break breathing guide"; breathDesc: "Show a 4-4-4-4 calming guide during breaks"
+      mediaLbl: "Media control bar"; mediaDesc: "Show quick play/pause controls when music plays"
+      managementCap: "MANAGEMENT"
+      resetCycle: "Reset Cycle"; resetToday: "Reset Today"; resetDefaults: "Defaults"
+    }
+    tr {
+      focus: "Odaklanma"; shortBreak: "Kısa Mola"; longBreak: "Uzun Mola"
+      focusUpper: "ODAK"; shortBreakUpper: "KISA MOLA"; longBreakUpper: "UZUN MOLA"
+      breathIn: "Nefes al"; breathHold: "Tut"; breathOut: "Nefes ver"; breathRest: "Dinlen"
+      endsAt: t => "Bitiş ${t}"; paused: "Duraklatıldı"; readyMins: m => "Hazır · ${m} dk"
+      btnPause: "⏸  Duraklat"; btnResume: "▶  Devam Et"; btnStart: "▶  Başlat"
+      shareTitle: d => "Pomodoro Özet (${d})"
+      shareToday: (c, g, m) => "• Bugün: ${c}/${g} tur (${m} dk)"
+      shareStreak: s => "• Seri: ${s} gün"
+      shareWeek: (c, m) => "• Haftalık: ${c} tur (${m} dk)"
+      shareTasks: (d, t) => "• Biten görevler: ${d}/${t}"
+      notifFocusTitle: "Odaklanma Bitti!"
+      notifFocusBody: (mins, isLong, nextMins) => "${mins} dk tamamlandı. ${isLong ? "Uzun" : "Kısa"} mola (${nextMins} dk) zamanı."
+      notifBreakTitle: "Mola Bitti!"
+      notifBreakBody: m => "Yeni odaklanma turuna (${m} dk) hazırsın."
+      roundPill: (i, n) => "Tur ${i}/${n}"
+      media: "Medya"
+      breathTitle: "NEFES REHBERİ · 4-4-4-4"
+      completeNow: m => "✓  Şimdi Tamamla ve Kaydet (${m} dk)"
+      dndOn: "DND Açık"; dnd: "DND"; exitZen: "✕  Çık"
+      activeTaskRounds: (d, t) => "Aktif görev · ${d}/${t} tur"
+      zenToday: (c, g, m) => "Bugün ${c}/${g} pomodoro · ${m} dk"
+      streakShort: d => "🔥 ${d}g"
+      tabTimer: "Sayaç"; tabTasks: "Görevler"; tabTasksCount: n => "Görev (${n})"
+      tabStats: "İstatistik"; tabSettings: "Ayarlar"
+      todaySummary: (c, g, m) => "Bugün ${c}/${g} (${m} dk)"
+      phaseTabFocus: m => "Odak · ${m}dk"; phaseTabShort: m => "Kısa · ${m}dk"; phaseTabLong: m => "Uzun · ${m}dk"
+      deltaMins: d => d > 0 ? "+${d} dk" : "${d} dk"
+      activeTaskCap: "AKTİF GÖREV"; selectTaskCap: "GÖREV SEÇ"
+      selectTaskHint: "Odaklanacağın görevi seç veya ekle"
+      dailyGoalCap: "GÜNLÜK HEDEF"; goalPctBadge: (c, g, p) => "${c}/${g} · %${p}"
+      todayAndStreak: (m, s) => "Bugün: ${m} dk · Seri: ${s} gün"
+      detailsLink: "Detay ›"
+      addTaskCap: "YENİ GÖREV EKLE"; listening: "Dinleniyor…"
+      taskPlaceholder: "Ne üzerinde çalışacaksın?"; targetRounds: "Hedef tur:"; addBtn: "Ekle"
+      filterAll: n => "Tümü (${n})"; filterOpen: n => "Açık (${n})"; filterDone: n => "Biten (${n})"
+      clear: "Temizle"
+      noTasks: "Henüz görev yok. Yukarıdan görev ekleyip dokunarak aktif odak görevi seçebilirsin."
+      noTasksInFilter: "Bu filtrede görev yok."
+      taskActiveRounds: (d, t) => "Aktif odak · ${d}/${t} tur"
+      taskRounds: (d, t) => "${d}/${t} tur"
+      goalMet: "Hedef Tamam ✓"; focusBtn: "▶ Odak"
+      kpiToday: "BUGÜN"; kpiTodaySub: m => "${m} dk odak"
+      kpiStreak: "SERİ"; kpiStreakVal: d => "${d}g"
+      kpiStreakActive: "aktif seri"; kpiStreakStart: "bugün başla"
+      kpiTotal: "TOPLAM"; kpiTotalSub: h => "${h} saat"
+      goalReached: "Hedefe ulaşıldı ✓"
+      roundsLeft: n => "${n} tur kaldı"
+      goalProgress: (c, g, p) => "${c} / ${g} pomodoro (%${p})"
+      last7Summary: (c, m) => "7 gün: ${c} tur · ${m} dk"
+      last7Cap: "SON 7 GÜN"; goalLine: g => "Hedef çizgisi: ${g} tur"
+      copySummary: "Özeti Kopyala"; shareDay: "Günü Paylaş"
+      recentSessionsCap: "SON OTURUMLAR"
+      noSessions: "Tamamlanan odaklanma ve molalar burada listelenir."
+      minsShort: m => "${m} dk"
+      presetsCap: "HAZIR PROFİLLER"
+      presetClassic: "Klasik"; presetClassicSub: "25/5/15 · 4 tur"
+      presetDeep: "Derin Odak"; presetDeepSub: "50/10/20 · 3 tur"
+      presetQuick: "Hızlı"; presetQuickSub: "15/3/10 · 4 tur"
+      preset5217Sub: "52/17/25 · 2 tur"
+      durationsCap: "SÜRE VE DÖNGÜ AYARLARI"
+      longInterval: "Uzun Mola Aralığı"; dailyGoalLbl: "Günlük Hedef"
+      roundsCount: n => "${n} tur"
+      automationCap: "OTOMASYON VE DENEYİM"; testSound: "♪ Sesi Test Et"
+      autoBreakLbl: "Molaları otomatik başlat"; autoBreakDesc: "Odaklanma bitince mola kendiliğinden başlar"
+      autoFocusLbl: "Odaklanmayı otomatik başlat"; autoFocusDesc: "Mola bitince yeni odak turu hemen başlar"
+      notifyLbl: "Bildirim gönder"; notifyDesc: "Tur bitiminde Android bildirimi göster"
+      soundLbl: "Sesli uyarı"; soundDesc: "Süre bitiminde uyarı sesi çal"
+      hapticLbl: "Dokunsal titreşim"; hapticDesc: "Tuş basımı ve süre bitiminde titreşim ver"
+      autoDndLbl: "Odaklanırken Rahatsız Etme"; autoDndDesc: "Odak turu başlayınca Rahatsız Etme modunu aç"
+      breathLbl: "Mola nefes rehberi"; breathDesc: "Mola sırasında 4-4-4-4 sakinleşme rehberi göster"
+      mediaLbl: "Medya kontrol çubuğu"; mediaDesc: "Müzik çalarken hızlı oynat/duraklat çubuğunu göster"
+      managementCap: "YÖNETİM"
+      resetCycle: "Döngü Sıfırla"; resetToday: "Bugünü Sıfırla"; resetDefaults: "Varsayılan"
+    }
+  }
+
+  source now = clock every 1s
+  source bat = android.battery
+  source modes = android.modes
+  source mediaNow = android.media
+  source said = android.speech
+
+  // Zamanlayıcı durumu (kalıcı)
+  state phase = "focus" persist       // "focus" | "short" | "long"
+  state running = false persist
+  state endsAt = 0 persist            // Unix saniye; çalışmıyorken 0
+  state pausedLeft = 0 persist        // Duraklatılmış kalan saniye
+  state phaseTotal = 0 persist        // Mevcut turun toplam saniyesi
+  state cycleDone = 0 persist         // Döngüde biten odaklanma sayısı
+
+  // Ayarlar (kalıcı)
+  state focusMin = 25 persist         // 1..90 dk
+  state shortMin = 5 persist          // 1..30 dk
+  state longMin = 15 persist          // 5..60 dk
+  state longEvery = 4 persist         // 2..8 tur
+  state dailyGoal = 8 persist         // 1..16 pomodoro
+  state autoBreak = false persist
+  state autoFocus = false persist
+  state notifyOn = true persist
+  state soundOn = true persist
+  state hapticOn = true persist
+  state autoDnd = false persist
+  state breathGuide = true persist
+  state showMedia = true persist
+
+  // Günlük istatistik, 7 günlük geçmiş ve kayıtlar (kalıcı)
+  state lastDay = "" persist
+  state todayCount = 0 persist
+  state todayMins = 0 persist
+  state totalSessions = 0 persist
+  state totalMins = 0 persist
+  state dailyHistory = {} persist     // {"yyyy-MM-dd": {count, mins}}
+  state logs = [] persist
+
+  // Görev yönetimi (kalıcı)
+  state tasks = [] persist            // {id, title, target, done, finished}
+  state activeTaskId = 0 persist
+  state nextTaskId = 1 persist
+  state newTaskTitle = ""
+  state newTaskTarget = 2
+  state taskFilter = "all"            // "all" | "open" | "done"
+
+  // Görünüm durumu
+  state tab = "timer"                 // "timer" | "tasks" | "stats" | "settings"
+  state zenMode = false
+
+  // Sesle görev dikte etme
+  on said.final {
+    if value != "" {
+      newTaskTitle = trim(value)
+    }
+  }
+
+  // Ekran ölçüleri
+  let w = tileWidth ?? 400
+  let h = tileHeight ?? 840
+  let wide = w > h
+  let short = h < 660
+  let dialSize = wide
+    ? clamp(min(h - screenTop - screenInset - 150, w * 0.42), 200, 300)
+    : clamp(min(w - 92, h * 0.34), 210, 276)
+  let zenDialSize = clamp(min(w - 56, h * 0.45), 240, 340)
+
+  // Tema ve yüzey renkleri
+  let dim = alpha(foreground, 0.62)
+  let dimmer = alpha(foreground, 0.42)
+  let subtle = alpha(foreground, 0.13)
+  let cardBg = alpha(surface, max(0.72, tileOpacity))
+  let cardBorder = alpha(border, 0.72)
+  let phaseColor = phase == "focus" ? accent : (phase == "short" ? green : cyan)
+  let phaseLabel = phase == "focus" ? str.focus : (phase == "short" ? str.shortBreak : str.longBreak)
+  let phaseShort = phase == "focus" ? str.focusUpper : (phase == "short" ? str.shortBreakUpper : str.longBreakUpper)
+
+  // Tarih ve günlük istatistik
+  let baseNow = now ?? 0
+  let todayStr = now != null ? fmtTime(now, "yyyy-MM-dd") : lastDay
+  let isSameDay = lastDay == todayStr && todayStr != ""
+  let shownTodayCount = isSameDay ? todayCount : 0
+  let shownTodayMins = isSameDay ? todayMins : 0
+  let shownTotalMins = max(totalMins, shownTodayMins)
+
+  // Zamanlayıcı hesabı
+  let defaultDur = (phase == "focus" ? focusMin : (phase == "short" ? shortMin : longMin)) * 60
+  let totalSec = phaseTotal > 0 ? phaseTotal : defaultDur
+  let leftSec = running ? (endsAt > baseNow ? endsAt - baseNow : 0) : (pausedLeft > 0 ? pausedLeft : defaultDur)
+  let elapsedSec = max(0, totalSec - leftSec)
+  let isPaused = !running && pausedLeft > 0
+  let progress = totalSec > 0 ? clamp(leftSec / totalSec, 0, 1) : 1
+  let leftM = floor(leftSec / 60)
+  let leftS = floor(leftSec % 60)
+  let timeText = "${pad(leftM, 2, "0")}:${pad(leftS, 2, "0")}"
+  let endClock = running && endsAt > 0 ? fmtTime(endsAt, "HH:mm") : ""
+  let goalPct = dailyGoal > 0 ? clamp(round(shownTodayCount / dailyGoal * 100), 0, 100) : 0
+  let goalLeft = max(0, dailyGoal - shownTodayCount)
+
+  // 4-4-4-4 mola nefes rehberi (16 sn döngü)
+  let breathSec = baseNow % 16
+  let breathStage = floor(breathSec / 4)
+  let breathStep = (breathSec % 4) + 1
+  let breathLabel = breathStage == 0 ? str.breathIn : (breathStage == 1 ? str.breathHold : (breathStage == 2 ? str.breathOut : str.breathRest))
+  let breathFill = breathStage == 0 ? (breathStep / 4) : (breathStage == 1 ? 1 : (breathStage == 2 ? (1 - breathStep / 4) : 0.08))
+
+  // 7 günlük geçmiş ve seri hesabı
+  let last7 = range(7).map(idx => {
+    key: baseNow > 0 ? fmtTime(baseNow - (6 - idx) * 86400, "yyyy-MM-dd") : "",
+    lbl: baseNow > 0 ? fmtTime(baseNow - (6 - idx) * 86400, "EEE") : "-",
+    count: idx == 6 ? shownTodayCount : (baseNow > 0 ? (get(dailyHistory, fmtTime(baseNow - (6 - idx) * 86400, "yyyy-MM-dd"), {count: 0, mins: 0}).count ?? 0) : 0),
+    mins: idx == 6 ? shownTodayMins : (baseNow > 0 ? (get(dailyHistory, fmtTime(baseNow - (6 - idx) * 86400, "yyyy-MM-dd"), {count: 0, mins: 0}).mins ?? 0) : 0),
+    isToday: idx == 6
+  })
+  let weekCount = sum(last7.map(d => d.count))
+  let weekMins = sum(last7.map(d => d.mins))
+  let maxDayCount = reduce(last7, (acc, d, i) => max(acc, d.count), 0)
+  let chartMax = max(dailyGoal, max(4, maxDayCount))
+
+  let streakStart = shownTodayCount > 0 ? 0 : 1
+  let streakFlags = range(30).map(i => (streakStart + i == 0)
+    ? (shownTodayCount > 0)
+    : (baseNow > 0 && (get(dailyHistory, fmtTime(baseNow - (streakStart + i) * 86400, "yyyy-MM-dd"), {count: 0}).count ?? 0) > 0)
+  )
+  let firstMiss = find(range(30), i => !streakFlags[i])
+  let streakDays = firstMiss == null ? 30 : firstMiss
+
+  // Görevler ve medya
+  let activeTask = find(tasks, t => t.id == activeTaskId)
+  let openTasksCount = len(filter(tasks, t => !t.finished))
+  let doneTasksCount = len(filter(tasks, t => t.finished))
+  let shownTasks = taskFilter == "open"
+    ? filter(tasks, t => !t.finished)
+    : (taskFilter == "done" ? filter(tasks, t => t.finished) : tasks)
+  let roundIndex = phase == "focus" ? min(cycleDone + 1, longEvery) : max(1, min(cycleDone, longEvery))
+  let statusHint = running ? str.endsAt(endClock) : (isPaused ? str.paused : str.readyMins(round(defaultDur / 60)))
+  let primaryBtnText = running ? str.btnPause : (isPaused ? str.btnResume : str.btnStart)
+  let hasMedia = showMedia && mediaNow != null && mediaNow.available != false && mediaNow.title != null
+  let shareSummary = "${str.shareTitle(todayStr)}\n${str.shareToday(shownTodayCount, dailyGoal, shownTodayMins)}\n${str.shareStreak(streakDays)}\n${str.shareWeek(weekCount, weekMins)}\n${str.shareTasks(doneTasksCount, len(tasks))}"
+
+  // Süre dolduğunda tetiklenir (ekran kapalı veya başka sayfadayken bile)
+  at endsAt {
+    if running && endsAt > 0 {
+      let finPhase = phase
+      let finMins = max(1, round(totalSec / 60))
+      let finDay = now != null ? fmtTime(now, "yyyy-MM-dd") : lastDay
+      let finTask = activeTask != null ? activeTask.title : ""
+
+      if soundOn { sound("https://actions.google.com/sounds/v1/alarms/beep_short.ogg") }
+      if hapticOn { haptic("strong") }
+
+      if finPhase == "focus" {
+        let baseTodayCount = lastDay == finDay ? todayCount : 0
+        let baseTodayMins = lastDay == finDay ? todayMins : 0
+        let newDayCount = baseTodayCount + 1
+        let newDayMins = baseTodayMins + finMins
+        lastDay = finDay
+        todayCount = newDayCount
+        todayMins = newDayMins
+        totalSessions = totalSessions + 1
+        totalMins = totalMins + finMins
+        if finDay != "" {
+          dailyHistory = set(dailyHistory, finDay, {count: newDayCount, mins: newDayMins})
+        }
+
+        if activeTaskId > 0 {
+          tasks = map(tasks, t => t.id == activeTaskId ? merge(t, {done: t.done + 1}) : t)
+        }
+
+        let newEntry = [{phase: "focus", mins: finMins, at: now ?? 0, task: finTask}]
+        logs = take(newEntry + logs, 25)
+
+        let nextCycle = cycleDone + 1
+        let goLong = nextCycle >= longEvery
+        let nextPh = goLong ? "long" : "short"
+        let nextDur = (goLong ? longMin : shortMin) * 60
+        cycleDone = goLong ? longEvery : nextCycle
+        phase = nextPh
+
+        if notifyOn {
+          notify(str.notifFocusTitle, str.notifFocusBody(finMins, goLong, round(nextDur / 60)))
+        }
+        if autoDnd { dnd(false) }
+
+        if autoBreak && now != null {
+          phaseTotal = nextDur
+          pausedLeft = 0
+          running = true
+          endsAt = now + nextDur
+        } else {
+          phaseTotal = 0
+          pausedLeft = 0
+          running = false
+          endsAt = 0
+        }
+      } else {
+        let newEntry = [{phase: finPhase, mins: finMins, at: now ?? 0, task: ""}]
+        logs = take(newEntry + logs, 25)
+
+        if finPhase == "long" { cycleDone = 0 }
+        let nextDur = focusMin * 60
+        phase = "focus"
+
+        if notifyOn {
+          notify(str.notifBreakTitle, str.notifBreakBody(focusMin))
+        }
+
+        if autoFocus && now != null {
+          phaseTotal = nextDur
+          pausedLeft = 0
+          running = true
+          endsAt = now + nextDur
+          if autoDnd { dnd(true) }
+        } else {
+          phaseTotal = 0
+          pausedLeft = 0
+          running = false
+          endsAt = 0
+        }
+      }
+    } else {
+      endsAt = 0
+    }
+  }
+
+  // ==================== YARDIMCI BİLEŞENLER ====================
+
+  component CycleDots(filled, total, clr) {
+    Row {
+      gap: 6
+      align: center
+      for i in range(total) {
+        Box {
+          size: i < filled ? 9 : 7
+          radius: 5
+          background: i < filled ? clr : alpha(foreground, 0.22)
+        }
+      }
+    }
+  }
+
+  component NavTab(lbl, target, active, clr) {
+    Box {
+      padding: [6, 9]
+      radius: 8 * corners
+      background: active ? alpha(clr, 0.22) : transparent
+      border: active ? 1 : 0
+      borderColor: alpha(clr, 0.65)
+      align: center
+      onTap: {
+        if hapticOn { haptic("light") }
+        tab = target
+      }
+      Text {
+        text: lbl
+        style: small
+        bold: active
+        color: active ? foreground : dim
+        align: center
+        maxLines: 1
+      }
+    }
+  }
+
+  component PhaseTab(lbl, target, active, clr) {
+    Box {
+      padding: [6, 9]
+      radius: 9 * corners
+      background: active ? alpha(clr, 0.22) : cardBg
+      border: 1
+      borderColor: active ? clr : cardBorder
+      align: center
+      onTap: {
+        if hapticOn { haptic("light") }
+        phase = target
+        running = false
+        endsAt = 0
+        pausedLeft = 0
+        phaseTotal = 0
+        if autoDnd { dnd(false) }
+      }
+      Text {
+        text: lbl
+        style: small
+        bold: active
+        color: active ? foreground : dim
+        align: center
+        maxLines: 1
+      }
+    }
+  }
+
+  component ToggleRow(lbl, desc, lit, clr) {
+    Row {
+      fill: width
+      gap: 12
+      align: center
+      padding: [0, 4]
+      Column {
+        gap: 1
+        weight: 1
+        Text { text: lbl; color: foreground; bold: lit }
+        Text { text: desc; style: small; color: dim; maxLines: 2 }
+      }
+      Box {
+        width: 46
+        height: 26
+        radius: 13
+        background: lit ? alpha(clr, 0.35) : alpha(foreground, 0.14)
+        border: 1
+        borderColor: lit ? clr : alpha(foreground, 0.22)
+        padding: 3
+        align: lit ? "end" : "start"
+        Box {
+          size: 18
+          radius: 9
+          background: lit ? clr : dim
+        }
+      }
+    }
+  }
+
+  component StepperBadge(lbl) {
+    Box {
+      width: 34
+      height: 30
+      radius: 6 * corners
+      background: alpha(foreground, 0.08)
+      border: 1
+      borderColor: alpha(border, 0.8)
+      align: center
+      Text { text: lbl; bold: true; color: foreground; align: center }
+    }
+  }
+
+  component PresetChip(lbl, sub, active, clr) {
+    Column {
+      fill: width
+      gap: 2
+      align: center
+      padding: [10, 9]
+      radius: 9 * corners
+      background: active ? alpha(clr, 0.22) : alpha(foreground, 0.06)
+      border: 1
+      borderColor: active ? clr : cardBorder
+      Text { text: lbl; style: small; bold: true; color: foreground; align: center; maxLines: 1 }
+      Text { text: sub; style: label; color: active ? clr : dim; align: center; maxLines: 1 }
+    }
+  }
+
+  component KpiCard(lbl, val, sub, clr) {
+    Column {
+      fill: width
+      gap: 3
+      padding: [12, 11]
+      frost: tileFrost
+      background: cardBg
+      radius: 12 * corners
+      border: 1
+      borderColor: cardBorder
+      Text { text: lbl; style: label; color: dim; maxLines: 1 }
+      Text { text: val; fontSize: 22; bold: true; color: clr; maxLines: 1 }
+      Text { text: sub; style: label; color: dimmer; maxLines: 1 }
+    }
+  }
+
+  component PrecisionDial(dSize, zen) {
+    Box {
+      size: dSize
+      align: center
+      onTap: {
+        if hapticOn { haptic("light") }
+        zenMode = !zenMode
+      }
+
+      Canvas {
+        fill: true
+        let cx = width / 2
+        let cy = height / 2
+        let r = min(width, height) / 2 - (zen ? 6 : 5)
+        let pulse = running ? (sin(time * 2.2) * 0.5 + 0.5) : 0
+
+        // Yumuşak nefes alan arka plan halesi
+        circle(cx, cy, r - 3, fill: radial(cx, cy, r, [
+          alpha(phaseColor, running ? (0.14 + pulse * 0.09) : 0.08),
+          alpha(phaseColor, running ? 0.04 : 0.01),
+          transparent
+        ]))
+
+        // 60 dakika/saniye çentikleri (kalan süreye göre parlak)
+        for i in range(60) {
+          let frac = i / 60
+          let activeTick = frac <= progress
+          let major = i % 5 == 0
+          rotate(i * 6, cx, cy) {
+            line(
+              cx, cy - r + 15,
+              cx, cy - r + (major ? 24 : 19),
+              stroke: activeTick
+                ? alpha(phaseColor, major ? 0.78 : 0.38)
+                : alpha(foreground, major ? 0.22 : 0.09),
+              width: major ? 1.7 : 1,
+              cap: round
+            )
+          }
+        }
+      }
+
+      Ring {
+        fill: true
+        thickness: zen ? 11 : 10
+        value: progress
+        color: phaseColor
+        track: alpha(foreground, 0.12)
+        animate value: tween(900ms, "linear")
+      }
+
+      // İlerleme ucunda parlayan nokta (halkanın üstünde)
+      Canvas {
+        fill: true
+        let cx = width / 2
+        let cy = height / 2
+        let ringR = min(width, height) / 2 - (zen ? 5.5 : 5)
+        let pulse = running ? (sin(time * 2.2) * 0.5 + 0.5) : 0
+        if progress > 0.01 && progress < 0.999 {
+          rotate(progress * 360, cx, cy) {
+            circle(cx, cy - ringR, running ? (8 + pulse * 3) : 7, fill: alpha(phaseColor, 0.32))
+            circle(cx, cy - ringR, 4.5, fill: foreground)
+          }
+        }
+      }
+
+      Column {
+        gap: zen ? 6 : 4
+        align: center
+        Text {
+          text: phaseShort
+          fontSize: zen ? 13 : 12
+          bold: true
+          letterSpacing: 2.2
+          color: phaseColor
+          align: center
+        }
+        Text {
+          text: timeText
+          fontSize: zen ? 64 : (dSize < 235 ? 46 : 54)
+          fontWeight: 300
+          font: mono
+          letterSpacing: -1.5
+          color: foreground
+          align: center
+        }
+        Text {
+          text: statusHint
+          style: small
+          color: dim
+          align: center
+        }
+        Row {
+          gap: 6
+          align: center
+          justify: center
+          Text {
+            text: str.roundPill(roundIndex, longEvery)
+            style: label
+            bold: true
+            color: phaseColor
+            padding: [10, 3]
+            radius: 12 * corners
+            background: alpha(phaseColor, 0.16)
+            align: center
+          }
+          if !zen {
+            Text {
+              text: "⛶"
+              style: label
+              color: dimmer
+              padding: [6, 3]
+              radius: 10 * corners
+              background: alpha(foreground, 0.07)
+            }
+          }
+        }
+      }
+    }
+  }
+
+  component MediaMiniBar() {
+    if hasMedia {
+      Row {
+        fill: width
+        gap: 10
+        align: center
+        padding: [10, 9]
+        frost: tileFrost
+        background: cardBg
+        radius: 12 * corners
+        border: 1
+        borderColor: cardBorder
+        onTap: media("open")
+
+        Box {
+          size: 40
+          radius: 8 * corners
+          clip: true
+          background: alpha(phaseColor, 0.16)
+          align: center
+          if mediaNow.art != null {
+            Image { src: mediaNow.art; fit: cover; fill: true }
+          } else {
+            Text { text: "♪"; fontSize: 18; color: phaseColor; align: center }
+          }
+        }
+
+        Column {
+          weight: 1
+          gap: 1
+          Text { text: mediaNow.title; style: small; bold: true; color: foreground; maxLines: 1 }
+          Text { text: mediaNow.artist ?? (mediaNow.app ?? str.media); style: label; color: dim; maxLines: 1 }
+        }
+
+        Box {
+          size: 36
+          radius: 18
+          background: alpha(phaseColor, 0.2)
+          border: 1
+          borderColor: alpha(phaseColor, 0.5)
+          align: center
+          onTap: {
+            if hapticOn { haptic("light") }
+            media("toggle")
+          }
+          Text { text: mediaNow.playing == true ? "⏸" : "▶"; style: small; color: foreground; align: center }
+        }
+
+        Box {
+          size: 32
+          radius: 16
+          background: alpha(foreground, 0.08)
+          align: center
+          onTap: {
+            if hapticOn { haptic("light") }
+            media("next")
+          }
+          Text { text: "⏭"; style: label; color: dim; align: center }
+        }
+      }
+    }
+  }
+
+  component BreathCard() {
+    if breathGuide && phase != "focus" && running {
+      Column {
+        fill: width
+        gap: 8
+        padding: [14, 12]
+        frost: tileFrost
+        background: alpha(phaseColor, 0.12)
+        radius: 12 * corners
+        border: 1
+        borderColor: alpha(phaseColor, 0.4)
+
+        Row {
+          fill: width
+          align: center
+          Text { text: str.breathTitle; style: label; bold: true; color: phaseColor; weight: 1 }
+          Text { text: "${breathLabel} (${breathStep}/4)"; style: small; bold: true; color: foreground }
+        }
+
+        Progress {
+          value: round(breathFill * 100)
+          max: 100
+          color: phaseColor
+          track: alpha(foreground, 0.14)
+          fill: width
+          height: 6
+          animate value: tween(850ms, "ease")
+        }
+      }
+    }
+  }
+
+  component TimerControls() {
+    Column {
+      fill: width
+      gap: 10
+
+      // Ana kontrol satırı
+      Row {
+        fill: width
+        gap: 10
+        align: center
+
+        // Sıfırla
+        Box {
+          width: 56
+          height: 54
+          radius: 14 * corners
+          frost: tileFrost
+          background: cardBg
+          border: 1
+          borderColor: cardBorder
+          align: center
+          onTap: {
+            if hapticOn { haptic("light") }
+            running = false
+            endsAt = 0
+            pausedLeft = 0
+            phaseTotal = 0
+            if autoDnd { dnd(false) }
+          }
+          Text { text: "↺"; fontSize: 22; color: foreground; align: center }
+        }
+
+        // Başlat / Duraklat / Devam
+        Box {
+          weight: 1
+          height: 54
+          radius: 14 * corners
+          background: running ? alpha(phaseColor, 0.22) : phaseColor
+          border: running ? 1.5 : 0
+          borderColor: phaseColor
+          align: center
+          onTap: {
+            if hapticOn { haptic("medium") }
+            if running {
+              pausedLeft = max(1, endsAt - baseNow)
+              endsAt = 0
+              running = false
+              if autoDnd { dnd(false) }
+            } else if now != null {
+              let startDur = pausedLeft > 0 ? pausedLeft : defaultDur
+              if phaseTotal <= 0 || pausedLeft == 0 { phaseTotal = startDur }
+              endsAt = now + startDur
+              pausedLeft = 0
+              running = true
+              if autoDnd && phase == "focus" { dnd(true) }
+            }
+          }
+          Text {
+            text: primaryBtnText
+            style: title
+            bold: true
+            color: running ? phaseColor : background
+            align: center
+          }
+        }
+
+        // Sonraki faza atla
+        Box {
+          width: 56
+          height: 54
+          radius: 14 * corners
+          frost: tileFrost
+          background: cardBg
+          border: 1
+          borderColor: cardBorder
+          align: center
+          onTap: {
+            if hapticOn { haptic("light") }
+            if autoDnd { dnd(false) }
+            if phase == "focus" {
+              let skCycle = cycleDone + 1
+              let skLong = skCycle >= longEvery
+              cycleDone = skLong ? longEvery : skCycle
+              phase = skLong ? "long" : "short"
+            } else {
+              if phase == "long" { cycleDone = 0 }
+              phase = "focus"
+            }
+            running = false
+            endsAt = 0
+            pausedLeft = 0
+            phaseTotal = 0
+          }
+          Text { text: "⏭"; fontSize: 20; color: foreground; align: center }
+        }
+      }
+
+      // Erken tamamla ve kaydet (odak çalışırken veya duraklatılmışken)
+      if phase == "focus" && (running || isPaused) {
+        Box {
+          fill: width
+          padding: [12, 9]
+          radius: 10 * corners
+          background: alpha(green, 0.14)
+          border: 1
+          borderColor: alpha(green, 0.45)
+          align: center
+          onTap: {
+            if hapticOn { haptic("medium") }
+            let loggedMins = max(1, round(max(60, elapsedSec) / 60))
+            let finDay = now != null ? fmtTime(now, "yyyy-MM-dd") : lastDay
+            let finTask = activeTask != null ? activeTask.title : ""
+            let baseTodayCount = lastDay == finDay ? todayCount : 0
+            let baseTodayMins = lastDay == finDay ? todayMins : 0
+            let newDayCount = baseTodayCount + 1
+            let newDayMins = baseTodayMins + loggedMins
+            lastDay = finDay
+            todayCount = newDayCount
+            todayMins = newDayMins
+            totalSessions = totalSessions + 1
+            totalMins = totalMins + loggedMins
+            if finDay != "" {
+              dailyHistory = set(dailyHistory, finDay, {count: newDayCount, mins: newDayMins})
+            }
+            if activeTaskId > 0 {
+              tasks = map(tasks, t => t.id == activeTaskId ? merge(t, {done: t.done + 1}) : t)
+            }
+            let newEntry = [{phase: "focus", mins: loggedMins, at: now ?? 0, task: finTask}]
+            logs = take(newEntry + logs, 25)
+            let nextCycle = cycleDone + 1
+            let goLong = nextCycle >= longEvery
+            cycleDone = goLong ? longEvery : nextCycle
+            phase = goLong ? "long" : "short"
+            running = false
+            endsAt = 0
+            pausedLeft = 0
+            phaseTotal = 0
+            if autoDnd { dnd(false) }
+          }
+          Text {
+            text: str.completeNow(max(1, round(max(60, elapsedSec) / 60)))
+            style: small
+            bold: true
+            color: green
+            align: center
+          }
+        }
+      }
+    }
+  }
+
+  // ==================== TAM EKRAN ZEN MODU ====================
+  if zenMode {
+    Column {
+      fill: true
+      padding: [screenLeft + 20, screenTop + 14, screenRight + 20, 0]
+      gap: 14
+      align: center
+
+      // Üst sade şerit
+      Row {
+        fill: width
+        align: center
+        justify: spaceBetween
+        Row {
+          gap: 10
+          align: center
+          Text { text: fmtTime(now, "HH:mm"); style: small; font: mono; color: dim }
+          CycleDots { filled: cycleDone; total: longEvery; clr: phaseColor }
+        }
+        Row {
+          gap: 8
+          align: center
+          Text {
+            text: modes.dnd ? str.dndOn : str.dnd
+            style: label
+            bold: modes.dnd
+            color: modes.dnd ? cyan : dim
+            padding: [10, 6]
+            radius: 14 * corners
+            background: modes.dnd ? alpha(cyan, 0.22) : alpha(foreground, 0.08)
+            border: 1
+            borderColor: modes.dnd ? alpha(cyan, 0.55) : cardBorder
+            onTap: {
+              if hapticOn { haptic("light") }
+              dnd("toggle")
+            }
+          }
+          Text {
+            text: str.exitZen
+            style: label
+            bold: true
+            color: foreground
+            padding: [12, 6]
+            radius: 14 * corners
+            background: alpha(foreground, 0.1)
+            border: 1
+            borderColor: cardBorder
+            onTap: {
+              if hapticOn { haptic("light") }
+              zenMode = false
+            }
+          }
+        }
+      }
+
+      Spacer { weight: 1 }
+
+      // Merkezde devasa kadran
+      PrecisionDial { dSize: zenDialSize; zen: true }
+
+      // Aktif görev başlığı
+      if activeTask != null {
+        Column {
+          gap: 4
+          align: center
+          Text { text: activeTask.title; style: title; bold: true; color: foreground; align: center; maxLines: 2 }
+          Text { text: str.activeTaskRounds(activeTask.done, activeTask.target); style: small; color: phaseColor; align: center }
+        }
+      } else {
+        Text { text: str.zenToday(shownTodayCount, dailyGoal, shownTodayMins); style: small; color: dim; align: center }
+      }
+
+      BreathCard { }
+
+      Spacer { weight: 1 }
+
+      MediaMiniBar { }
+      TimerControls { }
+      Spacer { height: screenInset + 16 }
+    }
+  } else {
+    // ==================== ANA TAM EKRAN POMODORO SAYFASI ====================
+    Column {
+      fill: true
+      gap: 12
+      padding: [screenLeft + 16, screenTop + 10, screenRight + 16, 0]
+
+      // Üst kokpit başlığı
+      Row {
+        fill: width
+        gap: 8
+        align: center
+
+        Column {
+          weight: 1
+          gap: 0
+          Row {
+            gap: 8
+            align: center
+            Text { text: "Pomodoro"; style: title; bold: true; color: foreground }
+            if streakDays > 0 {
+              Text {
+                text: str.streakShort(streakDays)
+                style: label
+                bold: true
+                color: orange
+                padding: [7, 2]
+                radius: 10 * corners
+                background: alpha(orange, 0.16)
+              }
+            }
+          }
+          Text {
+            text: "${fmtTime(now, "HH:mm")} · ${fmtTime(now, "d MMM EEE")}"
+            style: label
+            color: dim
+            maxLines: 1
+          }
+        }
+
+        // Hızlı DND düğmesi
+        Text {
+          text: modes.dnd ? "🌙" : "🔔"
+          style: small
+          color: modes.dnd ? cyan : dim
+          padding: [9, 6]
+          radius: 10 * corners
+          frost: tileFrost
+          background: modes.dnd ? alpha(cyan, 0.2) : cardBg
+          border: 1
+          borderColor: modes.dnd ? alpha(cyan, 0.55) : cardBorder
+          onTap: {
+            if hapticOn { haptic("light") }
+            dnd("toggle")
+          }
+        }
+
+        // Pil göstergesi
+        Text {
+          text: bat.charging ? "⚡${bat.level}%" : "${bat.level}%"
+          style: label
+          bold: bat.level < 20
+          color: bat.level < 20 && !bat.charging ? red : (bat.charging ? green : dim)
+          padding: [9, 6]
+          radius: 10 * corners
+          frost: tileFrost
+          background: cardBg
+          border: 1
+          borderColor: cardBorder
+        }
+
+        // Zen tam ekran modu
+        Text {
+          text: "⛶ Zen"
+          style: label
+          bold: true
+          color: phaseColor
+          padding: [10, 6]
+          radius: 10 * corners
+          background: alpha(phaseColor, 0.16)
+          border: 1
+          borderColor: alpha(phaseColor, 0.48)
+          onTap: {
+            if hapticOn { haptic("light") }
+            zenMode = true
+          }
+        }
+
+        // Ana sayfaya dön (Sayfa 1)
+        Text {
+          text: "⌂"
+          style: small
+          color: dim
+          padding: [9, 6]
+          radius: 10 * corners
+          frost: tileFrost
+          background: cardBg
+          border: 1
+          borderColor: cardBorder
+          onTap: {
+            if hapticOn { haptic("light") }
+            launcher("page:1")
+          }
+        }
+      }
+
+      // Üst 4'lü sekme çubuğu
+      Row {
+        fill: width
+        gap: 5
+        padding: 4
+        frost: tileFrost
+        background: cardBg
+        radius: 11 * corners
+        border: 1
+        borderColor: cardBorder
+
+        NavTab { lbl: str.tabTimer; target: "timer"; active: tab == "timer"; clr: phaseColor; weight: 1 }
+        NavTab { lbl: openTasksCount > 0 ? str.tabTasksCount(openTasksCount) : str.tabTasks; target: "tasks"; active: tab == "tasks"; clr: phaseColor; weight: 1 }
+        NavTab { lbl: str.tabStats; target: "stats"; active: tab == "stats"; clr: phaseColor; weight: 1 }
+        NavTab { lbl: str.tabSettings; target: "settings"; active: tab == "settings"; clr: phaseColor; weight: 1 }
+      }
+
+      // ==================== SEKME 1: ZAMANLAYICI ====================
+      if tab == "timer" {
+        if wide {
+          // Yatay / katlanabilir düzen: sol kadran, sağ kontroller ve kartlar
+          Row {
+            weight: 1
+            fill: width
+            gap: 18
+            align: center
+
+            Column {
+              weight: 1
+              fill: height
+              gap: 10
+              align: center
+              justify: center
+
+              PrecisionDial { dSize: dialSize; zen: false }
+
+              Row {
+                gap: 10
+                align: center
+                justify: center
+                CycleDots { filled: cycleDone; total: longEvery; clr: phaseColor }
+                Text { text: "·"; color: dim }
+                Text { text: str.todaySummary(shownTodayCount, dailyGoal, shownTodayMins); style: small; color: dim }
+              }
+              Spacer { height: screenInset }
+            }
+
+            Column {
+              weight: 1
+              fill: height
+              scroll: true
+              gap: 12
+
+              Row {
+                fill: width
+                gap: 8
+                PhaseTab { lbl: str.phaseTabFocus(focusMin); target: "focus"; active: phase == "focus"; clr: accent; weight: 1 }
+                PhaseTab { lbl: str.phaseTabShort(shortMin); target: "short"; active: phase == "short"; clr: green; weight: 1 }
+                PhaseTab { lbl: str.phaseTabLong(longMin); target: "long"; active: phase == "long"; clr: cyan; weight: 1 }
+              }
+
+              TimerControls { }
+              BreathCard { }
+
+              Row {
+                fill: width
+                gap: 8
+                for deltaMin in [-5, -1, 1, 5] {
+                  Box {
+                    weight: 1
+                    padding: [6, 9]
+                    radius: 8 * corners
+                    frost: tileFrost
+                    background: cardBg
+                    border: 1
+                    borderColor: cardBorder
+                    align: center
+                    onTap: {
+                      if hapticOn { haptic("light") }
+                      let dSec = deltaMin * 60
+                      if running && now != null {
+                        let nextEnd = max(now + 10, endsAt + dSec)
+                        endsAt = nextEnd
+                        phaseTotal = max(phaseTotal + dSec, nextEnd - now)
+                      } else if isPaused {
+                        let nextLeft = clamp(pausedLeft + dSec, 60, 5400)
+                        pausedLeft = nextLeft
+                        phaseTotal = max(phaseTotal, nextLeft)
+                      } else {
+                        if phase == "focus" {
+                          focusMin = clamp(focusMin + deltaMin, 1, 90)
+                        } else if phase == "short" {
+                          shortMin = clamp(shortMin + deltaMin, 1, 30)
+                        } else {
+                          longMin = clamp(longMin + deltaMin, 5, 60)
+                        }
+                      }
+                    }
+                    Text {
+                      text: str.deltaMins(deltaMin)
+                      style: small
+                      bold: true
+                      color: foreground
+                      align: center
+                    }
+                  }
+                }
+              }
+
+              MediaMiniBar { }
+              Spacer { height: screenInset + 12 }
+            }
+          }
+        } else {
+          // Dikey tam ekran düzeni
+          Column {
+            weight: 1
+            fill: width
+            scroll: true
+            gap: 13
+            align: center
+
+            // Faz seçici
+            Row {
+              fill: width
+              gap: 8
+              PhaseTab { lbl: str.phaseTabFocus(focusMin); target: "focus"; active: phase == "focus"; clr: accent; weight: 1 }
+              PhaseTab { lbl: str.phaseTabShort(shortMin); target: "short"; active: phase == "short"; clr: green; weight: 1 }
+              PhaseTab { lbl: str.phaseTabLong(longMin); target: "long"; active: phase == "long"; clr: cyan; weight: 1 }
+            }
+
+            // Büyük hassas kadran (dokun -> Zen Modu)
+            PrecisionDial { dSize: dialSize; zen: false }
+
+            // Döngü noktaları ve günlük özet
+            Row {
+              gap: 10
+              align: center
+              justify: center
+              CycleDots { filled: cycleDone; total: longEvery; clr: phaseColor }
+              Text { text: "·"; color: dim }
+              Text { text: str.todaySummary(shownTodayCount, dailyGoal, shownTodayMins); style: small; color: dim }
+            }
+
+            // Mola nefes rehberi (yalnızca mola çalışırken)
+            BreathCard { }
+
+            // Ana kontrol satırı
+            TimerControls { }
+
+            // Hızlı süre ayarı (-5 / -1 / +1 / +5 dk)
+            Row {
+              fill: width
+              gap: 8
+              for deltaMin in [-5, -1, 1, 5] {
+                Box {
+                  weight: 1
+                  padding: [6, 9]
+                  radius: 9 * corners
+                  frost: tileFrost
+                  background: cardBg
+                  border: 1
+                  borderColor: cardBorder
+                  align: center
+                  onTap: {
+                    if hapticOn { haptic("light") }
+                    let dSec = deltaMin * 60
+                    if running && now != null {
+                      let nextEnd = max(now + 10, endsAt + dSec)
+                      endsAt = nextEnd
+                      phaseTotal = max(phaseTotal + dSec, nextEnd - now)
+                    } else if isPaused {
+                      let nextLeft = clamp(pausedLeft + dSec, 60, 5400)
+                      pausedLeft = nextLeft
+                      phaseTotal = max(phaseTotal, nextLeft)
+                    } else {
+                      if phase == "focus" {
+                        focusMin = clamp(focusMin + deltaMin, 1, 90)
+                      } else if phase == "short" {
+                        shortMin = clamp(shortMin + deltaMin, 1, 30)
+                      } else {
+                        longMin = clamp(longMin + deltaMin, 5, 60)
+                      }
+                    }
+                  }
+                  Text {
+                    text: str.deltaMins(deltaMin)
+                    style: small
+                    bold: true
+                    color: foreground
+                    align: center
+                  }
+                }
+              }
+            }
+
+            // Aktif görev kartı
+            Column {
+              fill: width
+              gap: 8
+              padding: [14, 12]
+              frost: tileFrost
+              background: cardBg
+              radius: 12 * corners
+              border: 1
+              borderColor: activeTask != null ? alpha(phaseColor, 0.5) : cardBorder
+              onTap: {
+                if hapticOn { haptic("light") }
+                tab = "tasks"
+              }
+              Row {
+                fill: width
+                gap: 10
+                align: center
+                Column {
+                  weight: 1
+                  gap: 2
+                  Text { text: activeTask != null ? str.activeTaskCap : str.selectTaskCap; style: label; color: activeTask != null ? phaseColor : dim }
+                  Text {
+                    text: activeTask != null ? activeTask.title : str.selectTaskHint
+                    bold: activeTask != null
+                    color: activeTask != null ? foreground : dim
+                    maxLines: 1
+                  }
+                }
+                if activeTask != null {
+                  Text {
+                    text: "${activeTask.done}/${activeTask.target}"
+                    style: small
+                    bold: true
+                    color: activeTask.done >= activeTask.target ? green : phaseColor
+                    padding: [8, 4]
+                    radius: 6 * corners
+                    background: alpha(activeTask.done >= activeTask.target ? green : phaseColor, 0.16)
+                  }
+                } else {
+                  Text { text: "›"; style: title; color: dim }
+                }
+              }
+              if activeTask != null {
+                Progress {
+                  value: activeTask.target > 0 ? clamp(round(activeTask.done / activeTask.target * 100), 0, 100) : 0
+                  max: 100
+                  color: activeTask.done >= activeTask.target ? green : phaseColor
+                  track: subtle
+                  fill: width
+                  height: 5
+                }
+              }
+            }
+
+            // Çalan medya çubuğu (varsa)
+            MediaMiniBar { }
+
+            // Günlük hedef & istatistik özeti kartı
+            Column {
+              fill: width
+              gap: 8
+              padding: [14, 12]
+              frost: tileFrost
+              background: cardBg
+              radius: 12 * corners
+              border: 1
+              borderColor: cardBorder
+              onTap: {
+                if hapticOn { haptic("light") }
+                tab = "stats"
+              }
+              Row {
+                fill: width
+                align: center
+                Text { text: str.dailyGoalCap; style: label; color: dim; weight: 1 }
+                Text { text: str.goalPctBadge(shownTodayCount, dailyGoal, goalPct); style: small; bold: true; color: phaseColor }
+              }
+              Progress {
+                value: goalPct
+                max: 100
+                color: goalPct >= 100 ? green : phaseColor
+                track: subtle
+                fill: width
+                height: 6
+              }
+              Row {
+                fill: width
+                justify: spaceBetween
+                Text { text: str.todayAndStreak(shownTodayMins, streakDays); style: small; color: dim }
+                Text { text: str.detailsLink; style: small; color: phaseColor }
+              }
+            }
+
+            Spacer { height: screenInset + 14 }
+          }
+        }
+      }
+
+      // ==================== SEKME 2: GÖREVLER ====================
+      if tab == "tasks" {
+        Column {
+          weight: 1
+          fill: width
+          scroll: true
+          gap: 12
+
+          // Yeni görev ekleme kartı
+          Column {
+            fill: width
+            gap: 10
+            padding: [14, 12]
+            frost: tileFrost
+            background: cardBg
+            radius: 12 * corners
+            border: 1
+            borderColor: cardBorder
+
+            Row {
+              fill: width
+              align: center
+              Text { text: str.addTaskCap; style: label; color: dim; weight: 1 }
+              if said.listening {
+                Text { text: str.listening; style: label; bold: true; color: red }
+              }
+            }
+
+            Row {
+              fill: width
+              gap: 8
+              align: center
+
+              Box {
+                weight: 1
+                Input {
+                  text: newTaskTitle
+                  placeholder: str.taskPlaceholder
+                  onChange: newTaskTitle = value
+                  onSubmit: {
+                    let clean = trim(value)
+                    if clean != "" {
+                      let added = [{id: nextTaskId, title: clean, target: newTaskTarget, done: 0, finished: false}]
+                      tasks = added + tasks
+                      if activeTaskId == 0 { activeTaskId = nextTaskId }
+                      nextTaskId = nextTaskId + 1
+                      newTaskTitle = ""
+                      if hapticOn { haptic("light") }
+                    }
+                  }
+                }
+              }
+
+              if said.available {
+                Box {
+                  size: 38
+                  radius: 9 * corners
+                  background: said.listening ? alpha(red, 0.24) : alpha(foreground, 0.08)
+                  border: 1
+                  borderColor: said.listening ? red : cardBorder
+                  align: center
+                  onTap: {
+                    if hapticOn { haptic("light") }
+                    speech("toggle")
+                  }
+                  Text { text: said.listening ? "⏹" : "🎤"; style: small; color: said.listening ? red : foreground; align: center }
+                }
+              }
+            }
+
+            Row {
+              fill: width
+              gap: 8
+              align: center
+              Text { text: str.targetRounds; style: small; color: dim }
+              Box {
+                onTap: {
+                  if hapticOn { haptic("light") }
+                  newTaskTarget = max(1, newTaskTarget - 1)
+                }
+                StepperBadge { lbl: "−" }
+              }
+              Text { text: "${newTaskTarget}"; width: 28; align: center; bold: true; color: phaseColor }
+              Box {
+                onTap: {
+                  if hapticOn { haptic("light") }
+                  newTaskTarget = min(12, newTaskTarget + 1)
+                }
+                StepperBadge { lbl: "+" }
+              }
+              Spacer { weight: 1 }
+              Box {
+                width: 80
+                height: 34
+                padding: [12, 0]
+                radius: 8 * corners
+                background: trim(newTaskTitle) != "" ? phaseColor : alpha(foreground, 0.14)
+                align: center
+                onTap: {
+                  let clean = trim(newTaskTitle)
+                  if clean != "" {
+                    let added = [{id: nextTaskId, title: clean, target: newTaskTarget, done: 0, finished: false}]
+                    tasks = added + tasks
+                    if activeTaskId == 0 { activeTaskId = nextTaskId }
+                    nextTaskId = nextTaskId + 1
+                    newTaskTitle = ""
+                    if hapticOn { haptic("light") }
+                  }
+                }
+                Text {
+                  text: str.addBtn
+                  style: small
+                  bold: true
+                  color: trim(newTaskTitle) != "" ? background : dim
+                  align: center
+                }
+              }
+            }
+          }
+
+          // Filtre ve görev listesi
+          Column {
+            fill: width
+            gap: 10
+            padding: [14, 12]
+            frost: tileFrost
+            background: cardBg
+            radius: 12 * corners
+            border: 1
+            borderColor: cardBorder
+
+            Row {
+              fill: width
+              gap: 6
+              align: center
+
+              for fOpt in [
+                {id: "all", lbl: str.filterAll(len(tasks))},
+                {id: "open", lbl: str.filterOpen(openTasksCount)},
+                {id: "done", lbl: str.filterDone(doneTasksCount)}
+              ] {
+                let fAct = taskFilter == fOpt.id
+                Text {
+                  text: fOpt.lbl
+                  style: label
+                  bold: fAct
+                  color: fAct ? foreground : dim
+                  padding: [9, 5]
+                  radius: 8 * corners
+                  background: fAct ? alpha(phaseColor, 0.22) : alpha(foreground, 0.06)
+                  border: 1
+                  borderColor: fAct ? alpha(phaseColor, 0.6) : transparent
+                  onTap: {
+                    if hapticOn { haptic("light") }
+                    taskFilter = fOpt.id
+                  }
+                }
+              }
+
+              Spacer { weight: 1 }
+
+              if doneTasksCount > 0 {
+                Text {
+                  text: str.clear
+                  style: label
+                  color: red
+                  onTap: {
+                    if hapticOn { haptic("light") }
+                    tasks = filter(tasks, t => !t.finished)
+                    if find(tasks, t => t.id == activeTaskId) == null { activeTaskId = 0 }
+                  }
+                }
+              }
+            }
+
+            if len(shownTasks) == 0 {
+              Text {
+                text: len(tasks) == 0
+                  ? str.noTasks
+                  : str.noTasksInFilter
+                style: small
+                color: dim
+                padding: [0, 8]
+              }
+            } else {
+              for t, idx in shownTasks key t.id {
+                let isSel = t.id == activeTaskId
+                let goalMet = t.done >= t.target
+                Column {
+                  fill: width
+                  gap: 6
+                  padding: [10, 10]
+                  radius: 10 * corners
+                  background: isSel ? alpha(phaseColor, 0.14) : alpha(foreground, 0.04)
+                  border: 1
+                  borderColor: isSel ? phaseColor : alpha(border, 0.5)
+
+                  Row {
+                    fill: width
+                    gap: 8
+                    align: center
+
+                    // Tamamlandı işareti
+                    Text {
+                      text: t.finished ? "☑" : "☐"
+                      fontSize: 19
+                      color: t.finished ? green : dim
+                      onTap: {
+                        if hapticOn { haptic("light") }
+                        tasks = map(tasks, item => item.id == t.id ? merge(item, {finished: !item.finished}) : item)
+                      }
+                    }
+
+                    // Başlık ve durum
+                    Column {
+                      weight: 1
+                      gap: 2
+                      onTap: {
+                        if hapticOn { haptic("light") }
+                        activeTaskId = isSel ? 0 : t.id
+                      }
+                      Text {
+                        text: t.title
+                        bold: isSel
+                        color: t.finished ? dim : foreground
+                        maxLines: 2
+                      }
+                      Row {
+                        gap: 6
+                        align: center
+                        Text {
+                          text: isSel ? str.taskActiveRounds(t.done, t.target) : str.taskRounds(t.done, t.target)
+                          style: label
+                          color: isSel ? phaseColor : dim
+                        }
+                        if goalMet {
+                          Text {
+                            text: str.goalMet
+                            style: label
+                            bold: true
+                            color: green
+                          }
+                        }
+                      }
+                    }
+
+                    // Hemen bu göreve odaklan
+                    if !t.finished {
+                      Text {
+                        text: str.focusBtn
+                        style: label
+                        bold: true
+                        color: phaseColor
+                        padding: [9, 5]
+                        radius: 7 * corners
+                        background: alpha(phaseColor, 0.18)
+                        border: 1
+                        borderColor: alpha(phaseColor, 0.45)
+                        onTap: {
+                          if hapticOn { haptic("light") }
+                          activeTaskId = t.id
+                          phase = "focus"
+                          tab = "timer"
+                        }
+                      }
+                    }
+
+                    // Hedef artır/azalt ve sil
+                    Text {
+                      text: "−"
+                      bold: true
+                      color: dim
+                      padding: [5, 4]
+                      onTap: {
+                        if hapticOn { haptic("light") }
+                        tasks = map(tasks, item => item.id == t.id ? merge(item, {target: max(1, item.target - 1)}) : item)
+                      }
+                    }
+                    Text {
+                      text: "+"
+                      bold: true
+                      color: dim
+                      padding: [5, 4]
+                      onTap: {
+                        if hapticOn { haptic("light") }
+                        tasks = map(tasks, item => item.id == t.id ? merge(item, {target: min(20, item.target + 1)}) : item)
+                      }
+                    }
+                    Text {
+                      text: "✕"
+                      style: small
+                      color: red
+                      padding: [5, 4]
+                      onTap: {
+                        if hapticOn { haptic("light") }
+                        tasks = filter(tasks, item => item.id != t.id)
+                        if activeTaskId == t.id { activeTaskId = 0 }
+                      }
+                    }
+                  }
+
+                  Progress {
+                    value: t.target > 0 ? clamp(round(t.done / t.target * 100), 0, 100) : 0
+                    max: 100
+                    color: goalMet || t.finished ? green : phaseColor
+                    track: subtle
+                    fill: width
+                    height: 4
+                  }
+                }
+              }
+            }
+          }
+
+          Spacer { height: screenInset + 14 }
+        }
+      }
+
+      // ==================== SEKME 3: İSTATİSTİK & GEÇMİŞ ====================
+      if tab == "stats" {
+        Column {
+          weight: 1
+          fill: width
+          scroll: true
+          gap: 12
+
+          // 3'lü KPI özet satırı
+          Row {
+            fill: width
+            gap: 8
+            KpiCard { lbl: str.kpiToday; val: "${shownTodayCount}"; sub: str.kpiTodaySub(shownTodayMins); clr: phaseColor; weight: 1 }
+            KpiCard { lbl: str.kpiStreak; val: str.kpiStreakVal(streakDays); sub: streakDays > 0 ? str.kpiStreakActive : str.kpiStreakStart; clr: orange; weight: 1 }
+            KpiCard { lbl: str.kpiTotal; val: "${totalSessions}"; sub: str.kpiTotalSub(round(shownTotalMins / 60, 1)); clr: green; weight: 1 }
+          }
+
+          // Günlük hedef kartı
+          Column {
+            fill: width
+            gap: 8
+            padding: [14, 12]
+            frost: tileFrost
+            background: cardBg
+            radius: 12 * corners
+            border: 1
+            borderColor: cardBorder
+            Row {
+              fill: width
+              align: center
+              Text { text: str.dailyGoalCap; style: label; color: dim; weight: 1 }
+              Text {
+                text: goalLeft == 0 ? str.goalReached : str.roundsLeft(goalLeft)
+                style: small
+                bold: true
+                color: goalLeft == 0 ? green : phaseColor
+              }
+            }
+            Progress {
+              value: goalPct
+              max: 100
+              color: goalLeft == 0 ? green : phaseColor
+              track: subtle
+              fill: width
+              height: 8
+            }
+            Row {
+              fill: width
+              justify: spaceBetween
+              Text { text: str.goalProgress(shownTodayCount, dailyGoal, goalPct); style: small; color: dim }
+              Text { text: str.last7Summary(weekCount, weekMins); style: small; color: dim }
+            }
+          }
+
+          // 7 günlük odak grafiği
+          Column {
+            fill: width
+            gap: 10
+            padding: [14, 12]
+            frost: tileFrost
+            background: cardBg
+            radius: 12 * corners
+            border: 1
+            borderColor: cardBorder
+
+            Row {
+              fill: width
+              align: center
+              Text { text: str.last7Cap; style: label; color: dim; weight: 1 }
+              Text { text: str.goalLine(dailyGoal); style: label; color: dimmer }
+            }
+
+            Canvas {
+              fill: width
+              height: 146
+              let padL = 8
+              let padR = 8
+              let topY = 20
+              let baseY = height - 24
+              let plotH = baseY - topY
+              let colW = (width - padL - padR) / 7
+              let barW = clamp(colW * 0.46, 14, 28)
+
+              // Hedef çizgisi
+              let goalY = baseY - clamp(dailyGoal / chartMax, 0, 1) * plotH
+              line(padL, goalY, width - padR, goalY, stroke: alpha(phaseColor, 0.35), width: 1)
+              line(padL, baseY, width - padR, baseY, stroke: alpha(foreground, 0.14), width: 1)
+
+              for d, idx in last7 {
+                let cx = padL + colW * idx + colW / 2
+                let barH = d.count > 0 ? max(8, (d.count / chartMax) * plotH) : 4
+                let bx = cx - barW / 2
+                let by = baseY - barH
+                let fillClr = d.count == 0
+                  ? alpha(foreground, 0.1)
+                  : (d.isToday ? phaseColor : alpha(phaseColor, 0.55))
+
+                rect(bx, by, barW, barH, radius: 5 * corners, fill: fillClr)
+
+                if d.count > 0 {
+                  text("${d.count}", cx, by - 9, size: 11, bold: d.isToday, align: center, color: d.isToday ? foreground : dim)
+                }
+                text(d.lbl, cx, height - 9, size: 11, bold: d.isToday, align: center, color: d.isToday ? phaseColor : dim)
+              }
+            }
+          }
+
+          // Rapor paylaş / kopyala
+          Row {
+            fill: width
+            gap: 8
+            Box {
+              weight: 1
+              padding: [10, 10]
+              radius: 10 * corners
+              frost: tileFrost
+              background: cardBg
+              border: 1
+              borderColor: cardBorder
+              align: center
+              onTap: {
+                if hapticOn { haptic("light") }
+                copy(shareSummary)
+              }
+              Text { text: str.copySummary; style: small; bold: true; color: foreground; align: center }
+            }
+            Box {
+              weight: 1
+              padding: [10, 10]
+              radius: 10 * corners
+              background: alpha(phaseColor, 0.18)
+              border: 1
+              borderColor: alpha(phaseColor, 0.48)
+              align: center
+              onTap: {
+                if hapticOn { haptic("light") }
+                share(shareSummary)
+              }
+              Text { text: str.shareDay; style: small; bold: true; color: phaseColor; align: center }
+            }
+          }
+
+          // Son oturumlar geçmişi
+          Column {
+            fill: width
+            gap: 8
+            padding: [14, 12]
+            frost: tileFrost
+            background: cardBg
+            radius: 12 * corners
+            border: 1
+            borderColor: cardBorder
+
+            Row {
+              fill: width
+              align: center
+              Text { text: str.recentSessionsCap; style: label; color: dim; weight: 1 }
+              if len(logs) > 0 {
+                Text {
+                  text: str.clear
+                  style: label
+                  color: dim
+                  onTap: {
+                    if hapticOn { haptic("light") }
+                    logs = []
+                  }
+                }
+              }
+            }
+
+            if len(logs) == 0 {
+              Text { text: str.noSessions; style: small; color: dim; padding: [0, 4] }
+            } else {
+              for item in logs {
+                Row {
+                  fill: width
+                  gap: 8
+                  align: center
+                  padding: [0, 3]
+                  Box {
+                    size: 8
+                    radius: 4
+                    background: item.phase == "focus" ? accent : (item.phase == "short" ? green : cyan)
+                  }
+                  Column {
+                    weight: 1
+                    gap: 0
+                    Text {
+                      text: item.task != "" ? item.task : (item.phase == "focus" ? str.focus : (item.phase == "short" ? str.shortBreak : str.longBreak))
+                      style: small
+                      color: foreground
+                      maxLines: 1
+                    }
+                  }
+                  Text { text: str.minsShort(item.mins); style: small; bold: true; color: item.phase == "focus" ? accent : dim }
+                  Text { text: item.at > 0 ? fmtTime(item.at, "HH:mm") : ""; style: label; color: dim; width: 42; align: end }
+                }
+              }
+            }
+          }
+
+          Spacer { height: screenInset + 14 }
+        }
+      }
+
+      // ==================== SEKME 4: AYARLAR ====================
+      if tab == "settings" {
+        Column {
+          weight: 1
+          fill: width
+          scroll: true
+          gap: 12
+
+          // Hazır Profiller
+          Column {
+            fill: width
+            gap: 8
+            padding: [14, 12]
+            frost: tileFrost
+            background: cardBg
+            radius: 12 * corners
+            border: 1
+            borderColor: cardBorder
+
+            Text { text: str.presetsCap; style: label; color: dim }
+
+            Row {
+              fill: width
+              gap: 8
+              Box {
+                weight: 1
+                onTap: {
+                  if hapticOn { haptic("light") }
+                  focusMin = 25; shortMin = 5; longMin = 15; longEvery = 4
+                }
+                PresetChip { lbl: str.presetClassic; sub: str.presetClassicSub; active: focusMin == 25 && shortMin == 5 && longMin == 15; clr: accent }
+              }
+              Box {
+                weight: 1
+                onTap: {
+                  if hapticOn { haptic("light") }
+                  focusMin = 50; shortMin = 10; longMin = 20; longEvery = 3
+                }
+                PresetChip { lbl: str.presetDeep; sub: str.presetDeepSub; active: focusMin == 50 && shortMin == 10 && longMin == 20; clr: accent }
+              }
+            }
+            Row {
+              fill: width
+              gap: 8
+              Box {
+                weight: 1
+                onTap: {
+                  if hapticOn { haptic("light") }
+                  focusMin = 15; shortMin = 3; longMin = 10; longEvery = 4
+                }
+                PresetChip { lbl: str.presetQuick; sub: str.presetQuickSub; active: focusMin == 15 && shortMin == 3 && longMin == 10; clr: accent }
+              }
+              Box {
+                weight: 1
+                onTap: {
+                  if hapticOn { haptic("light") }
+                  focusMin = 52; shortMin = 17; longMin = 25; longEvery = 2
+                }
+                PresetChip { lbl: "52 / 17"; sub: str.preset5217Sub; active: focusMin == 52 && shortMin == 17 && longMin == 25; clr: accent }
+              }
+            }
+          }
+
+          // Süre Ayarları
+          Column {
+            fill: width
+            gap: 12
+            padding: [14, 12]
+            frost: tileFrost
+            background: cardBg
+            radius: 12 * corners
+            border: 1
+            borderColor: cardBorder
+
+            Text { text: str.durationsCap; style: label; color: dim }
+
+            // Odaklanma süresi
+            Column {
+              fill: width
+              gap: 4
+              Row {
+                fill: width
+                align: center
+                gap: 8
+                Text { text: str.focus; bold: true; color: foreground; weight: 1 }
+                Box {
+                  onTap: { if hapticOn { haptic("light") }; focusMin = max(1, focusMin - 1) }
+                  StepperBadge { lbl: "−" }
+                }
+                Text { text: str.minsShort(focusMin); width: 60; align: center; bold: true; color: accent }
+                Box {
+                  onTap: { if hapticOn { haptic("light") }; focusMin = min(90, focusMin + 1) }
+                  StepperBadge { lbl: "+" }
+                }
+              }
+              Slider {
+                value: focusMin
+                min: 1
+                max: 90
+                step: 1
+                live: true
+                color: accent
+                track: subtle
+                onChange: focusMin = round(value)
+              }
+            }
+
+            // Kısa mola süresi
+            Column {
+              fill: width
+              gap: 4
+              Row {
+                fill: width
+                align: center
+                gap: 8
+                Text { text: str.shortBreak; bold: true; color: foreground; weight: 1 }
+                Box {
+                  onTap: { if hapticOn { haptic("light") }; shortMin = max(1, shortMin - 1) }
+                  StepperBadge { lbl: "−" }
+                }
+                Text { text: str.minsShort(shortMin); width: 60; align: center; bold: true; color: green }
+                Box {
+                  onTap: { if hapticOn { haptic("light") }; shortMin = min(30, shortMin + 1) }
+                  StepperBadge { lbl: "+" }
+                }
+              }
+              Slider {
+                value: shortMin
+                min: 1
+                max: 30
+                step: 1
+                live: true
+                color: green
+                track: subtle
+                onChange: shortMin = round(value)
+              }
+            }
+
+            // Uzun mola süresi
+            Column {
+              fill: width
+              gap: 4
+              Row {
+                fill: width
+                align: center
+                gap: 8
+                Text { text: str.longBreak; bold: true; color: foreground; weight: 1 }
+                Box {
+                  onTap: { if hapticOn { haptic("light") }; longMin = max(5, longMin - 1) }
+                  StepperBadge { lbl: "−" }
+                }
+                Text { text: str.minsShort(longMin); width: 60; align: center; bold: true; color: cyan }
+                Box {
+                  onTap: { if hapticOn { haptic("light") }; longMin = min(60, longMin + 1) }
+                  StepperBadge { lbl: "+" }
+                }
+              }
+              Slider {
+                value: longMin
+                min: 5
+                max: 60
+                step: 1
+                live: true
+                color: cyan
+                track: subtle
+                onChange: longMin = round(value)
+              }
+            }
+
+            // Uzun mola aralığı
+            Column {
+              fill: width
+              gap: 4
+              Row {
+                fill: width
+                align: center
+                gap: 8
+                Text { text: str.longInterval; bold: true; color: foreground; weight: 1 }
+                Box {
+                  onTap: { if hapticOn { haptic("light") }; longEvery = max(2, longEvery - 1) }
+                  StepperBadge { lbl: "−" }
+                }
+                Text { text: str.roundsCount(longEvery); width: 60; align: center; bold: true; color: foreground }
+                Box {
+                  onTap: { if hapticOn { haptic("light") }; longEvery = min(8, longEvery + 1) }
+                  StepperBadge { lbl: "+" }
+                }
+              }
+              Slider {
+                value: longEvery
+                min: 2
+                max: 8
+                step: 1
+                live: true
+                color: accent
+                track: subtle
+                onChange: longEvery = round(value)
+              }
+            }
+
+            // Günlük hedef
+            Column {
+              fill: width
+              gap: 4
+              Row {
+                fill: width
+                align: center
+                gap: 8
+                Text { text: str.dailyGoalLbl; bold: true; color: foreground; weight: 1 }
+                Box {
+                  onTap: { if hapticOn { haptic("light") }; dailyGoal = max(1, dailyGoal - 1) }
+                  StepperBadge { lbl: "−" }
+                }
+                Text { text: str.roundsCount(dailyGoal); width: 60; align: center; bold: true; color: foreground }
+                Box {
+                  onTap: { if hapticOn { haptic("light") }; dailyGoal = min(16, dailyGoal + 1) }
+                  StepperBadge { lbl: "+" }
+                }
+              }
+              Slider {
+                value: dailyGoal
+                min: 1
+                max: 16
+                step: 1
+                live: true
+                color: accent
+                track: subtle
+                onChange: dailyGoal = round(value)
+              }
+            }
+          }
+
+          // Otomasyon ve Deneyim
+          Column {
+            fill: width
+            gap: 10
+            padding: [14, 12]
+            frost: tileFrost
+            background: cardBg
+            radius: 12 * corners
+            border: 1
+            borderColor: cardBorder
+
+            Row {
+              fill: width
+              align: center
+              Text { text: str.automationCap; style: label; color: dim; weight: 1 }
+              Text {
+                text: str.testSound
+                style: label
+                bold: true
+                color: phaseColor
+                padding: [9, 4]
+                radius: 7 * corners
+                background: alpha(phaseColor, 0.16)
+                border: 1
+                borderColor: alpha(phaseColor, 0.45)
+                onTap: {
+                  if hapticOn { haptic("light") }
+                  sound("https://actions.google.com/sounds/v1/alarms/beep_short.ogg")
+                }
+              }
+            }
+
+            Box {
+              fill: width
+              onTap: { if hapticOn { haptic("light") }; autoBreak = !autoBreak }
+              ToggleRow { lbl: str.autoBreakLbl; desc: str.autoBreakDesc; lit: autoBreak; clr: green }
+            }
+            Box {
+              fill: width
+              onTap: { if hapticOn { haptic("light") }; autoFocus = !autoFocus }
+              ToggleRow { lbl: str.autoFocusLbl; desc: str.autoFocusDesc; lit: autoFocus; clr: accent }
+            }
+            Box {
+              fill: width
+              onTap: { if hapticOn { haptic("light") }; notifyOn = !notifyOn }
+              ToggleRow { lbl: str.notifyLbl; desc: str.notifyDesc; lit: notifyOn; clr: accent }
+            }
+            Box {
+              fill: width
+              onTap: { if hapticOn { haptic("light") }; soundOn = !soundOn }
+              ToggleRow { lbl: str.soundLbl; desc: str.soundDesc; lit: soundOn; clr: accent }
+            }
+            Box {
+              fill: width
+              onTap: { if hapticOn { haptic("light") }; hapticOn = !hapticOn }
+              ToggleRow { lbl: str.hapticLbl; desc: str.hapticDesc; lit: hapticOn; clr: accent }
+            }
+            Box {
+              fill: width
+              onTap: { if hapticOn { haptic("light") }; autoDnd = !autoDnd }
+              ToggleRow { lbl: str.autoDndLbl; desc: str.autoDndDesc; lit: autoDnd; clr: cyan }
+            }
+            Box {
+              fill: width
+              onTap: { if hapticOn { haptic("light") }; breathGuide = !breathGuide }
+              ToggleRow { lbl: str.breathLbl; desc: str.breathDesc; lit: breathGuide; clr: green }
+            }
+            Box {
+              fill: width
+              onTap: { if hapticOn { haptic("light") }; showMedia = !showMedia }
+              ToggleRow { lbl: str.mediaLbl; desc: str.mediaDesc; lit: showMedia; clr: accent }
+            }
+          }
+
+          // Yönetim / Sıfırlama
+          Column {
+            fill: width
+            gap: 8
+            padding: [14, 12]
+            frost: tileFrost
+            background: cardBg
+            radius: 12 * corners
+            border: 1
+            borderColor: cardBorder
+
+            Text { text: str.managementCap; style: label; color: dim }
+
+            Row {
+              fill: width
+              gap: 8
+              Box {
+                weight: 1
+                padding: [8, 10]
+                radius: 8 * corners
+                background: alpha(cyan, 0.14)
+                border: 1
+                borderColor: alpha(cyan, 0.4)
+                align: center
+                onTap: {
+                  if hapticOn { haptic("light") }
+                  cycleDone = 0
+                }
+                Text { text: str.resetCycle; style: small; bold: true; color: cyan; align: center; maxLines: 1 }
+              }
+              Box {
+                weight: 1
+                padding: [8, 10]
+                radius: 8 * corners
+                background: alpha(yellow, 0.14)
+                border: 1
+                borderColor: alpha(yellow, 0.4)
+                align: center
+                onTap: {
+                  if hapticOn { haptic("light") }
+                  todayCount = 0
+                  todayMins = 0
+                  cycleDone = 0
+                  logs = []
+                  if todayStr != "" {
+                    dailyHistory = remove(dailyHistory, todayStr)
+                  }
+                }
+                Text { text: str.resetToday; style: small; bold: true; color: yellow; align: center; maxLines: 1 }
+              }
+              Box {
+                weight: 1
+                padding: [8, 10]
+                radius: 8 * corners
+                background: alpha(red, 0.14)
+                border: 1
+                borderColor: alpha(red, 0.4)
+                align: center
+                onTap: {
+                  if hapticOn { haptic("medium") }
+                  focusMin = 25
+                  shortMin = 5
+                  longMin = 15
+                  longEvery = 4
+                  dailyGoal = 8
+                  autoBreak = false
+                  autoFocus = false
+                  notifyOn = true
+                  soundOn = true
+                  hapticOn = true
+                  autoDnd = false
+                  breathGuide = true
+                  showMedia = true
+                }
+                Text { text: str.resetDefaults; style: small; bold: true; color: red; align: center; maxLines: 1 }
+              }
+            }
+          }
+
+          Spacer { height: screenInset + 14 }
+        }
+      }
+    }
+  }
+}

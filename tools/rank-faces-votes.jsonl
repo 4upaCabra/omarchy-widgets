@@ -295,3 +295,33 @@
 {"a": "simonschubert/control", "b": "simonschubert/minimal", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "B", "useful": "A"}, "round": 14, "looks": 0.5, "useful": 0.0}
 {"a": "schwartztps/meine-apps", "b": "simonschubert/ukiyo-e", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "A", "useful": "B"}, "round": 14, "looks": 0.0, "useful": 1.0}
 {"a": "zyanmd/nexus", "b": "simonschubert/pixel", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "A", "useful": "B"}, "round": 14, "looks": 0.0, "useful": 1.0}
+{"a": "futtawuh/klipper", "b": "devbitx/gita-sloka", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "B", "useful": "A"}, "round": 15, "model": "claude-sonnet", "looks": 0.5, "useful": 0.0}
+{"a": "futtawuh/klipper", "b": "dillacorn/omagara", "ab": {"looks": "A", "useful": "B"}, "ba": {"looks": "B", "useful": "A"}, "round": 15, "model": "claude-sonnet", "looks": 1.0, "useful": 0.0}
+{"a": "futtawuh/klipper", "b": "im0001gt/window", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 15, "model": "claude-sonnet", "looks": 0.0, "useful": 0.0}
+{"a": "futtawuh/klipper", "b": "schwartztps/meine-apps", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "B", "useful": "A"}, "round": 15, "model": "claude-sonnet", "looks": 0.5, "useful": 0.0}
+{"a": "futtawuh/klipper", "b": "omnium8/voice-full", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 15, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "futtawuh/klipper", "b": "codercat346/hex-nest", "ab": {"looks": "A", "useful": "B"}, "ba": {"looks": "B", "useful": "A"}, "round": 15, "model": "claude-sonnet", "looks": 1.0, "useful": 0.0}
+{"a": "futtawuh/klipper", "b": "druspect/hex-command", "ab": {"looks": "A", "useful": "B"}, "ba": {"looks": "B", "useful": "A"}, "round": 15, "model": "claude-sonnet", "looks": 1.0, "useful": 0.0}
+{"a": "futtawuh/klipper", "b": "hermes-os/console", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 15, "model": "claude-sonnet", "looks": 0.0, "useful": 0.0}
+{"a": "futtawuh/klipper", "b": "simonschubert/control", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 15, "model": "claude-sonnet", "looks": 0.0, "useful": 0.0}
+{"a": "futtawuh/klipper", "b": "simonschubert/ukiyo-e", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 15, "model": "claude-sonnet", "looks": 0.0, "useful": 0.0}
+{"a": "aikudev/music-notification", "b": "omnium8/voice-full", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 15, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "aikudev/music-notification", "b": "virrann/daily-learning", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "A", "useful": "B"}, "round": 15, "model": "claude-sonnet", "looks": 0.0, "useful": 1.0}
+{"a": "aikudev/music-notification", "b": "devbitx/app-browser", "ab": {"looks": "A", "useful": "B"}, "ba": {"looks": "B", "useful": "A"}, "round": 15, "model": "claude-sonnet", "looks": 1.0, "useful": 0.0}
+{"a": "aikudev/music-notification", "b": "druspect/hex-command", "ab": {"looks": "A", "useful": "B"}, "ba": {"looks": "B", "useful": "A"}, "round": 15, "model": "claude-sonnet", "looks": 1.0, "useful": 0.0}
+{"a": "aikudev/music-notification", "b": "zenodefault/night-city", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "B"}, "round": 15, "model": "claude-sonnet", "looks": 0.0, "useful": 0.5}
+{"a": "aikudev/music-notification", "b": "hermes-os/t9", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "A", "useful": "A"}, "round": 15, "model": "claude-sonnet", "looks": 0.0, "useful": 0.5}
+{"a": "aikudev/music-notification", "b": "simonschubert/minimal", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 15, "model": "claude-sonnet", "looks": 0.0, "useful": 0.0}
+{"a": "aikudev/music-notification", "b": "madness807/servers", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 15, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "aikudev/music-notification", "b": "marciobarrientos/snow-globe", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 15, "model": "claude-sonnet", "looks": 0.0, "useful": 0.0}
+{"a": "aikudev/music-notification", "b": "simonschubert/ukiyo-e", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 15, "model": "claude-sonnet", "looks": 0.0, "useful": 0.0}
+{"a": "halil07/pomodoro", "b": "omnium8/voice-full", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 15, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "halil07/pomodoro", "b": "virrann/daily-learning", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 15, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "halil07/pomodoro", "b": "devbitx/app-browser", "ab": {"looks": "A", "useful": "B"}, "ba": {"looks": "B", "useful": "A"}, "round": 15, "model": "claude-sonnet", "looks": 1.0, "useful": 0.0}
+{"a": "halil07/pomodoro", "b": "druspect/hex-command", "ab": {"looks": "A", "useful": "B"}, "ba": {"looks": "B", "useful": "A"}, "round": 15, "model": "claude-sonnet", "looks": 1.0, "useful": 0.0}
+{"a": "halil07/pomodoro", "b": "zenodefault/night-city", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "B", "useful": "A"}, "round": 15, "model": "claude-sonnet", "looks": 0.5, "useful": 0.0}
+{"a": "halil07/pomodoro", "b": "hermes-os/t9", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 15, "model": "claude-sonnet", "looks": 0.0, "useful": 0.0}
+{"a": "halil07/pomodoro", "b": "simonschubert/minimal", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 15, "model": "claude-sonnet", "looks": 0.0, "useful": 0.0}
+{"a": "halil07/pomodoro", "b": "madness807/servers", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 15, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "halil07/pomodoro", "b": "marciobarrientos/snow-globe", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 15, "model": "claude-sonnet", "looks": 0.0, "useful": 0.0}
+{"a": "halil07/pomodoro", "b": "simonschubert/ukiyo-e", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 15, "model": "claude-sonnet", "looks": 0.0, "useful": 0.0}

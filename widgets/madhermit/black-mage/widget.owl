@@ -1,0 +1,3774 @@
+widget "black mage" {
+  meta { owl: 18; description: "An FF3 black mage keeps a wind-crystal cave. The crystal shows the next event in the phone's calendars."; version: "5.5"; license: "MIT"; category: "fun" }
+  requires { pacman: [] }
+  // Text a person reads. The phone uses this English set.
+  strings {
+    en {
+      crystalSleeps: "the wind crystal sleeps"
+      crystalStirs: "the crystal stirs"
+      caveQuiet: "the cave is quiet"
+      tapWake: "tap to wake the crystal"
+      scrying: "scrying…"
+      noOmen: "no omen ahead"
+      noTitle: "(no title)"
+      allDay: "all day"
+      wake: "wake the crystal"
+      crystalSleepsTitle: "The crystal sleeps."
+      crystalSleepsBody: "Let it read the phone's calendars and it shows what comes next."
+      nothingAhead: "Nothing in the next two weeks."
+      today: "today"
+      comingDays: "coming days"
+      freeRest: "▸ free for the rest of the day"
+      join: "join"
+      joinBtn: "▸ Join"
+      openBtn: "▸ Open"
+      openCalendar: "open calendar"
+      screenTitle: "wind crystal"
+      joinBig: "JOIN"
+      doingLeave: "heading out"
+      doingFainted: "fainted!"
+      doingAdventure: "on an adventure"
+      doingHome: "home again"
+      doingNap: "taking a little nap"
+      doingFish: "fishing"
+      doingOffNap: "off for a nap"
+      doingStroll: "out for a stroll"
+      doingFire: "casting Fire!"
+      doingChannel: "channeling"
+      doingVigil: "on vigil"
+      doingVictory: "celebrating"
+      doingDance: "dancing"
+      doingSleep: "asleep"
+      doingMeditate: "meditating"
+      doingBrew: "brewing a potion"
+      doingCoffee: "sipping his morning coffee"
+      doingStretch: "stretching"
+      doingTea: "having tea with a friend"
+      doingRead: "reading at his desk"
+      doingBusy: "rushing about"
+      doingLazy: "taking it easy"
+      doingPotter: "pottering about his lair"
+      jobWhite: "WHITE MAGE"
+      jobRed: "RED MAGE"
+      jobBlack: "BLACK MAGE"
+      whiteMage: "White Mage"
+      redMage: "Red Mage"
+      blackMage: "Black Mage"
+      robeOwn: "Job's own"
+      robeCrimson: "Crimson"
+      robeForest: "Forest"
+      robeViolet: "Violet"
+      robeNight: "Night"
+      itemCrimson: "Crimson robe"
+      itemForest: "Forest robe"
+      itemViolet: "Violet robe"
+      itemNight: "Night robe"
+      itemMoogle: "Moogle companion"
+      itemEther: "Ether: +12 MP"
+      itemStaff: "Ember staff: +10 max MP"
+      itemBoots: "Swift boots: walk faster out there"
+      itemCape: "Hero's cape: +1 heart out there"
+      itemFira: "Fira tome: 2 damage, 6 MP"
+      dunRuins: "Mossy Ruins"
+      dunCaves: "Wind Caves"
+      dunKeep: "Lava Keep"
+      dunShrine: "Sunken Shrine"
+      bossIce: "Ice Bomb"
+      bossStorm: "Storm Bomb"
+      bossMagma: "Magma Bomb"
+      bossTide: "Tide Bomb"
+      lostGil: g => "ow… lost ${g} G"
+      gotKey: "Got the key!"
+      bang: "!"
+      crystalCalls: "The crystal calls!"
+      homeGil: g => "Home! +${g} G"
+      missed: "missed!"
+      outOfHerbs: "out of herbs…"
+      needMp: "Not enough MP!"
+      interrupted: "Interrupted!"
+      plus12: "+12 MP"
+      locked: "Locked! Find the key"
+      zzz: "zzz… not now"
+      notNow: "Not now, the crystal needs me"
+      mpFull: "MP is full"
+      teaBlessed: "Tea! MP full, blessed"
+      bardXp: "♪ +20 XP"
+      needGil: "Not enough Gil"
+      thanksKupo: "Thank you, kupo!"
+      plusHerbs: "+3 herbs"
+      watered: "watered"
+      poof: "poof!"
+      purr: "purr"
+      heart: "♥"
+      stretchSound: "mmmh~"
+      achoo: "achoo!"
+      hi: "hi!"
+      zee: "z"
+      tapChest: "tap the chest!"
+      anEther: "an Ether!"
+      bangBang: "!!"
+      spark: "*"
+      ouch: "ouch!"
+      fainted: "fainted…"
+      gotAway: "got away!"
+      bye: "bye~"
+      hiss: "hiss!"
+      critical: "CRITICAL!"
+      victory: "VICTORY!"
+      yawn: "yawn~"
+      levelUp: "LEVEL UP!"
+      goHome: "go home"
+      freeBonus: "free time ×1.5"
+      walkHint: "tap to walk · tap a monster to cast"
+      kupo: "kupo~!"
+      bardThanks: "♪ many thanks!"
+      lovelyTea: "lovely tea!"
+      songTip: "a song? tip 5 G"
+      teaTap: "tea? tap me"
+      offerEther: "an Ether for 35 G?"
+      offerHerbs: "5 herbs for 45 G?"
+      offerEthers: "2 Ethers for 70 G?"
+      plusG: g => "+${g} G"
+      mins: m => "${m}m"
+      defeated: name => "${name} defeated!"
+      times: n => "x${n}"
+      questsN: n => "${n} quests complete!"
+      questOne: "Quest complete!"
+      questPay: (name, g) => "${name} · +${g} G"
+      lv: n => "LV ${n}"
+      lvTight: n => "LV${n}"
+      gil: n => "${n} G"
+      gilTight: n => "${n}G"
+      xpOf: (a, b) => "${a}/${b} XP"
+      versionOf: v => "version ${v}"
+      place: place => "⌖ ${place}"
+      bullet: s => "▸ ${s}"
+      mark: s => "▸${s}"
+      joinCal: (title, calendar) => "${title} · ${calendar}"
+      itemStock: (price, n) => "${price} G · have ${n}/3"
+      priceG: price => "${price} G"
+      fireCostLine: n => "${n} MP"
+      trophyCount: n => "${n}/5"
+      mpOf: (a, b) => "${a}/${b}"
+      etherCount: n => "${n}/3"
+      tabOmen: "Omen"
+      tabStatus: "Status"
+      tabShop: "Shop"
+      tabNewsNew: "News•"
+      tabNews: "News"
+      tabConfig: "Config"
+      record: "record"
+      recLevel: "Level"
+      recXp: "Experience"
+      recGil: "Gil"
+      recWins: "Battles won"
+      recTrophies: "Trophies"
+      recHerbs: "Herbs"
+      mpLabel: "MP"
+      recFire: "Fire costs"
+      recEthers: "Ethers"
+      drinkEther: "drink an Ether"
+      learned: "learned"
+      equipped: "equipped"
+      owned: "owned"
+      buy: "buy"
+      equip: "equip"
+      bound: "bound"
+      noCalendars: "No events in the next two weeks yet, so no calendars to name."
+      hideCalendar: "It reads the calendars your calendar app shows: hide one there to keep it from the crystal."
+      crystalReads: "The crystal reads the calendars on this phone, synced ones too, for the next two weeks. Nothing leaves the phone."
+      birthday: "birthday"
+      cakeHint: "On your birthday a cake waits in the cave. Month and day, like 07-14."
+      cakeSet: d => "A cake waits in the cave on ${d} (month-day)."
+      monthDay: "MM-DD"
+      badDate: "Write it as month-day, like 07-14."
+      save: "save"
+      clear: "clear"
+      noticesTitle: "what he notices"
+      lore: "Monsters wander into the lair: tap one and he casts Fire at it, for MP. Beaten monsters pay Gil and 3 XP; goblins take two hits (three in the dungeon), bats won't keep still, and a gold slime pays the most but flees fast. MP comes back a point a minute, four while the phone charges and two while he sleeps. Each brew in the cauldron turns an herb into an Ether; tap a bottle to drink it. Herbs grow in the bed by the west wall in three hours while watered (tap it to water, or to pick it when it flowers; rain waters it too). Visitors drop by now and then: a moogle merchant with a deal, a friend for tea who restores MP and blesses the next trip with a heart, or a bard to tip. Each calendar event that ends is a quest done, worth 15 G. All-day events float around the wind crystal as little shards: tap one and he says the title. A trip begun with two free hours ahead pays 1.5x. Bosses leave trophies for the cabinet by the hearth. New dungeons open at levels 6 and 9, each corridor has a locked gate (find its key), spike traps and a side chest. Tap the door in the back wall and he goes on an adventure: out there, tap the floor to walk him down the corridor and tap monsters to cast. Monsters chase him and cost hearts if they reach him (out of hearts, he faints and loses everything he found), and kills pay a fifth more. In the chamber at the end a boss guards a chest and calls more monsters: it swells up, then throws a shard at where he stands, so walk out of the way, or Fire while it swells to interrupt it. Tap the pool at home and he goes fishing. He also earns 10 XP a day and 25 for each event that passes."
+      notices: "Charging: he meditates. Music: he dances. Night: he sleeps by the torch. An alarm: an hourglass. Rain, snow or a hot sun come in from the weather. Mail brings a moogle, once the launcher has notification access; tap the moogle to open the newest one. This is his lair: he reads at his desk, brews at the cauldron, fishes in the pool and sleeps in his bed, and his cat keeps him company: tap it and it purrs. The window shows the sky outside, weather and all. Tap him to pet him, his bed for a nap, or the floor to send him there."
+      n55: "All-day events float around the wind crystal as little shards: tap one and he says the title."
+      n54: "All-day events sit on the floor as little chests: tap one and he says the title."
+      n53a: "The crystal reads the phone's own calendars, synced ones too: real titles, no addresses to paste, and it works offline. Wake it once from the Omen tab or Config."
+      n53b: "Tap an event and it opens in your calendar app. It looks two weeks ahead."
+      n52: "Tap his bed and he goes for a little nap. Tap again to wake him, or let him sleep it off."
+      n51a: "What's new is written in the book on his desk. It glows when there's something you haven't read: tap it."
+      n51b: "Lighter: the room that stands still is drawn once, apart from what moves."
+      n50a: "His lair: a study with a round window on the real sky, the hearth and its cauldron, his bed, a fountain pool with a koi, and the crystal's shrine."
+      n50b: "A cat with rounds of its own. Tap it and it purrs."
+      n50c: "MP is his own: Fire costs it, time refills it (faster while charging or asleep), Ethers top it up."
+      n50d: "Monsters wander in: tap one to cast Fire. Gil comes from what you beat."
+      n50e: "Adventures: tap the door. Four dungeons, each with a locked gate and its key, spikes, a side chest and a boss."
+      n50f: "An herb bed to water and pick, visitors at the door, a trophy cabinet, and a shop."
+      n50g: "The calendar: tap an event to open it, Join for calls, and a quest for each event that ends."
+      d24nov: "24 Nov 2026"
+      d7nov: "7 Nov 2026"
+      d3nov: "3 Nov 2026"
+      d28oct: "28 Oct 2026"
+      d26oct: "26 Oct 2026"
+      todayAll: "today · all day"
+      tomorrowAll: "tomorrow · all day"
+      dateAll: d => "${d} · all day"
+      nowUntil: t => "now · until ${t}"
+      atTime: (day, t) => "${day} ${t}"
+      ago: a => " · ${a}"
+      freeTill: (t, d) => "free till ${t} · ${d}"
+      freeUntil: (t, d) => "▸ free until ${t} · ${d}"
+      freeNow: (t, d) => "▸ free now until ${t} · ${d}"
+      freeGap: (a, b, d) => "  free ${a}–${b} · ${d}"
+      clockSpan: (mark, a, b) => "${mark}${a}–${b}"
+      nowMark: "▸"
+      padMark: " "
+      tomorrow: "tomorrow"
+      shop: "shop"
+      jobLabel: "job"
+      robeLabel: "robe"
+    }
+  }
+  page: 1
+  order: 8
+  size: 6x2
+  minSize: 4x2
+  padding: 0
+  background: #120e1c
+
+  state castAt = -100
+
+  // The phone's own data colors his day: a charge to meditate on, music to
+  // dance to, a moogle with the mail, an alarm's hourglass, the weather.
+  source bat = android.battery
+  source media = android.media
+  source notes = android.notifications
+  source alarm = android.alarm
+  source wx = http("https://wttr.in/?format=j1") every 30m timeout 15s json
+
+  // The game: Gil from battles, XP from days and events, and what he wears.
+  state gil = 0 persist
+  state wins = 0 persist
+  state xp = 0 persist
+  state xpUpTo = 0 persist
+  state lastDay = "" persist
+  state job = "black" persist
+  state robe = "default" persist
+  state owned = ["black", "default"] persist
+  state birthday = "" persist
+  state bdDraft = ""
+  state bdErr = ""
+  state tab = "omen"
+  // What's new, newest first: the book on his desk glows until the newest
+  // is read. Keep news[0].v the same as meta's version.
+  state seenNews = "" persist
+  let news = [
+    {v: "5.5", date: str.d24nov, items: [
+      str.n55
+    ]},
+    {v: "5.4", date: str.d24nov, items: [
+      str.n54
+    ]},
+    {v: "5.3", date: str.d7nov, items: [
+      str.n53a,
+      str.n53b
+    ]},
+    {v: "5.2", date: str.d3nov, items: [
+      str.n52
+    ]},
+    {v: "5.1", date: str.d28oct, items: [
+      str.n51a,
+      str.n51b
+    ]},
+    {v: "5.0", date: str.d26oct, items: [
+      str.n50a,
+      str.n50b,
+      str.n50c,
+      str.n50d,
+      str.n50e,
+      str.n50f,
+      str.n50g
+    ]}
+  ]
+  let newsUnread = seenNews != news[0].v
+  // paid: the last round whose brew became an Ether
+  state paid = -1
+  // His MP: Fire spends it, time refills it (mpAt is when it last did), and
+  // Ethers from the cauldron top it up.
+  state mp = 20 persist
+  state mpAt = 0 persist
+  state ethers = 1 persist
+  // A monster that wandered in; it leaves at until unless he burns it first.
+  state foe = {at: -100, kind: "slime", side: 1, x: 0, y: 0, hp: 0, until: -100, deadAt: -100, hitAt: -100, reward: 0}
+  // His last Fire: when, where it flew, whether it was a critical hit
+  state shot = {at: -100, tx: 0, ty: 0, crit: false}
+  // An adventure: he leaves by the door at leaveAt, is outside from at, and
+  // is home again at endAt. hp is his hearts out there, gil what he found.
+  state adv = {on: false, leaveAt: -100, fx: 0, fy: 0, wd: 1, at: -100, endAt: -100, hp: 3, maxHp: 3, gil: 0, kills: 0, opened: -100, loot: 0, found: false, fainted: false, hurtAt: -100, next: 0, trip: 0, bHp: 0, bMax: 0, bAt: -100, bNext: 0, bDeadAt: -100, bHitAt: -100, bReward: 0, mx0: 0, my0: 0, mtx: 0, mty: 0, mat: -100, sAt: -100, sRes: true}
+  state trips = 0 persist
+  // a line he says over his head: not enough MP, an Ether drunk
+  state say = {at: -100, text: "", color: #ffffff}
+  // what he brings home: a trophy for each boss beaten and for a gold slime
+  state trophies = [] persist
+  // his herb bed: how grown (1 is ripe), when last watered, when last tended
+  state garden = {grown: 0.3, wetAt: 0, at: 0} persist
+  state herbs = 2 persist
+  state waterAt = -100
+  // someone at the door: a moogle merchant, a white mage friend, a bard
+  state visitor = {kind: "", at: -100, until: -100, offer: 0, done: false}
+  state blessed = false persist
+  // a finished calendar event, shown as a quest scroll
+  state quest = {at: -100, name: "", n: 0}
+  state lvlUpAt = -100
+  state mailAt = -100
+  state petAt = -100
+  state catPetAt = -100
+  // A walk somewhere off his rounds: from, to, how long he stays.
+  state go = {at: -100, fx: 0, fy: 0, tx: 0, ty: 0, hold: 0}
+
+  source now = clock every 30s
+  source cal = android.calendar
+
+  let today = fmtTime(now, "yyyy-MM-dd")
+  let tomorrow = fmtTime(now + 86400, "yyyy-MM-dd")
+  // The phone's calendars, in the shape the crystal reads: t title, d day,
+  // s and e start and end, a all day, c calendar, l place, j a call link
+  // found in the place. An all-day event is one entry for each of its days.
+  let calOn = cal != null && cal.granted == true
+  let phoneEv = calOn ? (cal.events ?? []) : []
+  let calNames = phoneEv.map(e => e.calendar).filter(c => c != "").unique()
+  let phoneTimed = phoneEv.filter(e => !e.allDay).map(e => {id: e.id, t: e.title != "" ? e.title : str.noTitle, d: fmtTime(e.start, "yyyy-MM-dd"), s: e.start, e: e.end, a: false, c: e.calendar, l: e.location, j: match(e.location, "https://[^\\s]*(?:meet\\.google\\.com|zoom\\.us|teams\\.microsoft\\.com|teams\\.live\\.com|webex\\.com)/[^\\s]*") ?? ""})
+  let phoneAllDay = flatten(phoneEv.filter(e => e.allDay).map(e => range(clamp(round((e.end - e.start) / 86400), 1, 15)).map(k => {id: e.id, t: e.title != "" ? e.title : str.noTitle, d: fmtTime(e.start + k * 86400 + 43200, "yyyy-MM-dd"), s: e.start, e: e.end, a: true, c: e.calendar, l: e.location, j: ""}))).filter(e => e.d >= today)
+  // The phone forgets an event once it ends, so today's are kept here: the
+  // quest log dims them, he cheers them, and each one pays out as a quest.
+  state dayLog = {d: "", evs: []} persist
+  on phoneTimed first {
+    if today != null {
+      let kept = dayLog.d == today ? dayLog.evs.filter(x => x.e <= now && !any(value, m => m.id == x.id)) : []
+      dayLog = {d: today, evs: kept + value.filter(m => m.d == today)}
+    }
+  }
+  let doneToday = dayLog.d == today ? dayLog.evs.filter(x => x.e <= now && !any(phoneTimed, m => m.id == x.id)) : []
+  let calEvents = (doneToday + phoneTimed + phoneAllDay).sortBy(e => e.d + (e.a ? "1" : "0") + pad(e.s, 12, "0"))
+  let loading = cal == null || now == null
+  let upcoming = now == null ? [] : calEvents.filter(e => e.a ? e.d >= today : e.e > now)
+  let next = upcoming[0]
+  let rest = upcoming.drop(1).take(7)
+  let live = next != null && !next.a && next.s <= now && next.e > now
+  let soon = live || (next != null && !next.a && next.s > now && next.s - now < 3600)
+  let whenLine = next == null ? "" : next.a ? (next.d == today ? str.todayAll : next.d == tomorrow ? str.tomorrowAll : str.dateAll(fmtTime(next.s + 43200, "EEE d MMM"))) : (live ? str.nowUntil(fmtTime(next.e, "HH:mm")) : str.atTime(next.d == today ? str.today : next.d == tomorrow ? str.tomorrow : fmtTime(next.s, "EEE d MMM"), fmtTime(next.s, "HH:mm")) + (next.s > now && next.s - now < 172800 ? str.ago(fmtAgo(next.s, now)) : ""))
+  // Today's plan: the day's events and the free time between them. While
+  // he waits on an event later today, the tile says how long he's free.
+  let todays = now == null ? [] : calEvents.filter(e => e.d == today)
+  let todayAll = todays.filter(e => e.a)
+  let todayTimed = todays.filter(e => !e.a).take(24)
+  let dayEnd = todayTimed.map(e => e.e).sort().last() ?? 0
+  let freeFor = next != null && !next.a && next.d == today && !live && !soon ? next.s - now : 0
+  // A Meet, Zoom, Teams or Webex link, from an hour before until it ends.
+  let joinNow = next != null && !next.a && (live || soon) && (next.j ?? "") != ""
+  let headline = !calOn ? str.crystalSleeps : loading ? str.crystalStirs : next == null ? str.caveQuiet : next.t
+  let detail = !calOn ? str.tapWake : loading ? str.scrying : next == null ? str.noOmen : freeFor > 0 ? str.freeTill(fmtTime(next.s, "HH:mm"), fmtDuration(freeFor)) : whenLine
+
+  let pixfont = "https://raw.githubusercontent.com/google/fonts/main/ofl/dotgothic16/DotGothic16-Regular.ttf"
+  let winFill = linear(0, 0, 0, 1, [#4a6ce4, #2a40b4, #121e74])
+
+  // ---- the art ----------------------------------------------------------------
+  // SNES Final Fantasy pixel art. A mage is a head (16 rows) over a body (16,
+  // or 13 sitting), so the jobs share every pose; side poses face right. A
+  // letter the palette doesn't name isn't drawn.
+  let headBlack = [
+    "............kk..........",
+    "...........kHdk.........",
+    "...........kHdk.........",
+    "..........kHhdk.........",
+    "..........kHhhdk........",
+    ".........kHHhhdk........",
+    ".........kHHhhddk.......",
+    "........kHHhhhhdk.......",
+    "........kHHhhhhddk......",
+    ".......kHHHhhhhddk......",
+    ".......kHHHhhhhhddk.....",
+    "......kHHHhhhhhhddk.....",
+    "..kkkkHHHhhhhhhhhddkkkk.",
+    ".kHHHHHhhhhhhhhhhhhdddk.",
+    ".kdhhhhhhhhhhhhhhhhhddk.",
+    "..kkddddddddddddddddkk.."
+  ]
+  let headWhite = [
+    "........................",
+    "..........kk............",
+    ".........kHHk...........",
+    "........kHHhk...........",
+    ".......kHHhhhkk.........",
+    "......kHHhhhhhhk........",
+    ".....kHHhhhhhhhhk.......",
+    "....kHHhhhhhhhhhhk......",
+    "....kHhhhhhhhhhhhdk.....",
+    "...kHHhhhhhhhhhhhdk.....",
+    "...kHhhkkkkkkkkhhhdk....",
+    "...kHhkffffffffkhhdk....",
+    "..kHhkffffffffffkhdk....",
+    "..kHhkffffffffffkhdk....",
+    "..kHhkffffffffffffkdk...",
+    "..kHhkffffffffffffkdk..."
+  ]
+  let headRed = [
+    "..............ppp.......",
+    "............ppppq.......",
+    "..........pppqq.........",
+    ".........ppq............",
+    "........pq..............",
+    "........kkkkkkkk........",
+    "......kkHHHHHHhhkk......",
+    ".....kHHHHHHHhhhhdk.....",
+    ".....kHHHHHHhhhhhdk.....",
+    "....kHHHHHHhhhhhhddk....",
+    "....kHHHHHhhhhhhhddk....",
+    "..kkkHHHHhhhhhhhhddkkk..",
+    ".kHHHHHHhhhhhhhhhhhhddk.",
+    "kHHHHhhhhhhhhhhhhhhhhddk",
+    "kdddhhhhhhhhhhhhhhhhdddk",
+    ".kkkddddddddddddddddkkk."
+  ]
+  let hoodSides = [
+    "..kHhk............khdk..",
+    "..kHhk............khdk..",
+    "..kHhk............khdk..",
+    "...kHhk..........khdk..."
+  ]
+  let bodyFront = [
+    "....kffffffffffffffk....",
+    "....kffeeffffffeeffk....",
+    "....kffeeffffffeeffk....",
+    ".....kffffffffffffk.....",
+    "....kBRRRRyyyyRRRRBk....",
+    "...kBRrRRRRyyRRRRrRBk...",
+    "..kgBRrRRRRRRRRRRrRBgk..",
+    "..kgkRrRRRRRRRRRRrRkgk..",
+    "...kkRrRRRRRRRRRRrRkk...",
+    "....kRrRRRRRRRRRRrRk....",
+    "....kBRRRRRRRRRRRRBk....",
+    "...kBBRRRRRRRRRRRRBBk...",
+    "...kyyyyyyyyyyyyyyyyk...",
+    ".......ksskkssk.........",
+    "......ksssk.ksssk.......",
+    "......kkkkk.kkkkk......."
+  ]
+  let bodySideA = [
+    "....kffffffffffffffk....",
+    "....kfffffffeeffeefk....",
+    "....kfffffffeeffeefk....",
+    ".....kffffffffffffk.....",
+    ".....kBRRRRyyyRRRk......",
+    ".....kBRrRRRyyRRRRk.....",
+    "....kBRrRRRRRRRRRRkgk...",
+    "....kBRrRRRRRRRRRRkk....",
+    "....kBRrRRRRRRRRRk......",
+    "....kBRRRRRRRRRRRRk.....",
+    "...kBBRRRRRRRRRRRRk.....",
+    "...kBBBRRRRRRRRRRRBk....",
+    "...kyyyyyyyyyyyyyyyk....",
+    "....kssk.......kssk.....",
+    "...ksssk.......ksssk....",
+    "...kkkkk.......kkkkk...."
+  ]
+  let bodySideB = [
+    "....kffffffffffffffk....",
+    "....kfffffffeeffeefk....",
+    "....kfffffffeeffeefk....",
+    ".....kffffffffffffk.....",
+    ".....kBRRRRyyyRRRk......",
+    "....kgBRrRRyyRRRRk......",
+    "....kgkRrRRRRRRRRRk.....",
+    "....kkBRrRRRRRRRRRk.....",
+    "....kBRrRRRRRRRRRk......",
+    "....kBRRRRRRRRRRRRk.....",
+    "...kBBRRRRRRRRRRRRk.....",
+    "...kBBBRRRRRRRRRRRBk....",
+    "...kyyyyyyyyyyyyyyyk....",
+    ".........kssssk.........",
+    "........ksssssk.........",
+    "........kkkkkkk........."
+  ]
+  let bodyCast = [
+    "....kffffffffffffffk....",
+    ".kgkkffeeffffffeeffkkgk.",
+    ".kgRkffeeffffffeeffkRgk.",
+    ".kRRkkffffffffffffkkRRk.",
+    "..kRRBRRRRyyyyRRRRBRRk..",
+    "...kkBRrRRRyyRRRRrRBkk..",
+    "....kBRrRRRRRRRRRRrBk...",
+    "....kBRrRRRRRRRRRRrBk...",
+    "....kBRrRRRRRRRRRRrBk...",
+    "....kRrRRRRRRRRRRRrRk...",
+    "....kBRRRRRRRRRRRRRBk...",
+    "...kBBRRRRRRRRRRRRRBBk..",
+    "...kyyyyyyyyyyyyyyyyyk..",
+    ".......ksskkssk.........",
+    "......ksssk.ksssk.......",
+    "......kkkkk.kkkkk......."
+  ]
+  let bodyWaveA = [
+    "....kffffffffffffffk....",
+    "....kffeeffffffeeffkkgk.",
+    "....kffeeffffffeeffkRgk.",
+    ".....kffffffffffffkkRRk.",
+    "....kBRRRRyyyyRRRRBRRk..",
+    "...kBRrRRRRyyRRRRrRBkk..",
+    "..kgBRrRRRRRRRRRRrRBk...",
+    "..kgkRrRRRRRRRRRRrRk....",
+    "...kkRrRRRRRRRRRRrRk....",
+    "....kRrRRRRRRRRRRrRk....",
+    "....kBRRRRRRRRRRRRBk....",
+    "...kBBRRRRRRRRRRRRBBk...",
+    "...kyyyyyyyyyyyyyyyyk...",
+    ".......ksskkssk.........",
+    "......ksssk.ksssk.......",
+    "......kkkkk.kkkkk......."
+  ]
+  let bodyWaveB = [
+    "....kffffffffffffffk....",
+    "....kffeeffffffeeffk....",
+    "....kffeeffffffeeffk....",
+    ".....kffffffffffffk.kgk.",
+    "....kBRRRRyyyyRRRRBkRgk.",
+    "...kBRrRRRRyyRRRRrRBRk..",
+    "..kgBRrRRRRRRRRRRrRBk...",
+    "..kgkRrRRRRRRRRRRrRk....",
+    "...kkRrRRRRRRRRRRrRk....",
+    "....kRrRRRRRRRRRRrRk....",
+    "....kBRRRRRRRRRRRRBk....",
+    "...kBBRRRRRRRRRRRRBBk...",
+    "...kyyyyyyyyyyyyyyyyk...",
+    ".......ksskkssk.........",
+    "......ksssk.ksssk.......",
+    "......kkkkk.kkkkk......."
+  ]
+  let bodySit = [
+    "....kffffffffffffffk....",
+    "....kffeeffffffeeffk....",
+    "....kffeeffffffeeffk....",
+    ".....kffffffffffffk.....",
+    "....kBRRRRyyyyRRRRBk....",
+    "...kBRrRRRRyyRRRRrRBk...",
+    "...kBRrRRRRRRRRRRrRBk...",
+    "..kBRrRgkRRRRRRkgRrRBk..",
+    "..kBRrRRRRRRRRRRRRrRBk..",
+    ".kBBRRRRRRRRRRRRRRRRBBk.",
+    "kBBRRRRRRRRRRRRRRRRRRBBk",
+    "kyyyyyyyyyyyyyyyyyyyyyyk",
+    ".kkkkkkkkkkkkkkkkkkkkkk."
+  ]
+  let crystal = [
+    "......k......",
+    ".....kWk.....",
+    ".....kWMk....",
+    "....kWLMDk...",
+    "....kWLMDk...",
+    "...kWLLMDDk..",
+    "...kWLLMDDk..",
+    "..kWLLLMDDXk.",
+    "..kLWLLMDDXk.",
+    ".kLWLLLMDDDXk",
+    ".kLLWLLMDDDXk",
+    ".kLLLWLMDDXXk",
+    ".kLLLLWMDDXXk",
+    "..kLLLLMDDXk.",
+    "..kLLLLMDXXk.",
+    "...kLLLMDXk..",
+    "...kLLLMDXk..",
+    "....kLLMXk...",
+    "....kLLMXk...",
+    ".....kLMk....",
+    ".....kLXk....",
+    "......k......"
+  ]
+  let altar = [
+    "....kkkkkkkkkkk....",
+    "...kSSSSSSSSSSSk...",
+    "..kSSSSSSSSSSSSSk..",
+    "..kzzzzzzzzzzzzzk..",
+    "...kscssscsssscsk..",
+    "...kssssssssssssk..",
+    "..kkzzzzzzzzzzzzkk.",
+    ".kSSSSSSSSSSSSSSSSk",
+    ".kzzzzzzzzzzzzzzzzk",
+    "..kkkkkkkkkkkkkkkk."
+  ]
+  let hand = [
+    "..kkkkk......",
+    ".kWWWWWkkkkk.",
+    "kWWWWWWWWWWWk",
+    "kWWWGWkkkkkk.",
+    "kWWWWWWk.....",
+    "kWWWGWWk.....",
+    "kWWWWWWk.....",
+    ".kWWWWk......",
+    "..kkkk......."
+  ]
+  let heart = [
+    ".kk.kk.",
+    "kHhkhhk",
+    "khhhhhk",
+    ".khhhk.",
+    "..khk..",
+    "...k..."
+  ]
+  let note = [
+    "...kk.",
+    "...knk",
+    "...k.k",
+    "...k..",
+    ".kkk..",
+    "knnk..",
+    ".kk..."
+  ]
+  let sweat = [
+    ".w.",
+    "wWw",
+    "www",
+    ".w."
+  ]
+  let book = [
+    ".kkkk.kkkk.",
+    "kPPPPkPPPPk",
+    "kPllPkPllPk",
+    "kPPPPkPPPPk",
+    "kPllPkPllPk",
+    "kPPPPkPPPPk",
+    "kBBBBBBBBBk"
+  ]
+  let broom = [
+    "..w..",
+    "..w..",
+    "..w..",
+    "..w..",
+    "..w..",
+    "..w..",
+    "..w..",
+    "..w..",
+    "..w..",
+    ".kyk.",
+    "kyyyk",
+    "kyyyk",
+    "yyyyy",
+    "y.y.y"
+  ]
+  let fish = [
+    "..fff.f",
+    ".fWffff",
+    "ffffff.",
+    ".fff..f"
+  ]
+  let fireA = [
+    "....O......",
+    "...OYO..O..",
+    "..OYYO.OYO.",
+    "..OYWYOOYO.",
+    ".OYWWWYYYO.",
+    ".OYWWWWYYO.",
+    "OYYWWWWYYYO",
+    "OYYYWWYYYYO",
+    ".OYYYYYYYO.",
+    "..OOYYYOO..",
+    "...FOOOF..."
+  ]
+  let fireB = [
+    "......O....",
+    "..O..OYO...",
+    ".OYO.OYYO..",
+    ".OYOOYWYO..",
+    ".OYYYWWWYO.",
+    ".OYYWWWWYO.",
+    "OYYYWWWWYYO",
+    "OYYYYWWYYYO",
+    ".OYYYYYYYO.",
+    "..OOYYYOO..",
+    "...FOOOF..."
+  ]
+  let slimeA = [
+    ".....kk.....",
+    "....kGGk....",
+    "...kGGGGk...",
+    "..kGLGGGGk..",
+    ".kGLLGGGGGk.",
+    ".kGLGkGGkGk.",
+    "kGGGGkGGkGGk",
+    "kGGGGGGGGGGk",
+    "kGGGGGGGGGGk",
+    ".kkkkkkkkkk."
+  ]
+  let slimeB = [
+    "............",
+    "............",
+    ".....kk.....",
+    "...kkGGkk...",
+    "..kGLGGGGk..",
+    ".kGLGkGGkGk.",
+    "kGLGGkGGkGGk",
+    "kGGGGGGGGGGk",
+    "kGGGGGGGGGGk",
+    ".kkkkkkkkkk."
+  ]
+  let goblinA = [
+    "....kkkkkk....",
+    "...kHHHHHHk...",
+    "..kHHHHHHHHk..",
+    "..kHkkkkkkHk..",
+    "..kHGGGGGGHk..",
+    "..kHGrGGrGHk..",
+    "...kGGGGGGk...",
+    "...kHkGGkHk...",
+    "..kHHHkkHHHk..",
+    ".kGkHHHHHHkGk.",
+    ".kGkHHHHHHkGkW",
+    "..kkHHHHHHkkWk",
+    "...kHHHHHHk.k.",
+    "...kHHkkHHk...",
+    "...kssk.kssk..",
+    "...kkk...kkk.."
+  ]
+  let goblinB = [
+    "..............",
+    "....kkkkkk....",
+    "...kHHHHHHk...",
+    "..kHHHHHHHHk..",
+    "..kHkkkkkkHk..",
+    "..kHGGGGGGHk..",
+    "..kHGrGGrGHk..",
+    "...kGGGGGGk...",
+    "...kHkGGkHk...",
+    "..kHHHkkHHHkW.",
+    ".kGkHHHHHHkGW.",
+    ".kGkHHHHHHkGk.",
+    "..kkHHHHHHkk..",
+    "...kHHHHHHk...",
+    "..kssk..kssk..",
+    "..kkk....kkk.."
+  ]
+  let chocoA = [
+    "..........kkk.......",
+    ".........kYYYk......",
+    "........kYYkYYk.....",
+    "........kYYYYYOOk...",
+    ".........kYYYkkk....",
+    "..........kYYk......",
+    "..........kYYk......",
+    "...kk....kYYYk......",
+    "..kYYk..kYYYYk......",
+    ".kYYYYkkYYYYYYk.....",
+    "kYyYYYYYYYYYYYk.....",
+    "kYyyYYYYYYYYYk......",
+    ".kYyyYYYYYYYk.......",
+    "..kkYYYYYYkk........",
+    "....kkOkkOk.........",
+    ".....kO..kO.........",
+    "....kOO...kOO......."
+  ]
+  let chocoB = [
+    "..........kkk.......",
+    ".........kYYYk......",
+    "........kYYkYYk.....",
+    "........kYYYYYOOk...",
+    ".........kYYYkkk....",
+    "..........kYYk......",
+    "..........kYYk......",
+    "...kk....kYYYk......",
+    "..kYYk..kYYYYk......",
+    ".kYYYYkkYYYYYYk.....",
+    "kYyYYYYYYYYYYYk.....",
+    "kYyyYYYYYYYYYk......",
+    ".kYyyYYYYYYYk.......",
+    "..kkYYYYYYkk........",
+    ".....kOkOk..........",
+    "....kOO.kO..........",
+    "........kOO........."
+  ]
+  let batA = [
+    "k............k",
+    "kk....kk....kk",
+    ".kkk.kkkk.kkk.",
+    "..kkkkrrkkkk..",
+    "....kkkkkk....",
+    ".....k..k....."
+  ]
+  let batB = [
+    "..............",
+    "......kk......",
+    "....kkkkkk....",
+    "..kkkkrrkkkk..",
+    ".kkkkkkkkkkkk.",
+    "kk..........kk"
+  ]
+  let moogleA = [
+    "......pp......",
+    "......pp......",
+    ".......k......",
+    ".......k......",
+    "....kkkkkk....",
+    "...kWWWWWWk...",
+    "..kWWWWWWWWk..",
+    "..kWkWWWWkWk..",
+    "..kWWWnnWWWk..",
+    "wwkWWWnnWWWkww",
+    "wwwkWWWWWWkwww",
+    ".wwkWWWWWWkww.",
+    "...kWWWWWWk...",
+    "...kWWkkWWk...",
+    "....kk..kk...."
+  ]
+  let moogleB = [
+    "......pp......",
+    "......pp......",
+    ".......k......",
+    "ww.....k....ww",
+    "wwwwkkkkkkwwww",
+    ".wwkWWWWWWkww.",
+    "..kWWWWWWWWk..",
+    "..kWkWWWWkWk..",
+    "..kWWWnnWWWk..",
+    "..kWWWnnWWWk..",
+    "...kWWWWWWk...",
+    "...kWWWWWWk...",
+    "...kWWWWWWk...",
+    "...kWWkkWWk...",
+    "....kk..kk...."
+  ]
+  let letter = [
+    "kkkkkkkkk",
+    "kWkWWWkWk",
+    "kWWkWkWWk",
+    "kWWWrWWWk",
+    "kWWWWWWWk",
+    "kkkkkkkkk"
+  ]
+  let chestShut = [
+    "..kkkkkkkkkk..",
+    ".kBBBBBBBBBBk.",
+    "kBbbbbbbbbbbBk",
+    "kyyyyyyyyyyyyk",
+    "kBbbbbyybbbbBk",
+    "kBbbbbyybbbbBk",
+    "kBbbbbbbbbbbBk",
+    "kyyyyyyyyyyyyk",
+    "kBbbbbbbbbbbBk",
+    ".kkkkkkkkkkkk."
+  ]
+  let chestOpen = [
+    ".kkkkkkkkkkkk.",
+    "kBbbbbbbbbbbBk",
+    "kyyyyyyyyyyyyk",
+    "kkkkkkkkkkkkkk",
+    "kcCcCccCcCcCck",
+    "kyyyyyyyyyyyyk",
+    "kBbbbbyybbbbBk",
+    "kBbbbbbbbbbbBk",
+    "kyyyyyyyyyyyyk",
+    "kBbbbbbbbbbbBk",
+    ".kkkkkkkkkkkk."
+  ]
+  let skull = [
+    ".kkkkk.",
+    "kWWWWWk",
+    "kWkWkWk",
+    "kWWWWWk",
+    ".kWkWk.",
+    "..kkk.."
+  ]
+  let cat = [
+    "..k....k..",
+    "..kk..kk..",
+    "..kkkkkk..",
+    ".kkykkykk.",
+    ".kkkkpkkk.",
+    "..kkwwkk..",
+    "..kwwwwk..",
+    ".kkwwwwkk.",
+    ".kkkwwkkkk",
+    ".kkkkkkkk.",
+    "..ww..ww.."
+  ]
+  let catLoaf = [
+    "..k...k.....",
+    "..kk.kk.....",
+    ".kkkkkkkkkk.",
+    "kkwwkkkkkkkk",
+    "kkwwkkkkkkkk",
+    ".wwkkkkkkkww"
+  ]
+  let pumpkin = [
+    ".....gg....",
+    "....g......",
+    "..kkOkOkk..",
+    ".kOOOOOOOk.",
+    "kOOyOOOyOOk",
+    "kOOOOyOOOOk",
+    "kOyOOOOOyOk",
+    "kOOyyyyyOOk",
+    ".kOOOOOOOk.",
+    "..kkkkkkk.."
+  ]
+  let cake = [
+    "..f..f..f...",
+    "..c..c..c...",
+    "..c..c..c...",
+    ".kkkkkkkkkk.",
+    "kWWWWWWWWWWk",
+    "kWpWWpWWpWWk",
+    "kSSSSSSSSSSk",
+    "kSSSSSSSSSSk",
+    "kWWWWWWWWWWk",
+    "kSSSSSSSSSSk",
+    ".kkkkkkkkkk."
+  ]
+  let flames = [
+    ["..O..", ".OYO.", ".OYO.", "OYWYO", "OYYYO", ".FOF.", "..F.."],
+    [".O...", "..O..", ".OYO.", "OYWO.", "OYYYO", ".FOF.", "..F.."],
+    ["...O.", "..O..", ".OYO.", ".OWYO", "OYYYO", ".FOF.", "..F.."]
+  ]
+
+  // ---- his day ------------------------------------------------------------
+  // D holds overrides for previewing a scene; it's empty in use.
+  let D = {}
+  let T = time + (D.t ?? 0)
+  // the room's small motions step 12 times a second: between steps the
+  // launcher replays them instead of drawing them again (NOTES: Keeping it fast)
+  let Tq = floor(T * 12) / 12
+  let nowS = now ?? 0
+  let hour = D.hour ?? num(fmtTime(nowS, "H"), 12)
+  let month = D.month ?? fmtTime(nowS, "MM")
+  let night = hour >= 23 || hour < 6
+  let charging = D.charging ?? (bat != null && bat.charging == true)
+  let lowBat = D.low ?? (bat != null && bat.level != null && bat.level < 15 && bat.charging != true)
+  let music = D.music ?? (media != null && media.playing == true)
+  // Only mail he can deliver: notifications that can be swiped away, not the
+  // persistent ones apps keep pinned in the shade. YNAB's reminders sit
+  // there for days, so they're left out too.
+  let letters = notes != null && notes.available == true ? (notes.items ?? []).filter(i => i.clearable == true && !contains(i.package ?? "", "youneedabudget") && !contains(lower(i.app ?? ""), "ynab")) : []
+  let mail = D.mail ?? len(letters) > 0
+  let mailCount = D.mail != null ? 3 : len(letters)
+  let alarmIn = alarm != null && alarm.set == true && alarm.time != null ? alarm.time - nowS : null
+  let alarmNear = D.alarmNear ?? (alarmIn != null && alarmIn > 0 && alarmIn < 1200)
+  let wcode = num(wx.current_condition[0].weatherCode, 0)
+  let wtemp = num(wx.current_condition[0].temp_C, 15)
+  let rainy = D.rain ?? indexOf([176, 200, 263, 266, 281, 284, 293, 296, 299, 302, 305, 308, 311, 314, 353, 356, 359, 386, 389], wcode) >= 0
+  let snowy = D.snow ?? indexOf([179, 182, 185, 227, 230, 317, 320, 323, 326, 329, 332, 335, 338, 350, 362, 365, 368, 371, 374, 377, 392, 395], wcode) >= 0
+  let sunny = D.sun ?? (wcode == 113 && wtemp >= 26 && hour >= 9 && hour < 19)
+  let halloween = month == "10"
+  let xmas = month == "12"
+  let bday = D.bday ?? (birthday != "" && fmtTime(nowS, "MM-dd") == birthday)
+  let events = calEvents
+  let todayEv = events.filter(e => !e.a && e.d == today)
+  let chests = D.chests ?? events.filter(e => e.a && e.d == today).take(3)
+  let busy = D.busy ?? len(todayEv) >= 5
+  let lazy = D.lazy ?? (calOn && !loading && len(todayEv) == 0)
+  let ended = events.filter(e => !e.a && e.e <= nowS && nowS - e.e < 600)
+  let victory = D.victory ?? (!soon && len(ended) > 0)
+  let firstMin = live && nowS - next.s < 120
+  let level = floor(sqrt(xp / 15)) + 1
+  let prevXp = pow(level - 1, 2) * 15
+  let nextXp = pow(level, 2) * 15
+  let hasMoogle = indexOf(owned, "moogle") >= 0
+
+  // ---- the cave's shape, shared by the drawing and the taps ----------------
+  // The menu window stays one height, so added rows are cave. The floor is
+  // stone at a fixed tile size: a bigger tile uncovers more of the same
+  // cave instead of enlarging it. The art pixel grows one step in a tall cave.
+  let W = tileWidth ?? 344
+  let H = tileHeight ?? 280
+  let band = 60
+  let sceneH = max(72, H - band)
+  // the JOIN button, at the end of the window's second line
+  let joinW = 54
+  let joinX = W - 8 - 82 - 14 - joinW
+  // A tall cave is his lair, with a back wall high enough for a hearth, a
+  // bookshelf and a window; a short one is a bare cave with a bedroll.
+  let roomy = sceneH >= 138
+  let topW = roomy ? floor(sceneH * 0.26) : 28
+  let wall = 10
+  let fx = wall
+  let fy = topW
+  let floorW = W - wall * 2
+  let floorH = max(8, sceneH - topW - wall)
+  let mpx = floorH >= 150 ? 2.25 : 1.5
+  // The wall's brick joints and the floor's plank seams, one path a row.
+  // Worked out here, they're built once and kept, rather than drawn as a
+  // few hundred rects each time the launcher records the room again.
+  let brickJoints = range(roomy ? floor((topW - 4) / 8) : 3).map(r => range((floor(W / 20) + 2) * 3).map(j => [floor(j / 3) * 20 - (r % 2) * 10 + 0.5, j % 3 == 1 ? 4 + r * 8 : 4 + r * 8 + 7.5]))
+  let plankH = 4 * mpx
+  let plankSeams = range(ceil(floorH / plankH)).map(r => flatten(sort(range(4).map(k => fx + ((k + hash(r, 8)) * floorW / 3.3) % floorW)).map(x => [[x + 0.5, fy + (r + 1) * plankH - 0.5], [x + 0.5, fy + r * plankH], [x + 0.5, fy + (r + 1) * plankH - 0.5]])))
+  let cpx = floorH >= 150 ? 4 : floorH >= 110 ? 3 : 2
+  let sprW = 24 * mpx
+  let sprH = 32 * mpx
+  let crystalW = 13 * cpx
+  let crystalH = 22 * cpx
+  let altarW = 19 * cpx
+  let altarH = 10 * cpx
+  let stackH = crystalH + cpx * 3 + altarH
+  let altarX = W - wall - altarW - 12
+  let crystalX = altarX + (altarW - crystalW) / 2
+  let stackTop = fy + max(0, floorH - stackH) / 2
+  let altarY = stackTop + crystalH + cpx * 3
+  let x0 = fx + 4
+  let x1 = max(x0, altarX - sprW - 4)
+  let y0 = fy - floor(sprH * 0.3)
+  let y1 = max(y0, sceneH - wall - sprH - 2)
+  let spanX = x1 - x0
+  let spanY = y1 - y0
+  // a pool in the south-west corner, where he fishes
+  // In the lair it's a stone fountain pool in the middle of the south side,
+  // by the shrine; he fishes from its east rim.
+  let pondR = roomy ? 17 * mpx : 9 * mpx
+  let pondX = roomy ? fx + (altarX - fx) * 0.62 : fx + 6 + pondR
+  let pondY = roomy ? sceneH - wall - pondR * 0.45 - 5 * mpx : sceneH - wall - 5 * mpx
+  let fishX = clamp(roomy ? pondX + pondR * 0.55 : pondX + pondR - 5 * mpx, x0, x1)
+  let fishY = clamp(pondY + 3 * mpx - sprH, y0, y1)
+  let vigilX = x1
+  let vigilY = clamp(altarY + altarH - sprH, y0, y1)
+  let midX = roomy ? fx + (altarX - fx) * 0.42 - sprW / 2 : x0 + spanX * 0.45
+  let midY = roomy ? topW + floorH * 0.52 - sprH + 2 * mpx : y0 + spanY * 0.55
+  // his bed: the south-west corner in the lair, away from the fire
+  let bedCX = fx + 14 + sprH / 2
+  let bedCY = roomy ? sceneH - wall - sprW * 0.36 - 6 : fy + 10 + sprW / 2
+  // ---- his lair: a hearth, a bookshelf and a window in the back wall, a
+  // desk under the window, a cauldron by the south wall, a rug in the middle
+  let lairW = altarX - fx
+  // the herb bed along the west wall, between the study and the bed
+  let plW = 22 * mpx
+  let plH = 8 * mpx
+  let plX = fx + 3 * mpx
+  let plY = topW + floorH * 0.4
+  let gardenWet = rainy || (now ?? 0) - garden.wetAt < 43200
+  let grown = D.grown ?? garden.grown
+  let ripe = grown >= 1
+  let hW = 26 * mpx
+  // The back wall, west to east: the study (bookshelf, window, desk), the
+  // door, a rack of Ethers, the hearth with the cauldron in it.
+  let hX = floor(fx + lairW * 0.75)
+  let shelfW = 18 * mpx
+  let shelfX = floor(fx + lairW * 0.02)
+  let shelfY = 5
+  let shelfH = topW + 3 * mpx - shelfY
+  // the shelf's gaps, where a bottle stands: [shelf, slot]
+  let shelfBottles = range(28).map(i => [floor(i / 7), i % 7]).filter(p => hash(p[0], p[1] + 20) <= 0.1)
+  let winR = min(9 * mpx, topW * 0.34)
+  let winX = floor(fx + lairW * 0.32)
+  let winY = topW * 0.46
+  // the door out, in the middle of the back wall
+  let doorW = 15 * mpx
+  let doorX = floor(fx + lairW * 0.46)
+  let doorTop = 6
+  let doorSX = doorX + doorW / 2 - sprW / 2
+  let doorSY = y0
+  let deskW = 28 * mpx
+  let deskX = winX - deskW / 2
+  let deskY = y0 + 24 * mpx
+  let deskH = 12 * mpx
+  // the book on the desk, which holds what's new
+  let tomeX = deskX + 5 * mpx
+  let tomeY = deskY - 4 * mpx
+  let tomeW = 8.8 * mpx
+  let tomeH = 5.6 * mpx
+  // he reads at the desk, sitting behind it
+  let readX = clamp(winX - sprW / 2, x0, x1)
+  let readY = y0
+  let potR = 7 * mpx
+  // the cauldron sits in the hearth, over the fire
+  let potX = hX + hW / 2
+  let potY = topW + 0.5 * mpx - potR * 0.8
+  // the trophy cabinet against the back wall, past the hearth
+  let tcX0 = hX + hW + 3 * mpx
+  let tcX1 = W - wall - 4
+  // he stirs it from in front of the hearth, facing it
+  let brewX = clamp(hX - sprW * 0.6, x0, x1)
+  let brewY = y0
+
+  // ---- where he is ----------------------------------------------------------
+  // His rounds are slots of 11 s (13 on low battery, when he walks slower):
+  // a walk to a spot, then something to do there. Fishing, the longest
+  // doing, ends 7.2 s after he arrives. The spots and the doings come from
+  // hash, so they hold still from frame to frame, and each slot starts where
+  // the last one ended.
+  let slotLen = lowBat ? 13 : 11
+  let walkLen = busy ? 2.2 : lowBat ? 5.4 : 3.6
+  let slot = floor(T / slotLen)
+  let st = T - slot * slotLen
+  let at = st - walkLen
+  let rollPrev = hash(slot - 1, 11)
+  let roll = D.roll ?? hash(slot, 11)
+  // Reading is at the bookshelf, brewing at the cauldron, fishing at the
+  // pool; the rest wherever the hash puts him.
+  let fishPrev = rollPrev >= 0.58 && rollPrev < 0.68
+  let isFish = roll >= 0.58 && roll < 0.68
+  let readPrev = roomy && rollPrev >= 0.22 && rollPrev < 0.34
+  let isRead = roomy && roll >= 0.22 && roll < 0.34
+  let brewPrev = roomy && rollPrev >= 0.68 && rollPrev < 0.80
+  let isBrew = roomy && roll >= 0.68 && roll < 0.80
+  let act0 = roll < 0.22 ? "look" : roll < 0.34 ? "read" : roll < 0.46 ? "sweep" : roll < 0.58 ? "spell" : isFish ? "fish" : isBrew ? "brew" : roll < 0.86 ? "sneeze" : roll < 0.93 ? "wave" : "look"
+  // His day has a rhythm: coffee and a stretch in the morning, reading in
+  // the evening, and lazy weekends.
+  let dow = (floor(parseTime(today) / 86400) + 4) % 7
+  let weekend = D.weekend ?? (dow == 2 || dow == 3)
+  let morning = hour >= 6 && hour < 9
+  let evening = hour >= 19 && hour < 23
+  let act = lazy && (act0 == "read" || act0 == "look") ? "nap" : morning && act0 == "brew" ? "coffee" : morning && act0 == "wave" ? "stretch" : evening && (act0 == "look" || act0 == "sweep") ? "read" : weekend && (act0 == "sweep" || act0 == "spell" || act0 == "sneeze") ? "nap" : act0
+  let ax = fishPrev ? fishX : readPrev ? readX : brewPrev ? brewX : x0 + hash(slot, 3) * spanX
+  let ay = fishPrev ? fishY : readPrev ? readY : brewPrev ? brewY : y0 + hash(slot, 5) * spanY
+  let bx = isFish ? fishX : isRead ? readX : isBrew ? brewX : x0 + hash(slot + 1, 3) * spanX
+  let by = isFish ? fishY : isRead ? readY : isBrew ? brewY : y0 + hash(slot + 1, 5) * spanY
+  let wk = clamp(st / walkLen, 0, 1)
+  let ws = wk * wk * (3 - 2 * wk)
+  let freeX = lerp(ax, bx, ws)
+  let freeY = lerp(ay, by, ws)
+  // A tap sends him off his rounds: he walks there, stays a while, then
+  // walks to where the next slot starts and carries on from there.
+  let gDist = sqrt(pow(go.tx - go.fx, 2) + pow(go.ty - go.fy, 2))
+  let gDur = gDist / 70
+  let gHoldEnd = go.at + gDur + go.hold
+  let retN = ceil((gHoldEnd + 1.5) / slotLen)
+  let retEnd = retN * slotLen
+  let rRoll = hash(retN - 1, 11)
+  let rKind = rRoll >= 0.58 && rRoll < 0.68 ? "fish" : roomy && rRoll >= 0.22 && rRoll < 0.34 ? "read" : roomy && rRoll >= 0.68 && rRoll < 0.80 ? "brew" : ""
+  let rX = rKind == "fish" ? fishX : rKind == "read" ? readX : rKind == "brew" ? brewX : x0 + hash(retN, 3) * spanX
+  let rY = rKind == "fish" ? fishY : rKind == "read" ? readY : rKind == "brew" ? brewY : y0 + hash(retN, 5) * spanY
+  let rDist = sqrt(pow(rX - go.tx, 2) + pow(rY - go.ty, 2))
+  let rDur = rDist / 70
+  let inGo = T >= go.at && T < retEnd
+  let gPhase = T < go.at + gDur ? 0 : T < gHoldEnd ? 1 : T < gHoldEnd + rDur ? 2 : 3
+  let gk = gPhase == 0 ? clamp((T - go.at) / max(gDur, 0.01), 0, 1) : gPhase == 2 ? clamp((T - gHoldEnd) / max(rDur, 0.01), 0, 1) : 1
+  let goX = gPhase == 0 ? lerp(go.fx, go.tx, gk) : gPhase == 1 ? go.tx : gPhase == 2 ? lerp(go.tx, rX, gk) : rX
+  let goY = gPhase == 0 ? lerp(go.fy, go.ty, gk) : gPhase == 1 ? go.ty : gPhase == 2 ? lerp(go.ty, rY, gk) : rY
+
+  // What comes first: a tap's walk, then the calendar, then the phone, then
+  // the hour, then his own rounds.
+  // ---- an adventure: out the door, along a path, home again ---------------
+  let av = D.adv ?? adv
+  // with two free hours or more ahead on the calendar, a trip pays 1.5x
+  let calmBonus = calOn && !loading && !live && !soon && (next == null || next.a || next.s - nowS >= 7200)
+  let advMaxHp = 3 + floor(level / 3) + (indexOf(owned, "cape") >= 0 ? 1 : 0)
+  let advPhase = av.on && T >= av.leaveAt && T < av.at ? "leave" : av.on && T >= av.at && T < av.endAt ? "adventure" : T >= av.endAt && T < av.endAt + 2.5 ? "return" : ""
+  let advT = T - av.at
+  // Four dungeons, opening up as he levels; trips take turns among the
+  // open ones. Later ones are faster, tougher and pay better.
+  let dungeons = [
+    {id: "ruins", name: str.dunRuins, boss: str.bossIce, lv: 1, f1: #3e4a36, f2: #4e5a42, w: #3a4434, b1: #e8fbff, b2: #5aaae8, b3: #1a4a8a, fl: [#7ad8ff, #c8f4ff, #3a8ad8], sh: #e8fbff},
+    {id: "caves", name: str.dunCaves, boss: str.bossStorm, lv: 1, f1: #3a3848, f2: #4a4658, w: #3a3048, b1: #fff0a0, b2: #e89a30, b3: #7a3a0a, fl: [#ff9a2a, #ffd860, #c83c10], sh: #fff4a0},
+    {id: "keep", name: str.dunKeep, boss: str.bossMagma, lv: 6, f1: #3a2420, f2: #4a2e26, w: #2e1a18, b1: #ffe0a0, b2: #ff5a1a, b3: #6a0a04, fl: [#ff6a1a, #ffc040, #a01a04], sh: #ffb060},
+    {id: "shrine", name: str.dunShrine, boss: str.bossTide, lv: 9, f1: #22404a, f2: #2a4e58, w: #1e3440, b1: #e0fff6, b2: #3ac8b0, b3: #0a4a50, fl: [#5af0d0, #c8fff0, #1a8a90], sh: #c8fff0}
+  ]
+  let openDg = dungeons.filter(d => (D.lv ?? level) >= d.lv)
+  let dg = openDg[av.trip % len(openDg)]
+  let tier = indexOf(dungeons.map(d => d.id), dg.id)
+  let forest = dg.id == "ruins"
+  // what he wears: the staff, a cape for a heart, boots for speed
+  let hasStaff = D.gear ?? indexOf(owned, "staff") >= 0
+  let hasCape = D.gear ?? indexOf(owned, "cape") >= 0
+  let hasBoots = D.gear ?? indexOf(owned, "boots") >= 0
+  let leaveK = clamp((T - av.leaveAt) / max(av.wd, 0.1), 0, 1)
+  let retK = clamp((T - av.endAt - 0.5) / 1.6, 0, 1)
+  // Out there is a long corridor seen like the lair, from above. He walks
+  // where you tap, and the view follows him. World x runs from his door to
+  // the boss's chamber at the far end.
+  let worldW = W * 5
+  let startX = W * 0.12
+  let bossGateX = worldW - W * 0.9
+  let ax0 = fx + 4
+  let ax1 = worldW - wall - sprW - 4
+  let mvD = sqrt(pow((av.mtx ?? 0) - (av.mx0 ?? 0), 2) + pow((av.mty ?? 0) - (av.my0 ?? 0), 2))
+  let mvK = clamp((T - (av.mat ?? -100)) / max(mvD / (hasBoots ? 112 : 85), 0.01), 0, 1)
+  let advPX = lerp(av.mx0 ?? startX, av.mtx ?? startX, mvK)
+  let advPY = lerp(av.my0 ?? y0, av.mty ?? y0, mvK)
+  let camX = clamp(advPX + sprW / 2 - W * 0.45, 0, worldW - W)
+  // Each trip lays out its own: a locked gate partway, its key somewhere
+  // before it, two patches of spikes, and a small chest off to the side.
+  let gateX = startX + (bossGateX - startX) * (0.5 + 0.15 * hash(av.trip, 71))
+  let keyX = startX + (gateX - startX) * (0.25 + 0.6 * hash(av.trip, 72))
+  let keyY = y0 + sprH - 4 * mpx + spanY * hash(av.trip, 73)
+  let sideX = startX + (gateX - startX) * (0.15 + 0.7 * hash(av.trip, 74))
+  let sideY = y0 + sprH - 10 + spanY * (hash(av.trip, 75) < 0.5 ? 0 : 1)
+  let spikes = range(2).map(k => {x: floor((startX + (bossGateX - startX) * (0.2 + 0.35 * k + 0.2 * hash(av.trip, 76 + k))) / 32) * 32, y: fy + floor(hash(av.trip, 78 + k) * max(1, floor(floorH / 32) - 1)) * 32, ph: k * 1.3})
+  let spikesUp = spikes.map(sp => (T + sp.ph) % 2.6 < 0.9)
+  let footX = advPX + sprW / 2
+  let footY = advPY + sprH - 3 * mpx
+  let onSpike = advPhase == "adventure" && !av.fainted && count(range(2), k => spikesUp[k] && footX > spikes[k].x && footX < spikes[k].x + 96 && footY > spikes[k].y && footY < spikes[k].y + 64) > 0
+  let keyNear = advPhase == "adventure" && av.key != true && sqrt(pow(footX - keyX, 2) + pow(footY - keyY, 2)) < 16 * mpx
+  let sideNear = advPhase == "adventure" && av.side != true && sqrt(pow(footX - sideX - 14, 2) + pow(footY - sideY - 20, 2)) < 22 * mpx
+  let walkMaxX = av.key == true ? ax1 : gateX - sprW / 2 - 6 * mpx
+  let hbX = W - wall - 56
+  let hbY = 6
+  // The boss in its chamber: a bomb that swells up, then throws a shard at
+  // where he stands. Walk out of the way, or Fire while it swells to stop it.
+  let bossName = dg.boss
+  let bossHpMax = floor((8 + level) * (dg.id == "shrine" ? 1.4 : 1 + 0.15 * tier))
+  let bossWind = dg.id == "shrine" ? 0.7 : 0.9
+  let bossR = 15 * mpx
+  let bossLive = advPhase == "adventure" && (av.bMax ?? 0) > 0 && av.bHp > 0 && !av.fainted
+  let bossShown = advPhase == "adventure" && (av.bMax ?? 0) > 0 && (av.bHp > 0 || T < av.bDeadAt + 0.7)
+  let bIn = clamp((T - (av.bAt ?? -100)) / 1.5, 0, 1)
+  let bossCX = worldW - W * 0.28
+  let bossFloor = topW + floorH * 0.55
+  let bossCY = lerp(-bossR * 2, bossFloor - bossR - 14 * mpx, bIn * bIn * (3 - 2 * bIn)) + sin(T * 2) * 4
+  let bWind = bossLive && T >= av.bNext && T < av.bNext + bossWind
+  let bSwell = bWind ? 1 + 0.25 * (T - av.bNext) / 1.2 : 1
+  let chestReady = (av.bDeadAt ?? -100) > -50 && T >= av.bDeadAt + 0.8
+  let chestX = bossCX - 14
+  let chestY = bossFloor - 20
+  // a visitor comes in by the door, stays just inside it a while, then leaves
+  let vis = D.visitor ?? visitor
+  let visShown = roomy && T >= vis.at && T < vis.until + 2
+  let visSX = doorSX + sprW * 0.15
+  let visSY = doorSY + 14 * mpx
+  let vIn = clamp((T - vis.at) / 2, 0, 1)
+  let vOut = clamp((T - vis.until) / 2, 0, 1)
+  let visX = T < vis.until ? lerp(doorSX, visSX, vIn) : lerp(visSX, doorSX, vOut)
+  let visY = T < vis.until ? lerp(doorSY, visSY, vIn) : lerp(visSY, doorSY, vOut)
+  let visWalk = visShown && (vIn < 1 || T >= vis.until)
+  let bardHere = visShown && vis.kind == "bard" && vIn >= 1 && T < vis.until
+  let offers = [{t: str.offerEther, price: 35, ether: 1, herb: 0}, {t: str.offerHerbs, price: 45, ether: 0, herb: 5}, {t: str.offerEthers, price: 70, ether: 2, herb: 0}]
+  let mode = D.mode ?? (advPhase != "" ? advPhase : inGo ? "go" : firstMin ? "fire" : live ? "live" : soon ? "vigil" : victory ? "victory" : music || bardHere ? "dance" : night ? "sleep" : charging ? "meditate" : "free")
+  // a tap on the pool sends him fishing: a walk there, then the rod
+  let doing = mode == "go" && go.fish == true && gPhase == 1 ? "fish" : mode == "free" && at >= 0 ? act : ""
+  let atD = mode == "go" && go.fish == true ? T - go.at - gDur : at
+  // a tap on his bed sends him for a nap: a walk there, then under the blanket
+  let napping = D.nap == true || mode == "go" && go.nap == true && gPhase == 1
+  let bobX = roomy ? pondX - pondR * 0.35 : pondX
+  let advWalk = mode == "adventure" && mvK < 1 && !av.fainted
+  let mageX = mode == "leave" ? lerp(av.fx, doorSX, leaveK) : mode == "adventure" ? advPX : mode == "return" ? lerp(doorSX, midX, retK) : mode == "go" ? goX : mode == "free" ? freeX : mode == "dance" || mode == "meditate" ? midX : mode == "sleep" ? bedCX - sprW / 2 : vigilX
+  let mageY = mode == "leave" ? lerp(av.fy, doorSY, leaveK) : mode == "adventure" ? advPY : mode == "return" ? lerp(doorSY, midY, retK) : mode == "go" ? goY : mode == "free" ? freeY : mode == "dance" || mode == "meditate" ? midY : mode == "sleep" ? bedCY - sprH / 2 : vigilY
+  let walkDX = mode == "leave" ? doorSX - av.fx : mode == "adventure" ? (av.mtx ?? 0) - (av.mx0 ?? 0) : mode == "return" ? midX - doorSX : mode == "go" ? (gPhase == 0 ? go.tx - go.fx : rX - go.tx) : bx - ax
+  let walkDY = mode == "leave" ? doorSY - av.fy : mode == "adventure" ? (av.mty ?? 0) - (av.my0 ?? 0) : mode == "return" ? midY - doorSY : mode == "go" ? (gPhase == 0 ? go.ty - go.fy : rY - go.ty) : by - ay
+  let walking = mode == "leave" ? leaveK < 1 : mode == "adventure" ? advWalk : mode == "return" ? retK > 0 && retK < 1 : mode == "go" ? (gPhase == 0 && gDist > 2) || (gPhase == 2 && rDist > 2) : mode == "free" && st < walkLen && abs(bx - ax) + abs(by - ay) > 2
+  // ---- the game: MP, and a monster you tap to burn -------------------------
+  let maxMp = 10 + level * 5 + (indexOf(owned, "staff") >= 0 ? 10 : 0)
+  let hasFira = indexOf(owned, "fira") >= 0
+  let fireCost = hasFira ? 6 : 4
+  let fireDmg = hasFira ? 2 : 1
+  // MP a minute: faster while the phone charges (he meditates) or he sleeps
+  let mpRate = charging ? 4 : mode == "sleep" || napping ? 2 : 1
+  let mpNow = min(mp, maxMp)
+  // D can stand in for the monster, the Fire and the line, to preview them
+  let fv = D.foe ?? foe
+  let sv = D.shot ?? shot
+  let yv = D.say ?? say
+  let fT = T - fv.at
+  let fsc = fv.kind == "bat" ? 1.4 * mpx : mpx
+  let foeW = (fv.kind == "goblin" || fv.kind == "bat" ? 14 : 12) * fsc
+  let foeH = (fv.kind == "goblin" ? 16 : fv.kind == "bat" ? 6 : 10) * fsc
+  let fIn = clamp(fT / 1.5, 0, 1)
+  let fOut = clamp((T - fv.until) / 1.5, 0, 1)
+  let fEdge = fv.side > 0 ? W + 10 : -foeW - 10
+  // bats flit, gold slimes dart, the rest shuffle
+  let fwX = fv.kind == "bat" ? sin(fT * 1.7) * 40 : fv.kind == "gold" ? sin(fT * 2.2) * 30 : sin(fT * 0.8) * 8
+  let fwY = fv.kind == "bat" ? sin(fT * 2.9) * 14 : 0
+  // a monster belongs to the lair or to the path, and shows only there
+  let foeHere = (fv.adv == true) == (mode == "adventure")
+  let foeLive = foeHere && fv.hp > 0 && T >= fv.at && T < fv.until + 1.5
+  let foeShown = foeHere && T >= fv.at && (fv.hp > 0 ? T < fv.until + 1.5 : T < fv.deadAt + 0.3)
+  // In the corridor each walks a one-second leg toward him, replanned every
+  // second; bats wobble, and a gold slime runs away instead.
+  let fsK = clamp((T - (fv.sat ?? -100)) / 1, 0, 1)
+  let foeLX = lerp(fv.sx ?? 0, fv.tx ?? 0, fsK)
+  let foeLY = lerp(fv.sy ?? 0, fv.ty ?? 0, fsK)
+  let foePX = fv.adv ? (fv.hp <= 0 ? fv.x : foeLX + (fv.kind == "bat" ? sin(fT * 5) * 10 : 0)) : fv.hp <= 0 ? fv.x : T > fv.until ? lerp(fv.x + fwX, fEdge, fOut) : lerp(fEdge, fv.x, fIn * fIn * (3 - 2 * fIn)) + fwX * fIn
+  let foePY = fv.adv ? (fv.hp <= 0 ? fv.y : foeLY + (fv.kind == "bat" ? cos(fT * 4) * 8 : 0)) : fv.hp <= 0 ? fv.y : fv.y + fwY * fIn
+  // where a corridor monster heads: his feet, or for a bat his head
+  let chaseX = advPX + sprW / 2 - foeW / 2
+  let chaseY = fv.kind == "bat" ? advPY + sprH * 0.2 : advPY + sprH - foeH
+  // it reaches him; the shard lands
+  let foeTouch = mode == "adventure" && foeLive && fv.adv == true && fv.kind != "gold" && fT > 1 && sqrt(pow(foePX + foeW / 2 - advPX - sprW / 2, 2) + pow(foePY + foeH / 2 - advPY - sprH * 0.6, 2)) < 13 * mpx
+  when onSpike {
+    if T - adv.hurtAt > 0.9 {
+      adv = merge(adv, {hp: max(0, adv.hp - 1), hurtAt: T})
+      haptic()
+      if adv.hp <= 0 && !adv.fainted {
+        gil = max(0, gil - adv.gil)
+        say = {at: T + 3.3, text: str.lostGil(adv.gil), color: #ff8a7a}
+        adv = merge(adv, {fainted: true, endAt: T + 2.5})
+      }
+    }
+  }
+  when keyNear {
+    adv = merge(adv, {key: true})
+    say = {at: T, text: str.gotKey, color: #ffe070}
+    haptic()
+  }
+  when sideNear {
+    let sideLoot = floor((10 + floor(random() * 15)) * (1 + 0.3 * tier) * (adv.bonus ?? 1))
+    gil = gil + sideLoot
+    adv = merge(adv, {side: true, sideAt: T, sideLoot: sideLoot, gil: adv.gil + sideLoot})
+    haptic()
+  }
+  let shardLand = mode == "adventure" && av.sRes == false && T >= (av.sAt ?? -100) + 0.55
+  // one Fire in the air at a time; a time from before a reload can lie ahead
+  let foeTap = foeLive && T < fv.until && fT > 0.6 && (T - sv.at > 0.7 || sv.at > T)
+  // the Ethers by the cauldron, which a tap drinks
+  let ethX1 = hX - 3
+  let ethX0 = ethX1 - mpx - 3.6 * mpx * 3
+  let ethY = topW * 0.55
+  // the moogle: his companion if he has one, else a mail carrier in the corner
+  let moogleOn = hasMoogle || mail
+  let moogleX = hasMoogle ? mageX - 13 * mpx : roomy ? bedCX - 4 * mpx : fx + 10
+  let moogleY = hasMoogle ? mageY + 2 * mpx : roomy ? bedCY - sprW * 0.36 - 14 * mpx : fy + 6
+
+  // ---- the cat ---------------------------------------------------------------
+  // Its own rounds of 9 s: the hearth, the pool, at his heels, a ball of
+  // yarn, a wash, the rug. It keeps him company when he reads, brews or
+  // fishes, and sleeps on his bed with him. Tap it and it purrs.
+  let cs = mpx * 0.9
+  let cSlot = floor(T / 9)
+  let ct = T - cSlot * 9
+  let cOwn = D.cat ?? ["hearth", "pond", "follow", "yarn", "groom", "rug"][floor(hash(cSlot, 201) * 6)]
+  let cOwnPrev = ["hearth", "pond", "follow", "yarn", "groom", "rug"][floor(hash(cSlot - 1, 201) * 6)]
+  let yarnK = 0.5 + 0.5 * sin(T * 0.8)
+  let yarnX = lerp(fx + 20, midX + sprW, yarnK)
+  let yarnY = roomy ? midY + sprH + 6 + sin(T * 1.3) * 6 : topW + floorH * 0.66 + sin(T * 1.3) * 6
+  let yarnDir = cos(T * 0.8) >= 0 ? 1 : -1
+  let rugCX = midX + sprW / 2
+  let rugCY = midY + sprH - 2 * mpx
+  let ownPos = {
+    hearth: [hX + 13 * mpx - 6 * cs, topW + 3 * mpx - 2 * cs],
+    pond: [pondX - pondR * 0.25, pondY + pondR * 0.45 - 6 * cs],
+    follow: [mageX + sprW - 2 * cs, mageY + sprH - 11 * cs],
+    yarn: [yarnX - yarnDir * 10 * cs - 6.5 * cs, yarnY - 6 * cs],
+    groom: [rugCX + sprW * 0.6, rugCY - 9 * cs],
+    rug: [rugCX + sprW * 0.6, rugCY - 9 * cs]
+  }
+  let catDo = mode == "leave" || mode == "adventure" || mode == "return" ? "door" : mode == "sleep" ? "bed" : doing == "fish" ? "fishwatch" : doing == "read" ? "desk" : doing == "brew" ? "watch" : mode == "dance" ? "dance" : cOwn
+  let catWalk = catDo == cOwn && cOwn != cOwnPrev && ct < 2
+  let ck = clamp(ct / 2, 0, 1)
+  let catFrom = get(ownPos, cOwnPrev, [0, 0])
+  let catTo = catDo == "door" ? [doorX + doorW + 2 * mpx, topW + 4 * mpx - 11 * cs] : catDo == "bed" ? [bedCX + sprH / 2 - 14 * cs, bedCY - 5 * cs] : catDo == "fishwatch" ? [mageX + sprW - 3 * cs, mageY + sprH - 11 * cs] : catDo == "desk" ? [deskX - 11 * cs, deskY + deskH - 11 * cs] : catDo == "watch" ? [brewX - 10 * cs, brewY + sprH - 11 * cs] : catDo == "dance" ? [rugCX - sprW * 1.1, rugCY - 9 * cs] : get(ownPos, cOwn, [0, 0])
+  let catX = catWalk ? lerp(catFrom[0], catTo[0], ck * ck * (3 - 2 * ck)) : catTo[0]
+  let catY = catWalk ? lerp(catFrom[1], catTo[1], ck * ck * (3 - 2 * ck)) : catTo[1]
+  // walking, curled up, or sitting up
+  let catPose = catWalk || catDo == "yarn" ? "walk" : catDo == "bed" || catDo == "hearth" ? "loaf" : "sit"
+  let catLeft = catWalk ? catTo[0] < catFrom[0] : catDo == "yarn" ? yarnDir < 0 : false
+
+  // ---- what he wears ----------------------------------------------------------
+  let jobPal = job == "white" ? {H: #ffffff, h: #e2e2ee, d: #a8a8c0, f: #f2cda4, e: #3a2418, R: #f4f4fa, r: #ffffff, B: #b8b8cc, y: #d83a3a} : job == "red" ? {H: #d83838, h: #b02828, d: #701414, p: #fafafa, q: #e8c050, f: #f2cda4, e: #3a2418, R: #c83030, r: #e86060, B: #7a1818, y: #f0c848} : {H: #fbe39a, h: #d8a850, d: #9a6a2c, f: #06040a, e: #ffe85a, R: #3a4cb0, r: #6a80e0, B: #1e2468, y: #f0c848}
+  let robePal = robe == "crimson" ? {R: #b02a3a, r: #e05a6a, B: #5a1020} : robe == "forest" ? {R: #2e7a44, r: #5ab070, B: #144024} : robe == "violet" ? {R: #6a3aa8, r: #9a6ad8, B: #341c5c} : robe == "night" ? {R: #26263c, r: #50507a, B: #0e0e1a} : {}
+  let hatPal = xmas && job == "black" ? {H: #f05050, h: #c82828, d: #801818} : {}
+  let pal = merge({k: #0e0814, g: #b07840, s: hasBoots ? #2e7a44 : #5a3420}, jobPal, robePal, hatPal)
+  let palShut = set(pal, "e", pal.f)
+  // Moments drawn from T, kept here rather than in the Canvas: a let out
+  // here only changes when its answer does, so what reads it (his sprite,
+  // the cat's) is drawn once and replayed instead of drawn every frame.
+  // Times kept from before a reload can lie ahead of T, which starts at 0.
+  let petting = T >= petAt && T - petAt < 2.4
+  let casting = T >= castAt && T - castAt < 1.3 || T >= sv.at && T - sv.at < 0.8
+  let lying = mode == "sleep" && !(alarmNear && T % 6 < 1.4) || napping && !casting
+  let blink = T % 4.3 < 0.15
+  let petC = T >= catPetAt && T - catPetAt < 3
+  let shutC = petC || catDo == "groom" && floor(T * 1.5) % 3 != 0 || T % 5.3 < 0.2
+  let lvlFlash = T >= lvlUpAt && T - lvlUpAt < 2.5
+  // the crystal bobs in whole art pixels, so it moves a few times a second
+  let awake = calOn && next != null
+  let hover = awake ? floor((0.5 + 0.5 * sin(T * 1.7)) * cpx * 2) : 0
+  let crystalY = stackTop + cpx * 2 - hover
+  // all-day events as little shards orbiting the wind crystal
+  let shardW = 13
+  let shardH = 22
+  let shardSpots = range(len(chests)).map(i => {e: chests[i], x: crystalX + crystalW / 2 + cos(rad(Tq * 22 + i * 360 / max(len(chests), 1) + 210)) * (crystalW * 0.82) - shardW / 2, y: crystalY + crystalH / 2 + sin(rad(Tq * 22 + i * 360 / max(len(chests), 1) + 210)) * (crystalH * 0.42) - shardH / 2 + sin(Tq * 2.1 + i * 1.7) * 2})
+  let palSinged = merge(pal, {H: #6a5a48, h: #4a3e32, d: #2e261e, p: #5a5a5a, q: #4a4a4a})
+  // What the still room under the lair reads, out here so that it redraws
+  // only when the answer changes: the door, the desk, the shake.
+  let doorOpen = mode == "leave" && T > av.at - 1.1 || mode == "return" && T < av.endAt + 1.4 || visShown && (T - vis.at < 1.2 || T > vis.until + 0.6)
+  let behindDesk = roomy && !lying && floor(mageY / mpx) * mpx + (lowBat && !walking ? mpx : 0) + sprH < deskY + deskH * 0.6 && floor(mageX / mpx) * mpx + sprW > deskX && floor(mageX / mpx) * mpx < deskX + deskW
+  let shakeOn = mode == "fire" && T % 2.6 > 0.9 && T % 2.6 < 1.25
+  let shakeX = shakeOn ? (floor(T * 40) % 2 * 2 - 1) * 2 : 0
+  let shakeY = shakeOn ? (floor(T * 34) % 2 * 2 - 1) * 1.5 : 0
+  let head = job == "white" ? headWhite : job == "red" ? headRed : headBlack
+  let jobName = job == "white" ? str.jobWhite : job == "red" ? str.jobRed : str.jobBlack
+  let shop = [
+    {id: "crimson", kind: "robe", name: str.itemCrimson, price: 150},
+    {id: "forest", kind: "robe", name: str.itemForest, price: 150},
+    {id: "violet", kind: "robe", name: str.itemViolet, price: 220},
+    {id: "night", kind: "robe", name: str.itemNight, price: 300},
+    {id: "white", kind: "job", name: str.whiteMage, price: 450},
+    {id: "red", kind: "job", name: str.redMage, price: 550},
+    {id: "moogle", kind: "pet", name: str.itemMoogle, price: 900},
+    {id: "ether", kind: "item", name: str.itemEther, price: 60},
+    {id: "staff", kind: "gear", name: str.itemStaff, price: 400},
+    {id: "boots", kind: "gear", name: str.itemBoots, price: 350},
+    {id: "cape", kind: "gear", name: str.itemCape, price: 500},
+    {id: "fira", kind: "spell", name: str.itemFira, price: 750}
+  ]
+  let jobs = [{id: "black", name: str.blackMage}, {id: "white", name: str.whiteMage}, {id: "red", name: str.redMage}].filter(j => indexOf(owned, j.id) >= 0)
+  let robes = [{id: "default", name: str.robeOwn}, {id: "crimson", name: str.robeCrimson}, {id: "forest", name: str.robeForest}, {id: "violet", name: str.robeViolet}, {id: "night", name: str.robeNight}].filter(r => indexOf(owned, r.id) >= 0)
+  let doingText = mode == "leave" ? str.doingLeave : mode == "adventure" ? (av.fainted ? str.doingFainted : str.doingAdventure) : mode == "return" ? str.doingHome : mode == "go" ? (napping ? str.doingNap : go.fish == true ? str.doingFish : go.nap == true ? str.doingOffNap : str.doingStroll) : mode == "fire" ? str.doingFire : mode == "live" ? str.doingChannel : mode == "vigil" ? str.doingVigil : mode == "victory" ? str.doingVictory : mode == "dance" ? str.doingDance : mode == "sleep" ? str.doingSleep : mode == "meditate" ? str.doingMeditate : doing == "brew" ? str.doingBrew : doing == "coffee" ? str.doingCoffee : doing == "stretch" ? str.doingStretch : visShown && visitor.kind == "friend" ? str.doingTea : doing == "read" ? str.doingRead : busy ? str.doingBusy : lazy ? str.doingLazy : str.doingPotter
+
+  // ---- the game's bookkeeping ---------------------------------------------------
+  // the adventure's bookkeeping
+  every 1s {
+    // a reload restarts time: an adventure from before it is over
+    if adv.leaveAt > T + 1 { adv = merge(adv, {on: false, leaveAt: -100, at: -100, endAt: -100}) }
+    if mode == "adventure" {
+      // the monster takes its next leg: toward him, or a gold slime away
+      if foeLive && fv.adv == true {
+        let ddx = chaseX - foeLX
+        let ddy = chaseY - foeLY
+        let dd = max(1, sqrt(ddx * ddx + ddy * ddy))
+        let sp = (fv.kind == "gold" ? -80 : fv.kind == "bat" ? 60 : fv.kind == "goblin" ? 44 : 34) * (1 + 0.1 * tier)
+        let stepK = sp > 0 ? min(1, sp / dd) : sp / dd
+        foe = merge(foe, {sx: foeLX, sy: foeLY, tx: clamp(foeLX + ddx * stepK, ax0, ax1 + sprW), ty: clamp(foeLY + ddy * stepK, y0, y1 + sprH - foeH), sat: T})
+      }
+      // monsters keep coming, and in the chamber the boss calls them
+      if !foeShown && T > adv.next && (advPX < bossGateX - W * 0.5 || bossLive) && !adv.fainted {
+        let r = random()
+        let kind = r < 0.07 ? "gold" : r < 0.32 ? "bat" : r < 0.62 ? "goblin" : "slime"
+        let base = kind == "gold" ? 30 + floor(random() * 16) : kind == "goblin" ? 8 + floor(random() * 5) : kind == "bat" ? 5 + floor(random() * 4) : 3 + floor(random() * 3)
+        let kh = (kind == "goblin" ? 16 : kind == "bat" ? 8.4 : 10) * mpx
+        let behind = random() < 0.2 && camX > 40
+        let spx = bossLive ? bossCX : behind ? camX - 30 : camX + W + 10
+        let spy = kind == "bat" ? topW + random() * floorH * 0.4 : y0 + sprH - kh + random() * spanY
+        foe = {at: T, kind: kind, side: 1, x: 0, y: 0, hp: kind == "goblin" ? 3 : 1, until: T + (kind == "gold" ? 8 : 60), deadAt: -100, hitAt: -100, reward: floor(base * (1.2 + 0.3 * tier) * (adv.bonus ?? 1)), adv: true, mhp: kind == "goblin" ? 3 : 1, sx: spx, sy: spy, tx: spx, ty: spy, sat: T}
+        adv = merge(adv, {next: T + (bossLive ? 4 + random() * 3 : 1.5 + random() * 2)})
+      }
+      // the boss drops in when he enters its chamber
+      if advPX >= bossGateX && (adv.bMax ?? 0) == 0 && !adv.fainted {
+        foe = merge(foe, {hp: 0, deadAt: -100, reward: 0})
+        adv = merge(adv, {bHp: bossHpMax, bMax: bossHpMax, bAt: T, bNext: T + 4, bDeadAt: -100, bHitAt: -100, bReward: 0})
+        say = {at: T, text: str.bang, color: #ffe070}
+      }
+      // the crystal calls him home for an event; a chest left shut, he goes anyway
+      if (soon || live) && adv.endAt > T + 3 {
+        adv = merge(adv, {endAt: T + 0.6})
+        say = {at: T + 1.4, text: str.crystalCalls, color: #8ae0ff}
+      }
+      if (adv.bDeadAt ?? -100) > -50 && T > adv.bDeadAt + 25 && adv.endAt > T + 3 {
+        adv = merge(adv, {endAt: T + 0.6})
+        say = {at: T + 1.4, text: str.homeGil(adv.gil), color: #ffe070}
+      }
+    }
+    if adv.on && T > adv.endAt + 2.6 { adv = merge(adv, {on: false}) }
+  }
+  // a monster that reaches him hurts and knocks him back; out of hearts, he faints
+  when foeTouch {
+    foe = merge(foe, {hp: 0, deadAt: T, reward: 0, x: foePX, y: foePY})
+    let back = foePX > advPX ? -1 : 1
+    adv = merge(adv, {hp: max(0, adv.hp - (fv.kind == "goblin" ? 2 : 1)), hurtAt: T, mx0: advPX, my0: advPY, mtx: clamp(advPX + back * 18 * mpx, ax0, ax1), mty: advPY, mat: T})
+    haptic()
+    if adv.hp <= 0 && !adv.fainted {
+      gil = max(0, gil - adv.gil)
+      say = {at: T + 3.3, text: str.lostGil(adv.gil), color: #ff8a7a}
+      adv = merge(adv, {fainted: true, endAt: T + 2.5})
+    }
+  }
+  // the boss's swell is done: it throws a shard at where he stands
+  when bossLive && T >= adv.bNext + bossWind {
+    adv = merge(adv, {sAt: T, sx: bossCX, sy: bossCY, sTX: advPX + sprW / 2, sTY: advPY + sprH * 0.6, s2X: dg.id == "keep" ? (av.mtx ?? 0) + sprW / 2 + (random() - 0.5) * 30 * mpx : -999, s2Y: (av.mty ?? 0) + sprH * 0.6, sRes: false, bNext: adv.bNext + 3.5 + random() * 1.5})
+  }
+  // where it lands, he's hurt if he's still there
+  when shardLand {
+    let hitHim = sqrt(pow(advPX + sprW / 2 - adv.sTX, 2) + pow(advPY + sprH * 0.6 - adv.sTY, 2)) < 18 * mpx || sqrt(pow(advPX + sprW / 2 - (adv.s2X ?? -999), 2) + pow(advPY + sprH * 0.6 - (adv.s2Y ?? 0), 2)) < 18 * mpx
+    adv = merge(adv, {sRes: true})
+    if hitHim {
+      adv = merge(adv, {hp: max(0, adv.hp - 1), hurtAt: T})
+      haptic()
+      if adv.hp <= 0 && !adv.fainted {
+        gil = max(0, gil - adv.gil)
+        say = {at: T + 3.3, text: str.lostGil(adv.gil), color: #ff8a7a}
+        adv = merge(adv, {fainted: true, endAt: T + 2.5})
+      }
+    } else {
+      say = {at: T, text: str.missed, color: #c4ccf4}
+    }
+  }
+  // a finished brew bottles an Ether, up to three
+  every 1s {
+    if doing == "brew" && at > 4.6 && paid != slot {
+      paid = slot
+      if ethers < 3 && herbs > 0 {
+        ethers = ethers + 1
+        herbs = herbs - 1
+      } else if herbs <= 0 {
+        say = {at: T, text: str.outOfHerbs, color: #c4ccf4}
+      }
+    }
+  }
+  // MP comes back with time, even while the widget isn't running; the herbs
+  // grow while watered (rain counts), ripe in three hours
+  every 10s {
+    if now != null {
+      let dt = garden.at > 0 && now > garden.at ? min(now - garden.at, 86400) : 0
+      garden = {grown: gardenWet ? min(1, garden.grown + dt / 10800) : garden.grown, wetAt: rainy ? now : garden.wetAt, at: now}
+      if mpAt > 0 && now > mpAt { mp = min(maxMp, mp + min(now - mpAt, 86400) / 60 * mpRate) }
+      mpAt = now
+    }
+  }
+  // Now and then a monster wanders in: slimes, goblins (two hits), bats that
+  // won't keep still, and a rare gold slime that pays well and runs fast.
+  every 4s {
+    if !foeShown && (T - fv.deadAt > 5 || fv.deadAt > T) && (mode == "free" || mode == "go") && random() < 0.08 {
+      let r = random()
+      let kind = r < 0.06 ? "gold" : r < 0.3 ? "bat" : r < 0.6 ? "goblin" : "slime"
+      let kh = (kind == "goblin" ? 16 : 10) * mpx
+      foe = {at: T, kind: kind, side: random() < 0.5 ? -1 : 1, x: x0 + random() * spanX, y: kind == "bat" ? fy + 10 + random() * floorH * 0.4 : y0 + sprH - kh + random() * spanY, hp: kind == "goblin" ? 2 : 1, until: T + (kind == "gold" ? 9 : 30), deadAt: -100, hitAt: -100, reward: kind == "gold" ? 30 + floor(random() * 16) : kind == "goblin" ? 8 + floor(random() * 5) : kind == "bat" ? 5 + floor(random() * 4) : 3 + floor(random() * 3)}
+    }
+  }
+  every 30s {
+    if roomy && mode == "free" && !visShown && (T > visitor.until + 120 || visitor.at > T) && T > 20 && random() < 0.05 {
+      let vr = random()
+      visitor = {kind: vr < 0.4 ? "merchant" : vr < 0.7 ? "friend" : "bard", at: T, until: T + 50, offer: floor(random() * 3), done: false}
+    }
+    if now != null && lastDay != today {
+      if lastDay != "" { xp = xp + 10 }
+      lastDay = today
+    }
+    if now != null && calOn && !loading {
+      // each event that ends is a quest done: XP and Gil, and a scroll
+      let fin = calEvents.filter(e => !e.a && e.e <= nowS && e.e > xpUpTo)
+      if xpUpTo > 0 && len(fin) > 0 {
+        xp = xp + len(fin) * 25
+        gil = gil + len(fin) * 15
+        quest = {at: T, name: fin[len(fin) - 1].t, n: len(fin)}
+      }
+      xpUpTo = nowS
+    }
+  }
+  on level { if value > old { lvlUpAt = T } }
+  // The count starts at 0 until the notifications load: no flight for that.
+  on mailCount { if value > old && T > 3 { mailAt = T } }
+
+  // Two Canvases: the room that stands still under the one that moves. An
+  // animated Canvas re-records whatever sits beside its moving parts about
+  // once a second, so the floor, the walls and the furniture are drawn here,
+  // where nothing reads time, and only again when what they show changes.
+  Box {
+  Canvas {
+    let tile = 24
+    let cols = ceil(floorW / tile)
+    let rowsN = ceil(floorH / tile)
+    clip(0, 0, width, height) {
+     translate(shakeX, shakeY) {
+      if mode != "adventure" {
+      // floor: mortar, then each stone with a lit top and left edge
+      rect(0, 0, width, sceneH, fill: #1e1814)
+      clip(fx, fy, floorW, floorH) {
+       if roomy {
+        // his floor: warm, worn planks
+        for seams, r in plankSeams {
+          let py = fy + r * plankH
+          rect(fx, py, floorW, plankH - 1, fill: mix(#2e1e14, #3e2a1a, hash(r, 3)))
+          rect(fx, py, floorW, 1, fill: alpha(#6a4a30, 0.45))
+          path(seams, stroke: #160e08, width: 1)
+        }
+       } else {
+        for i in range(cols * rowsN) {
+          let c = i % cols
+          let r = floor(i / cols)
+          let n = hash(c, r)
+          let x = fx + c * tile
+          let y = fy + r * tile
+          rect(x + 1, y + 1, tile - 1, tile - 1, fill: mix(#463c34, #564a3e, n))
+          rect(x + 1, y + 1, tile - 1, 1, fill: #6e6252)
+          rect(x + 1, y + 1, 1, tile - 1, fill: #66594a)
+          if n > 0.9 {
+            circle(x + tile / 2, y + tile / 2, 5, fill: #2e2822)
+            circle(x + tile / 2 - 1, y + tile / 2 - 2, 3, fill: #7a6e60)
+          } else if n < 0.08 {
+            line(x + 4, y + tile - 6, x + tile - 6, y + 5, stroke: #2a231c, width: 1)
+          }
+        }
+       }
+        rect(fx, fy, floorW, 10, fill: linear(0, fy, 0, fy + 10, [alpha(#000000, 0.55), alpha(#000000, 0)]))
+        if roomy {
+          translate(pondX, pondY) {
+            scale(1, 0.45, 0, 0) {
+              circle(0, 0, pondR + 4 * mpx, fill: alpha(#000000, 0.35))
+              circle(0, 0, pondR + 3 * mpx, fill: #5a5468)
+              for k in range(14) {
+                let ra = rad(k * 360 / 14 + 8)
+                circle(cos(ra) * (pondR + 1.5 * mpx), sin(ra) * (pondR + 1.5 * mpx), 2.2 * mpx, fill: mix(#6a6478, #8a8498, hash(k, 210)))
+              }
+              circle(0, 0, pondR, fill: radial(-pondR * 0.3, -pondR * 0.3, pondR * 1.3, [#3a8ab8, #1e5a86, #12345a]))
+            }
+          }
+          rect(pondX + pondR * 0.1, pondY - pondR * 0.25, 8, 2, fill: alpha(#ffffff, 0.45))
+          rect(pondX - 1.5 * mpx + 2, pondY - 7 * mpx + 2, 3 * mpx, 7 * mpx, fill: alpha(#000000, 0.3))
+          rect(pondX - 1.5 * mpx, pondY - 7 * mpx, 3 * mpx, 7 * mpx, fill: #7a7088)
+          rect(pondX - 1.5 * mpx, pondY - 7 * mpx, mpx, 7 * mpx, fill: #9a94a8)
+          translate(pondX, pondY - 7 * mpx) {
+            scale(1, 0.4, 0, 0) {
+              circle(0, 0, 4.5 * mpx, fill: #8a8498)
+              circle(0, 0, 3.4 * mpx, fill: #4a9ac8)
+            }
+          }
+        } else {
+        translate(pondX, pondY) {
+          scale(1, 0.45, 0, 0) {
+            circle(0, 0, pondR + 3, fill: #2a231c)
+            circle(0, 0, pondR, fill: radial(-pondR * 0.3, -pondR * 0.3, pondR * 1.3, [#4a86c8, #24507e, #163454]))
+          }
+        }
+        }
+      }
+
+      // north wall: brick courses, staggered
+      rect(0, 0, width, topW, fill: #3a3048)
+      for joints, r in brickJoints {
+        let by0 = 4 + r * 8
+        rect(0, by0, width, 1, fill: #54476a)
+        path(joints, stroke: #1a1424, width: 1)
+      }
+      rect(0, 0, width, 4, fill: #16101e)
+      rect(0, topW - 2, width, 2, fill: #120e18)
+      if roomy {
+        rect(0, 0, width, topW, fill: linear(0, 0, 0, topW, [alpha(#000000, 0.45), alpha(#000000, 0.1)]))
+        rect(0, topW - 2 * mpx, width, 2 * mpx, fill: #2e1e14)
+        rect(0, topW - 2 * mpx, width, 1, fill: #4e3420)
+      }
+      rect(0, 0, wall, sceneH, fill: #16101e)
+      rect(width - wall, 0, wall, sceneH, fill: #16101e)
+      rect(0, sceneH - wall, width, wall, fill: #16101e)
+      rect(wall - 2, topW, 2, floorH, fill: #4a3e5c)
+      rect(width - wall, topW, 2, floorH, fill: #0a0810)
+      rect(wall, sceneH - wall, floorW, 2, fill: #4a3e5c)
+
+      if roomy {
+        // cobwebs in the ceiling's corners
+        for side in [0, 1] {
+          let cwx = side == 0 ? wall : width - wall
+          let dir = side == 0 ? 1 : -1
+          for k in range(4) {
+            line(cwx, 4, cwx + dir * (18 - k * 4) * cos(rad(k * 22)), 4 + (18 - k * 4) * sin(rad(k * 22 + 8)) + 2, stroke: alpha(#d8d0e8, 0.25), width: 1)
+          }
+          line(cwx + dir * 7, 4, cwx, 11, stroke: alpha(#d8d0e8, 0.2), width: 1)
+          line(cwx + dir * 13, 4, cwx, 17, stroke: alpha(#d8d0e8, 0.16), width: 1)
+        }
+
+        // the hearth: a stone surround, the fire, embers up the flue
+        let hb = topW + 3 * mpx
+        rect(hX + 3, 11, hW, hb - 8, fill: alpha(#000000, 0.45))
+        rect(hX, 8, hW, hb - 8, radius: 2, fill: #5e5468)
+        for k in range(6) {
+          rect(hX + mpx + (k % 3) * (hW / 3), 8 + 8.5 * mpx + floor(k / 3) * 5 * mpx + (k % 2) * 2 * mpx, hW / 3 - 2 * mpx, 2 * mpx, fill: alpha(#7a7088, 0.7))
+        }
+        let ox = hX + 5 * mpx
+        let oy = 8 + 9 * mpx
+        let ow = hW - 10 * mpx
+        let oh = hb - oy
+        rect(ox, oy, ow, oh, radius: ow / 2, fill: #0a0606)
+        rect(ox, oy + oh / 2, ow, oh / 2, fill: #0a0606)
+        // the mantel: a skull, a candle, and the pumpkin in October
+        let mY = 8 + 5 * mpx
+        rect(hX - 2 * mpx, mY, hW + 4 * mpx, 2.5 * mpx, fill: #5a3820)
+        rect(hX - 2 * mpx, mY, hW + 4 * mpx, mpx * 0.7, fill: #7a5030)
+        sprite(skull, hX + 2 * mpx, mY - 6 * mpx * 0.7, mpx * 0.7, palette: {k: #2a2028, W: #e8e0cc})
+        rect(hX + hW - 4 * mpx, mY - 4 * mpx, 1.5 * mpx, 4 * mpx, fill: #f0e8d0)
+
+        // the trophy cabinet: what he's brought home, a slot for each to come
+        if tcX1 - tcX0 > 16 * mpx {
+          let tw = tcX1 - tcX0
+          let tY = topW + 1.5 * mpx
+          rect(tcX0 + 2, tY + 2, tw, 5 * mpx, fill: alpha(#000000, 0.45))
+          rect(tcX0, tY, tw, 5 * mpx, radius: 1, fill: #4a2c18)
+          rect(tcX0, tY, tw, 1.2 * mpx, fill: #7a5030)
+          for k in range(5) {
+            let id = ["ruins", "caves", "keep", "shrine", "gold"][k]
+            let cx2 = tcX0 + tw * (k + 0.5) / 5
+            let by2 = tY
+            let got = indexOf(D.trophies ?? trophies, id) >= 0
+            if !got {
+              rect(cx2 - 1.5 * mpx, by2 - 1.5 * mpx, 3 * mpx, 1.5 * mpx, fill: alpha(#000000, 0.25))
+            } else if id == "ruins" {
+              circle(cx2, by2 - 4 * mpx, 3.5 * mpx, fill: alpha(#c8f0ff, 0.15))
+              circle(cx2, by2 - 4 * mpx, 3.5 * mpx, stroke: alpha(#e8fbff, 0.5), width: 1)
+              path([[cx2, by2 - 7 * mpx], [cx2 + 1.8 * mpx, by2 - 4 * mpx], [cx2, by2 - 1 * mpx], [cx2 - 1.8 * mpx, by2 - 4 * mpx]], closed: true, fill: #7ad8ff)
+              rect(cx2 - 4 * mpx, by2 - 1 * mpx, 8 * mpx, mpx, fill: #8a8498)
+            } else if id == "caves" {
+              circle(cx2, by2 - 3.5 * mpx, 5 * mpx, fill: radial(cx2, by2 - 3.5 * mpx, 5 * mpx, [alpha(#ffe060, 0.35), alpha(#ffe060, 0)]))
+              circle(cx2, by2 - 3.5 * mpx, 2.6 * mpx, fill: #ffd040)
+            } else if id == "keep" {
+              circle(cx2, by2 - 2.6 * mpx, 2.8 * mpx, fill: #3a1a14)
+              line(cx2 - 0.5 * mpx, by2 - 5 * mpx, cx2 + 0.5 * mpx, by2 - 2 * mpx, stroke: #ff8a2a, width: 1.5)
+            } else if id == "shrine" {
+              path([[cx2 - 3.5 * mpx, by2], [cx2, by2 - 5 * mpx], [cx2 + 3.5 * mpx, by2]], closed: true, fill: #f0a0b0)
+              circle(cx2, by2 - 2 * mpx, 1.6 * mpx, fill: #e8fff8)
+            } else {
+              rect(cx2 - 2.5 * mpx, by2 - 6 * mpx, 5 * mpx, 6 * mpx, radius: mpx, fill: alpha(#d8f0ff, 0.25))
+              rect(cx2 - 2.5 * mpx, by2 - 6.8 * mpx, 5 * mpx, mpx, fill: #8a5a2a)
+            }
+          }
+        }
+
+        // the bookshelf, floor to ceiling, a bottle glowing where a book's out
+        rect(shelfX + 3, shelfY + 3, shelfW, shelfH, fill: alpha(#000000, 0.45))
+        rect(shelfX, shelfY, shelfW, shelfH, fill: #5a3820)
+        rect(shelfX + mpx, shelfY + mpx, shelfW - 2 * mpx, shelfH - 2 * mpx, fill: #1a0e08)
+        let cellH = (shelfH - 2 * mpx) / 4
+        for sh in range(4) {
+          let sy0 = shelfY + mpx + sh * cellH
+          for b in range(7) {
+            let bh = hash(sh, b + 20)
+            let bkx = shelfX + mpx + b * 2.25 * mpx
+            if bh > 0.1 {
+              let bkH = cellH - mpx - floor(bh * 3) * mpx * 0.5
+              rect(bkx, sy0 + cellH - mpx - bkH, 2 * mpx, bkH, fill: [#a83030, #3050a0, #2e7a44, #c8a040, #6a3aa8, #b06030][floor(hash(b, sh + 27) * 6)])
+              rect(bkx, sy0 + cellH - bkH, 2 * mpx, mpx * 0.5, fill: alpha(#ffe8a0, 0.45))
+            }
+          }
+          rect(shelfX, sy0 + cellH - mpx, shelfW, mpx, fill: #7a5030)
+        }
+
+        // the window: the sky as it is, by the hour and the weather
+        let skyTop = night ? #070b24 : hour < 8 ? #d88a6a : hour >= 18 ? #b8605a : rainy || snowy ? #6a7890 : #4a98e8
+        let skyBot = night ? #1e2856 : hour < 8 ? #f8d08a : hour >= 18 ? #f0a060 : rainy || snowy ? #a4aebe : #b8e0ff
+        circle(winX + 3, winY + 3, winR + 2 * mpx, fill: alpha(#000000, 0.45))
+        circle(winX, winY, winR + 2 * mpx, fill: #6a6074)
+        circle(winX, winY, winR, fill: linear(0, winY - winR, 0, winY + winR, [skyTop, skyBot]))
+
+        // the door out: shut, with light under it, or open on the day outside
+        let dH = topW + 2 * mpx - doorTop
+        rect(doorX - mpx + 3, doorTop + 3, doorW + 2 * mpx, dH, radius: doorW / 2 + mpx, fill: alpha(#000000, 0.45))
+        rect(doorX - mpx, doorTop, doorW + 2 * mpx, dH, radius: doorW / 2 + mpx, fill: #6a6074)
+        rect(doorX - mpx, doorTop + dH / 2, doorW + 2 * mpx, dH / 2, fill: #6a6074)
+        if doorOpen {
+          rect(doorX, doorTop + mpx, doorW, dH - mpx, radius: doorW / 2, fill: linear(0, doorTop, 0, topW + 2 * mpx, [skyTop, skyBot, #5a9a4a]))
+          rect(doorX, doorTop + dH / 2, doorW, dH / 2, fill: linear(0, doorTop + dH / 2, 0, topW + 2 * mpx, [skyBot, #5a9a4a]))
+          path([[doorX, topW + 2 * mpx], [doorX + doorW, topW + 2 * mpx], [doorX + doorW * 1.6, topW + 26 * mpx], [doorX - doorW * 0.6, topW + 26 * mpx]], closed: true, fill: linear(0, topW, 0, topW + 26 * mpx, [alpha(#fff4c0, 0.35), alpha(#fff4c0, 0)]))
+        } else {
+          rect(doorX, doorTop + mpx, doorW, dH - mpx, radius: doorW / 2, fill: #6a4226)
+          rect(doorX, doorTop + dH / 2, doorW, dH / 2, fill: #6a4226)
+          for k in [1, 2, 3] {
+            rect(doorX + k * doorW / 4, doorTop + 2 * mpx, 1, dH - 2 * mpx, fill: #3a2414)
+          }
+          rect(doorX, doorTop + dH * 0.45, doorW, mpx, fill: #2a2a34)
+          rect(doorX, doorTop + dH * 0.8, doorW, mpx, fill: #2a2a34)
+          circle(doorX + doorW / 2, doorTop + 6 * mpx, 2.6 * mpx, fill: linear(0, doorTop + 3 * mpx, 0, doorTop + 9 * mpx, [skyTop, skyBot]))
+          circle(doorX + doorW / 2, doorTop + 6 * mpx, 2.6 * mpx, stroke: #2a2a34, width: mpx * 0.6)
+          circle(doorX + doorW - 2.5 * mpx, doorTop + dH * 0.62, mpx, fill: #e0b050)
+        }
+        rect(doorX - 2 * mpx, topW + 2.5 * mpx, doorW + 4 * mpx, 2.5 * mpx, radius: 1, fill: #8a5a3a)
+        rect(doorX - mpx, topW + 3.4 * mpx, doorW + 2 * mpx, 0.7 * mpx, fill: #c88a5a)
+
+        // a stack of books at the shelf's foot
+        for k in range(3) {
+          rect(shelfX + mpx + (k % 2) * mpx, topW + 7 * mpx - (k + 1) * 1.8 * mpx, 7 * mpx, 1.6 * mpx, radius: 1, fill: [#a83030, #3050a0, #c8a040][k])
+        }
+
+        // his rug, where he dances and meditates
+        translate(midX + sprW / 2, midY + sprH - 2 * mpx) {
+          scale(1, 0.42, 0, 0) {
+            circle(0, 0, sprW * 1.05, fill: #4a141c)
+            circle(0, 0, sprW * 0.95, fill: #8a2430)
+            circle(0, 0, sprW * 0.82, stroke: #d8a848, width: 2)
+            circle(0, 0, sprW * 0.55, stroke: alpha(#d8a848, 0.6), width: 2)
+            for k in range(8) {
+              rotate(k * 45, 0, 0) {
+                rect(-2, -sprW * 0.7, 4, 4, fill: #d8a848)
+              }
+            }
+            circle(0, 0, sprW * 0.16, fill: #d8a848)
+          }
+        }
+
+        // the herb bed: a planter of soil, herbs growing by how far along they are
+        rect(plX + 2, plY + 3, plW, plH, radius: 2, fill: alpha(#000000, 0.4))
+        rect(plX, plY, plW, plH, radius: 2, fill: #6a4226)
+        rect(plX, plY, plW, 1.5 * mpx, fill: #8a5a32)
+        rect(plX + mpx, plY + mpx, plW - 2 * mpx, 3 * mpx, fill: gardenWet ? #2a1a10 : #4a3020)
+
+        // his bed, made while he's up, and the nightstand by its head
+        let bdx = bedCX - sprH / 2 - 6
+        let bdy = bedCY - sprW * 0.36
+        rect(bdx + 2, bdy - 9 * mpx + 2, 8 * mpx, 6 * mpx, radius: 1, fill: alpha(#000000, 0.4))
+        rect(bdx, bdy - 9 * mpx, 8 * mpx, 6 * mpx, radius: 1, fill: #5a3820)
+        rect(bdx, bdy - 9 * mpx, 8 * mpx, mpx, fill: #7a5030)
+        rect(bdx + mpx, bdy - 6 * mpx, 6 * mpx, mpx * 0.6, fill: #3a2414)
+        let bdw = sprH + 12
+        let bdh = sprW * 0.72
+        rect(bdx - 1, bdy + 3, bdw + 4, bdh + 3, radius: 4, fill: alpha(#000000, 0.45))
+        rect(bdx - 3, bdy - 3, bdw + 5, bdh + 6, radius: 3, fill: #4a2c18)
+        rect(bdx - 5, bdy - 6, 3 * mpx, bdh + 12, radius: 2, fill: #6a4226)
+        rect(bdx, bdy, bdw, bdh, radius: 4, fill: #e8dcc0)
+        rect(bdx + 3 * mpx, bdy + 3, sprH * 0.28, bdh - 6, radius: 3, fill: #fff8ec)
+        if !lying {
+          rect(bdx + sprH * 0.42, bdy - 1, bdw - sprH * 0.42, bdh + 2, radius: 4, fill: #8a2a3a)
+          rect(bdx + sprH * 0.42, bdy - 1, 4, bdh + 2, fill: #c84a5a)
+          rect(bdx + sprH * 0.42 + 8, bdy + bdh * 0.3, bdw - sprH * 0.42 - 12, 2, fill: alpha(#000000, 0.15))
+        }
+
+        // the stool at the desk, and the desk when he's not behind it
+        rect(winX - 4 * mpx, deskY - 4 * mpx, 8 * mpx, 2 * mpx, radius: 1, fill: #5a3820)
+        if !behindDesk {
+          rect(deskX + mpx, deskY + 4 * mpx, 1.5 * mpx, deskH - 4 * mpx, fill: #2e1c10)
+          rect(deskX + deskW - 2.5 * mpx, deskY + 4 * mpx, 1.5 * mpx, deskH - 4 * mpx, fill: #2e1c10)
+          rect(deskX, deskY, deskW, 4 * mpx, radius: 1, fill: #6a4226)
+          rect(deskX, deskY, deskW, mpx, fill: #8a5a32)
+          sprite(book, deskX + 5 * mpx, deskY - 4 * mpx, mpx * 0.8, palette: {k: #1a0e08, P: #f4ecd0, l: #8a7a60, B: #8a2a2a})
+          rect(deskX + deskW * 0.6, deskY - 2 * mpx, 2 * mpx, 2 * mpx, radius: 1, fill: #14141e)
+          line(deskX + deskW * 0.6 + mpx, deskY - 2 * mpx, deskX + deskW * 0.6 + 4 * mpx, deskY - 7 * mpx, stroke: #f4f0e8, width: 1.5)
+          rect(deskX + deskW - 4.5 * mpx, deskY - 4 * mpx, 1.5 * mpx, 4 * mpx, fill: #f0e8d0)
+        }
+
+        // the cauldron, always on the boil; stirred, it puffs
+        let brewing = doing == "brew"
+        rect(potX - potR * 0.8, potY + potR * 0.95, potR * 1.6, mpx * 1.5, radius: 1, fill: #4a2c18)
+        rect(potX - potR * 0.7, potY + potR * 0.5, mpx * 1.5, potR * 0.5, fill: #1a1a22)
+        rect(potX + potR * 0.7 - mpx * 1.5, potY + potR * 0.5, mpx * 1.5, potR * 0.5, fill: #1a1a22)
+        translate(potX, potY) {
+          scale(1, 0.8, 0, 0) {
+            circle(0, 0, potR, fill: radial(-potR * 0.35, -potR * 0.3, potR * 1.3, [#5a5a6a, #2e2e3a, #14141c]))
+          }
+        }
+        let rimY = potY - potR * 0.6
+        translate(potX, rimY) {
+          scale(1, 0.32, 0, 0) {
+            circle(0, 0, potR * 0.95, fill: #3a3a48)
+            circle(0, 0, potR * 0.8, fill: radial(0, 0, potR * 0.8, [brewing ? #c8ff9a : #9af08a, brewing ? #4ac86a : #2e9a4a]))
+          }
+        }
+
+        // his Ethers, on their rack beside the hearth
+        rect(ethX0 + 2, ethY + 2.4 * mpx, ethX1 - ethX0, mpx, fill: alpha(#000000, 0.4))
+        rect(ethX0, ethY + 1.6 * mpx, ethX1 - ethX0, mpx, fill: #7a5030)
+        rect(ethX0 + mpx, ethY + 2.6 * mpx, mpx * 0.7, 1.5 * mpx, fill: #5a3820)
+        rect(ethX1 - 1.7 * mpx, ethY + 2.6 * mpx, mpx * 0.7, 1.5 * mpx, fill: #5a3820)
+        for k in range(ethers) {
+          let pbx = ethX1 - 2.3 * mpx - k * 3.6 * mpx
+          let pby = ethY
+          let pc = [#7af0ff, #ff6ab0, #b0ff6a][k]
+          circle(pbx, pby, 3 * mpx, fill: radial(pbx, pby, 3 * mpx, [alpha(pc, 0.3), alpha(pc, 0)]))
+          rect(pbx - 0.6 * mpx, pby - 3 * mpx, 1.2 * mpx, 1.6 * mpx, fill: alpha(pc, 0.7))
+          circle(pbx, pby, 1.5 * mpx, fill: pc)
+          rect(pbx - 0.5 * mpx, pby - 3.6 * mpx, mpx, 0.8 * mpx, fill: #8a5a2a)
+          rect(pbx - 0.8 * mpx, pby - 0.8 * mpx, 0.6 * mpx, 0.6 * mpx, fill: alpha(#ffffff, 0.8))
+        }
+
+        // the window's light across the floor
+        if !rainy && !snowy {
+          let shaftY = deskY + deskH + 36
+          path([[winX - winR * 0.7, winY + winR * 0.6], [winX + winR * 0.7, winY + winR * 0.6], [winX + winR * 1.6, shaftY], [winX - winR * 0.1, shaftY]], closed: true, fill: linear(0, winY, 0, shaftY, [alpha(skyBot, night ? 0.08 : 0.18), alpha(skyBot, 0)]))
+        }
+      }
+      }
+     }
+    }
+  }
+
+  Canvas {
+    // The window and the crystal open the screen; the mage is petted; the
+    // moogle opens the newest notification; anywhere else, he walks there.
+    onTap: {
+      let tapX = mode == "adventure" ? x + camX : x
+      if joinNow && y > sceneH + (H - sceneH) * 0.5 && x >= joinX - 6 && x <= joinX + joinW + 6 {
+        url(next.j)
+      } else if foeTap && tapX >= foePX - 12 && tapX <= foePX + foeW + 12 && y >= foePY - 12 && y <= foePY + foeH + 12 {
+        if mpNow >= fireCost {
+          let crit = random() < 0.15
+          let dmg = fireDmg * (crit ? 2 : 1)
+          mp = mpNow - fireCost
+          shot = {at: T, tx: foePX + foeW / 2, ty: foePY + foeH / 2, crit: crit}
+          if fv.hp - dmg <= 0 {
+            if fv.kind == "gold" && indexOf(trophies, "gold") < 0 { trophies = trophies + ["gold"] }
+            if fv.adv { adv = merge(adv, {gil: adv.gil + fv.reward, kills: adv.kills + 1}) }
+            gil = gil + fv.reward
+            wins = wins + 1
+            xp = xp + (fv.kind == "gold" ? 10 : 3)
+            foe = merge(foe, {hp: 0, deadAt: T + 0.6, x: foePX, y: foePY})
+          } else {
+            foe = merge(foe, {hp: fv.hp - dmg, hitAt: T + 0.6})
+          }
+          haptic()
+        } else {
+          say = {at: T, text: str.needMp, color: #ff8a7a}
+          haptic()
+        }
+      } else if (mode == "adventure" || mode == "leave" || mode == "return") && y < sceneH {
+        // out there: go home, drink an Ether, open the chest
+        if bossLive && pow(tapX - bossCX, 2) + pow(y - bossCY, 2) <= pow(bossR * bSwell + 12, 2) {
+          if T - sv.at > 0.7 || sv.at > T {
+            if mpNow >= fireCost {
+              let crit = random() < 0.15
+              let dmg = fireDmg * (crit ? 2 : 1)
+              mp = mpNow - fireCost
+              shot = {at: T, tx: bossCX, ty: bossCY, crit: crit}
+              if T >= adv.bNext && T < adv.bNext + bossWind {
+                adv = merge(adv, {bNext: T + 3})
+                say = {at: T + 0.7, text: str.interrupted, color: #8ae0ff}
+              }
+              if adv.bHp - dmg <= 0 {
+                let reward = floor((50 + 4 * level + floor(random() * 25)) * (1 + 0.3 * tier) * (adv.bonus ?? 1))
+                gil = gil + reward
+                xp = xp + 30
+                wins = wins + 1
+                if indexOf(trophies, dg.id) < 0 { trophies = trophies + [dg.id] }
+                adv = merge(adv, {bHp: 0, bDeadAt: T + 0.6, bReward: reward, gil: adv.gil + reward, kills: adv.kills + 1})
+              } else {
+                adv = merge(adv, {bHp: adv.bHp - dmg, bHitAt: T + 0.6})
+              }
+              haptic()
+            } else {
+              say = {at: T, text: str.needMp, color: #ff8a7a}
+              haptic()
+            }
+          }
+        } else if mode == "adventure" && x >= hbX && x <= hbX + 50 && y >= hbY && y <= hbY + 20 && adv.endAt > T + 3 {
+          adv = merge(adv, {endAt: T + 0.6})
+          say = {at: T + 1.4, text: str.homeGil(adv.gil), color: #ffe070}
+        } else if mode == "adventure" && x >= fx && x <= fx + 46 && y >= 22 && y <= 42 && ethers > 0 {
+          if mpNow < maxMp {
+            ethers = ethers - 1
+            mp = min(maxMp, mpNow + 12)
+            say = {at: T, text: str.plus12, color: #8ae0ff}
+          }
+        } else if mode == "adventure" && av.side != true && tapX >= sideX - 8 && tapX <= sideX + 36 && y >= sideY - 12 && y <= sideY + 28 {
+          // the side chest: walk over; it opens when he is close
+          adv = merge(adv, {mx0: advPX, my0: advPY, mtx: clamp(sideX + 14 - sprW / 2, ax0, walkMaxX), mty: clamp(sideY + 20 - sprH, y0, y1), mat: T})
+        } else if mode == "adventure" && chestReady && T >= av.bDeadAt + 1.3 && adv.opened < adv.at && tapX >= chestX - 12 && tapX <= chestX + 40 && y >= chestY - 16 && y <= chestY + 28 {
+          // the chest: open it if he's there, else walk over
+          if sqrt(pow(advPX + sprW / 2 - chestX - 14, 2) + pow(advPY + sprH - chestY - 20, 2)) < 34 * mpx {
+            let loot = floor((25 + floor(random() * 30)) * (1 + 0.3 * tier) * (adv.bonus ?? 1))
+            let found = random() < 0.35
+            gil = gil + loot
+            xp = xp + 20
+            if found && ethers < 3 { ethers = ethers + 1 }
+            adv = merge(adv, {gil: adv.gil + loot, opened: T, loot: loot, found: found, endAt: T + 2.6})
+            say = {at: T + 3.4, text: str.homeGil(adv.gil), color: #ffe070}
+            haptic()
+          } else {
+            adv = merge(adv, {mx0: advPX, my0: advPY, mtx: clamp(chestX - sprW, ax0, ax1), mty: clamp(chestY + 20 - sprH, y0, y1), mat: T})
+          }
+        } else if mode == "adventure" && !adv.fainted && y > topW * 0.5 {
+          // anywhere else on the floor: he walks there
+          adv = merge(adv, {mx0: advPX, my0: advPY, mtx: clamp(tapX - sprW / 2, ax0, walkMaxX), mty: clamp(y - sprH * 0.85, y0, y1), mat: T})
+          if tapX > walkMaxX + sprW && adv.key != true {
+            say = {at: T, text: str.locked, color: #ffb0a4}
+          }
+        }
+      } else if roomy && x >= doorX - 4 && x <= doorX + doorW + 4 && y >= doorTop && y <= topW + 4 * mpx {
+        // the door: off on an adventure, if he's free to go
+        if mode == "free" || mode == "go" || mode == "dance" || mode == "meditate" {
+          let wd = max(0.6, sqrt(pow(doorSX - mageX, 2) + pow(doorSY - mageY, 2)) / 70)
+          trips = trips + 1
+          let bless = blessed ? 1 : 0
+          blessed = false
+          foe = merge(foe, {hp: 0, deadAt: -100, reward: 0})
+          adv = {on: true, leaveAt: T, fx: mageX, fy: mageY, wd: wd, at: T + wd + 0.9, endAt: 999999999, hp: advMaxHp + bless, maxHp: advMaxHp + bless, gil: 0, kills: 0, bonus: calmBonus ? 1.5 : 1, opened: -100, loot: 0, found: false, fainted: false, hurtAt: -100, next: T + wd + 3, trip: trips, bHp: 0, bMax: 0, bAt: -100, bNext: 0, bDeadAt: -100, bHitAt: -100, bReward: 0, mx0: startX - sprW / 2, my0: y0, mtx: startX - sprW / 2, mty: y0 + 14 * mpx, mat: T + wd + 0.9, sAt: -100, sRes: true, key: false, side: false, sideAt: -100, sideLoot: 0}
+          haptic()
+        } else {
+          say = {at: T, text: mode == "sleep" ? str.zzz : str.notNow, color: #c4ccf4}
+        }
+      } else if roomy && x >= tomeX - 6 && x <= tomeX + tomeW + 6 && y >= tomeY - 10 && y <= tomeY + tomeH + 6 {
+        // the book on his desk: what's new
+        seenNews = news[0].v
+        tab = "news"
+        screen()
+      } else if roomy && ethers > 0 && x >= ethX0 && x <= ethX1 && y >= ethY - 6 * mpx && y <= ethY + 3 * mpx {
+        if mpNow < maxMp {
+          ethers = ethers - 1
+          mp = min(maxMp, mpNow + 12)
+          say = {at: T, text: str.plus12, color: #8ae0ff}
+        } else {
+          say = {at: T, text: str.mpFull, color: #c4ccf4}
+        }
+      } else if any(shardSpots, s => x >= s.x - 8 && x <= s.x + shardW + 8 && y >= s.y - 8 && y <= s.y + shardH + 8) {
+        // a little shard: today's all-day event; tap and he says the title
+        let hitShard = shardSpots.find(s => x >= s.x - 8 && x <= s.x + shardW + 8 && y >= s.y - 8 && y <= s.y + shardH + 8)
+        let title = hitShard.e.t ?? ""
+        say = {at: T, text: len(title) > 22 ? sub(title, 0, 20) + "…" : (title != "" ? title : str.allDay), color: #ffe070}
+        haptic()
+      } else if y > sceneH || x > altarX - 6 {
+        castAt = T
+        screen()
+      } else if roomy && x >= catX - 6 && x <= catX + 13 * cs + 6 && y >= catY - 6 && y <= catY + 11 * cs + 6 {
+        catPetAt = T
+        haptic()
+      } else if visShown && !vis.done && vIn >= 1 && T < vis.until && x >= visX - 4 && x <= visX + sprW + 4 && y >= visY && y <= visY + sprH {
+        // the visitor: tea, a tip, or a sale
+        if vis.kind == "friend" {
+          mp = maxMp
+          blessed = true
+          visitor = merge(visitor, {done: true, until: T + 5})
+          say = {at: T, text: str.teaBlessed, color: #8ae0ff}
+        } else if vis.kind == "bard" {
+          if gil >= 5 {
+            gil = gil - 5
+            xp = xp + 20
+            visitor = merge(visitor, {done: true, until: T + 5})
+            say = {at: T, text: str.bardXp, color: #ffe070}
+          } else {
+            say = {at: T, text: str.needGil, color: #ff8a7a}
+          }
+        } else {
+          let o = offers[vis.offer]
+          if gil >= o.price {
+            gil = gil - o.price
+            ethers = min(3, ethers + o.ether)
+            herbs = herbs + o.herb
+            visitor = merge(visitor, {done: true, until: T + 5})
+            say = {at: T, text: str.thanksKupo, color: #ffe070}
+          } else {
+            say = {at: T, text: str.needGil, color: #ff8a7a}
+          }
+        }
+        haptic()
+      } else if roomy && (mode == "free" || mode == "go") && x >= plX - 4 && x <= plX + plW + 4 && y >= plY - 10 * mpx && y <= plY + plH + 4 {
+        // the herb bed: pick it when ripe, else water it
+        go = {at: T, fx: mageX, fy: mageY, tx: clamp(plX + plW - 4 * mpx, x0, x1), ty: clamp(plY + plH - sprH + 4 * mpx, y0, y1), hold: 3}
+        if ripe {
+          herbs = herbs + 3
+          garden = merge(garden, {grown: 0})
+          say = {at: T + 1.5, text: str.plusHerbs, color: #a4e8a4}
+        } else {
+          garden = merge(garden, {wetAt: now ?? 0})
+          waterAt = T
+          say = {at: T + 1.5, text: str.watered, color: #8ad8ff}
+        }
+      } else if roomy && !lying && x >= bedCX - sprH / 2 - 11 && x <= bedCX + sprH / 2 + 8 && y >= bedCY - sprW * 0.36 + mpx + 6 && y <= bedCY + sprW * 0.36 + 6 {
+        // his bed: a little nap, if he's free to take one
+        if mode == "free" || mode == "go" || mode == "dance" || mode == "meditate" {
+          go = {at: T, fx: mageX, fy: mageY, tx: bedCX - sprW / 2, ty: bedCY - sprH / 2, hold: 25, nap: true}
+          haptic()
+        } else {
+          say = {at: T, text: str.notNow, color: #c4ccf4}
+        }
+      } else if x >= mageX && x <= mageX + sprW && y >= mageY && y <= mageY + sprH {
+        petAt = T
+        go = {at: T, fx: mageX, fy: mageY, tx: mageX, ty: mageY, hold: 2.4}
+        haptic()
+      } else if (mode == "free" || mode == "go") && pow((x - pondX) / (pondR + 3 * mpx), 2) + pow((y - pondY) / ((pondR + 3 * mpx) * 0.45), 2) <= 1 {
+        go = {at: T, fx: mageX, fy: mageY, tx: fishX, ty: fishY, hold: 7.6, fish: true}
+      } else if mail && letters[0] != null && x >= moogleX - 6 && x <= moogleX + 14 * mpx + 6 && y >= moogleY - 6 && y <= moogleY + 15 * mpx + 6 {
+        notification("open", letters[0].key)
+      } else {
+        go = {at: T, fx: mageX, fy: mageY, tx: clamp(x - sprW / 2, x0, x1), ty: clamp(y - sprH * 0.85, y0, y1), hold: 5}
+      }
+    }
+
+    let size = 15
+    let pulse = 0.5 + 0.5 * sin(Tq * (soon ? 3.4 : 1.3))
+    let gx = crystalX + crystalW / 2
+    let gy = crystalY + crystalH / 2
+    let glowCol = live || soon ? #fff1c2 : #b8ffe4
+    let glow = !awake ? 0.05 : soon ? 0.24 + 0.14 * pulse : 0.12 + 0.06 * pulse
+    let tile = 24
+    let cols = ceil(floorW / tile)
+    let rowsN = ceil(floorH / tile)
+
+    // his pose and how it moves
+    let step = floor(T * 6) % 2
+    let fc = T % 2.6
+    let dstep = floor(T * 2.4) % 2
+    let backfire = hash(slot, 14) < 0.45
+    let sitting = !casting && !walking && (mode == "meditate" || (mode == "sleep" && !lying) || doing == "read" || doing == "fish" || doing == "nap" || doing == "coffee")
+    let poseKey = casting ? "cast" : walking ? (abs(walkDX) >= abs(walkDY) ? (step == 0 ? "sideA" : "sideB") : "front") : sitting ? "sit" : mode == "fire" ? (fc < 1.2 ? "cast" : "front") : mode == "live" || mode == "victory" ? "cast" : mode == "dance" ? (dstep == 0 ? "front" : "waveB") : doing == "battle" ? (at > 0.6 && at < 1.8 ? "cast" : "front") : doing == "spell" ? (at > 0.4 && at < 2.0 ? "cast" : "front") : doing == "stretch" ? (at > 0.3 && at < 4.5 && floor(at * 1.2) % 2 == 0 ? "cast" : "front") : doing == "wave" ? (at > 0.4 && at < 3.2 ? (floor(T * 4) % 2 == 0 ? "waveA" : "waveB") : "front") : doing == "look" || doing == "brew" ? (doing == "brew" && floor(T * 3) % 2 == 0 ? "sideB" : "sideA") : "front"
+    let body = poseKey == "cast" ? bodyCast : poseKey == "sideA" ? bodySideA : poseKey == "sideB" ? bodySideB : poseKey == "sit" ? bodySit : poseKey == "waveA" ? bodyWaveA : poseKey == "waveB" ? bodyWaveB : bodyFront
+    let flip = walking ? walkDX < 0 : mode == "adventure" ? T - sv.at < 2 && sv.at <= T && sv.tx < mageX + sprW / 2 : doing == "look" ? floor(at / 1.8) % 2 == 1 : doing == "brew" ? false : mode == "dance" ? dstep == 1 : false
+    let shut = blink || petting || sitting && (mode == "meditate" || mode == "sleep" || doing == "nap") || lying
+    let singed = doing == "spell" && backfire && at > 2.0
+    let hop = walking ? step * mpx : mode == "dance" ? abs(sin(T * 2.4 * 3.1416)) * 3 * mpx : mode == "victory" ? (T % 1.2 < 0.5 ? sin((T % 1.2) / 0.5 * 3.1416) * 12 : 0) : mode == "meditate" ? (2 + (0.5 + 0.5 * sin(T * 1.5)) * 3) * mpx : doing == "battle" && at > 2.6 && at < 3.2 ? sin((at - 2.6) / 0.6 * 3.1416) * 8 : petting ? abs(sin((T - petAt) * 6)) * 2 * mpx : 0
+    let pop = doing == "sneeze" && at > 1.6 && at < 2.4 ? sin((at - 1.6) / 0.8 * 3.1416) * 10 * mpx : 0
+    let jitter = singed && at < 2.6 ? (floor(T * 30) % 2 * 2 - 1) * mpx : 0
+    let mx = floor(mageX / mpx) * mpx + jitter
+    let my = floor(mageY / mpx) * mpx + (lowBat && !walking ? mpx : 0)
+    let bodyY = (sitting ? 19 : 16) * mpx
+    let headY = sitting ? 3 * mpx : 0
+    let hx = mx + sprW / 2
+    let hy = my + sprH * 0.5
+    let torchLit = lowBat ? 0.4 : night ? 1.5 : 1
+    let ww = W - 8
+    let wy = sceneH + 4
+    let wh = H - sceneH - 8
+    let textX = 4 + 46
+    let rx = ww - 82
+    let chars = clamp(floor((ww - 56 - 92) / (size * 0.52)), 8, 60)
+    let charsB = joinNow ? clamp(chars - 5, 6, 60) : chars + 2
+    let showA = len(headline) > chars ? sub(headline, 0, chars - 1) + "…" : headline
+    let showB = len(detail) > charsB ? sub(detail, 0, charsB - 1) + "…" : detail
+    let ink = #f8f8ff
+    let quiet = live || soon ? #ffe070 : #c4ccf4
+
+    clip(0, 0, width, height) {
+     translate(shakeX, shakeY) {
+      if mode != "adventure" {
+      // The floor, the walls and the furniture are the Canvas under this
+      // one; here is only what moves on them.
+      clip(fx, fy, floorW, floorH) {
+        if roomy {
+          translate(pondX, pondY) {
+            scale(1, 0.45, 0, 0) {
+              let ka = Tq * 0.45
+              let kx = cos(ka) * pondR * 0.55
+              let ky = sin(ka) * pondR * 0.55
+              rotate(deg(ka) + 90, kx, ky) {
+                circle(kx, ky, 2.4 * mpx, fill: #ff8a3a)
+                circle(kx - 1.4 * mpx, ky + 0.4 * mpx, 1.4 * mpx, fill: #ffffff)
+                circle(kx + 2.6 * mpx, ky, 1.4 * mpx, fill: alpha(#ff8a3a, 0.8))
+              }
+              circle(pondR * 0.35, pondR * 0.3, 3.6 * mpx, fill: #3a8a4a)
+              circle(pondR * 0.35 + 2.4 * mpx, pondR * 0.3 - 0.8 * mpx, 1.4 * mpx, fill: #1e5a86)
+              circle(-pondR * 0.5, pondR * 0.15, 2.6 * mpx, fill: #4a9a5a)
+              circle(pondR * 0.35 - 0.6 * mpx, pondR * 0.3 - 0.6 * mpx, 1.2 * mpx, fill: #ffb0d0)
+              let rp = Tq % 1.6 / 1.6
+              circle(-pondR * 0.5, 0, 2 * mpx + pondR * 0.3 * rp, stroke: alpha(#bfe4ff, 0.6 * (1 - rp)), width: 1.5)
+              let rp2 = (Tq + 0.8) % 1.6 / 1.6
+              circle(pondR * 0.5, 0, 2 * mpx + pondR * 0.3 * rp2, stroke: alpha(#bfe4ff, 0.6 * (1 - rp2)), width: 1.5)
+            }
+          }
+          for k in range(8) {
+            let jp = (Tq * 0.8 + k / 8) % 1
+            let side = k % 2 == 0 ? 1 : -1
+            rect(pondX + side * jp * pondR * 0.5 - 1, lerp(pondY - 7 * mpx, pondY, jp) - sin(jp * 3.1416) * 5 * mpx, 2, 2, fill: alpha(#d8f0ff, 0.9))
+          }
+        } else {
+        translate(pondX, pondY) {
+          scale(1, 0.45, 0, 0) {
+            let rp = Tq % 3.4 / 3.4
+            circle(0, 0, pondR * rp, stroke: alpha(#bfe4ff, 0.5 * (1 - rp)), width: 1.5)
+          }
+        }
+        rect(pondX - pondR * 0.5, pondY - pondR * 0.2, 6, 2, fill: alpha(#ffffff, 0.5))
+        }
+      }
+
+      if roomy {
+        let fl = 0.5 + 0.5 * sin(Tq * 8.3) * sin(Tq * 5.1)
+        // the hearth's fire and embers
+        let hb = topW + 3 * mpx
+        let ox = hX + 5 * mpx
+        let oy = 8 + 9 * mpx
+        let ow = hW - 10 * mpx
+        let oh = hb - oy
+        circle(ox + ow / 2, oy + oh, ow * 0.75, fill: radial(ox + ow / 2, oy + oh, ow * 0.75, [alpha(#ff8a30, 0.5 + 0.2 * fl), alpha(#ff8a30, 0)]))
+        rect(ox + 2 * mpx, oy + oh - 2.5 * mpx, ow - 4 * mpx, 1.5 * mpx, radius: 1, fill: #5a3418)
+        rect(ox + 3 * mpx, oy + oh - 1.5 * mpx, ow - 6 * mpx, 1.5 * mpx, radius: 1, fill: #3a2010)
+        for k in range(4) {
+          let ep = (Tq * 0.5 + hash(k, 91)) % 1
+          rect(ox + ow * (0.3 + 0.4 * hash(k, 92)) + sin(Tq * 3 + k) * 3, lerp(oy + oh - 9 * mpx, oy, ep), 2, 2, fill: alpha(#ffb040, 1 - ep))
+        }
+        let mY = 8 + 5 * mpx
+        if halloween {
+          sprite(pumpkin, hX + hW / 2 - 5.5 * mpx * 0.8, mY - 10 * mpx * 0.8, mpx * 0.8, palette: {k: #2a1208, O: #e87420, g: #4a7a2a, y: mix(#ffb030, #fff4a0, fl)})
+        }
+        // what moves on the trophies
+        if tcX1 - tcX0 > 16 * mpx {
+          let tw = tcX1 - tcX0
+          let tY = topW + 1.5 * mpx
+          let tro = D.trophies ?? trophies
+          if indexOf(tro, "caves") >= 0 && floor(Tq * 3) % 3 == 0 {
+            let cx2 = tcX0 + tw * 1.5 / 5
+            line(cx2 - 2 * mpx, tY - 6 * mpx, cx2 + mpx, tY - 3 * mpx, stroke: #ffffff, width: 1)
+          }
+          if indexOf(tro, "keep") >= 0 {
+            let cx2 = tcX0 + tw * 2.5 / 5
+            line(cx2 - 2 * mpx, tY - 3 * mpx, cx2 + 1.5 * mpx, tY - 1.5 * mpx, stroke: mix(#ff6a1a, #ffd060, 0.5 + 0.5 * sin(Tq * 2)), width: 1.5)
+          }
+          if indexOf(tro, "gold") >= 0 {
+            let cx2 = tcX0 + tw * 4.5 / 5
+            circle(cx2, tY - 2 * mpx + sin(Tq * 2) * 0.3 * mpx, 1.8 * mpx, fill: #ffd040)
+          }
+        }
+        let cellH = (shelfH - 2 * mpx) / 4
+        // the bottles glow in a loop of their own, so the books stay drawn once
+        for sb in shelfBottles {
+          circle(shelfX + mpx + sb[1] * 2.25 * mpx + mpx, shelfY + mpx + sb[0] * cellH + cellH - 2.5 * mpx, 1.2 * mpx, fill: alpha([#7af0ff, #ff8ad8, #a0ff8a][sb[0] % 3], 0.6 + 0.3 * sin(Tq * 2 + sb[0])))
+        }
+        // the window's sky: stars and the moon, clouds, rain, snow, then its frame
+        let skyTop = night ? #070b24 : hour < 8 ? #d88a6a : hour >= 18 ? #b8605a : rainy || snowy ? #6a7890 : #4a98e8
+        let skyBot = night ? #1e2856 : hour < 8 ? #f8d08a : hour >= 18 ? #f0a060 : rainy || snowy ? #a4aebe : #b8e0ff
+        if night {
+          for k in range(6) {
+            let sa = rad(hash(k, 95) * 360)
+            let sd = winR * 0.8 * sqrt(hash(k, 96))
+            rect(winX + cos(sa) * sd, winY + sin(sa) * sd, 2, 2, fill: alpha(#ffffff, 0.45 + 0.55 * (0.5 + 0.5 * sin(Tq * 2 + k * 1.7))))
+          }
+          circle(winX + winR * 0.35, winY - winR * 0.3, winR * 0.3, fill: #f4f0d0)
+          circle(winX + winR * 0.5, winY - winR * 0.4, winR * 0.26, fill: skyTop)
+        } else if !rainy && !snowy {
+          circle(winX - winR * 0.35, winY - winR * 0.3, winR * 0.24, fill: hour < 8 || hour >= 18 ? #ffe0a0 : #fff6c8)
+          let cdx = winX - winR * 0.7 + (Tq * 2) % (winR * 1.4)
+          circle(cdx, winY + winR * 0.25, winR * 0.2, fill: alpha(#ffffff, 0.85))
+          circle(cdx + winR * 0.2, winY + winR * 0.18, winR * 0.24, fill: alpha(#ffffff, 0.85))
+        }
+        if rainy {
+          for k in range(6) {
+            let rp = (Tq * 1.8 + hash(k, 97)) % 1
+            let rdx = winX + (hash(k, 98) - 0.5) * winR * 1.3
+            let rdy = winY - winR * 0.7 + rp * winR * 1.3
+            line(rdx, rdy, rdx - 2, rdy + 5, stroke: alpha(#e4f2ff, 0.85), width: 1)
+          }
+        }
+        if snowy {
+          for k in range(6) {
+            let sp2 = (Tq * 0.4 + hash(k, 99)) % 1
+            rect(winX + (hash(k, 100) - 0.5) * winR * 1.3 + sin(Tq + k) * 2, winY - winR * 0.7 + sp2 * winR * 1.3, 2, 2, fill: #ffffff)
+          }
+        }
+        rect(winX - mpx * 0.5, winY - winR, mpx, winR * 2, fill: #2e2638)
+        rect(winX - winR, winY - mpx * 0.5, winR * 2, mpx, fill: #2e2638)
+        circle(winX, winY, winR, stroke: #2e2638, width: mpx)
+        rect(winX - winR - 2 * mpx, winY + winR + 1.5 * mpx, winR * 2 + 4 * mpx, 1.5 * mpx, fill: #7a7088)
+        // light under the shut door
+        if !doorOpen {
+          rect(doorX + 1, topW + 2 * mpx - 2, doorW - 2, 2, fill: alpha(#ffe8a0, 0.35 + 0.25 * sin(Tq * 1.5)))
+        }
+        // the stems sway, in a loop of their own so the leaves stay drawn once
+        for k in range(5) {
+          let gk = clamp(grown * 1.15 - k * 0.04, 0, 1)
+          if gk > 0.02 {
+            let hx2 = plX + 2.5 * mpx + k * (plW - 5 * mpx) / 4
+            line(hx2, plY + 2 * mpx, hx2 + sin(Tq * 1.2 + k) * 0.5 * mpx, plY + 2 * mpx - (1 + 7 * gk) * mpx, stroke: gardenWet ? mix(#5aa040, #3a8a3a, hash(k, 140)) : #8a8a3a, width: mpx * 0.7)
+          }
+        }
+        for k in range(5) {
+          let hx2 = plX + 2.5 * mpx + k * (plW - 5 * mpx) / 4
+          let gk = clamp(grown * 1.15 - k * 0.04, 0, 1)
+          let hh = (1 + 7 * gk) * mpx
+          let leaf = gardenWet ? mix(#5aa040, #3a8a3a, hash(k, 140)) : #8a8a3a
+          if gk > 0.02 {
+            circle(hx2 - 1.2 * mpx, plY + 2 * mpx - hh * 0.5, (0.8 + gk) * mpx, fill: leaf)
+            circle(hx2 + 1.2 * mpx, plY + 2 * mpx - hh * 0.75, (0.6 + gk) * mpx, fill: leaf)
+            circle(hx2, plY + 2 * mpx - hh, (0.6 + gk * 0.8) * mpx, fill: leaf)
+          } else {
+            rect(hx2 - 0.5 * mpx, plY + 1.5 * mpx, mpx, mpx * 0.6, fill: #c8b080)
+          }
+          if ripe {
+            circle(hx2, plY + 2 * mpx - hh - 0.5 * mpx, 1.1 * mpx, fill: [#b080ff, #ff8ac8, #80c8ff][k % 3])
+          }
+        }
+        if ripe && Tq % 1.6 < 0.3 {
+          rect(plX + plW * hash(floor(Tq / 1.6), 141), plY - 7 * mpx, 2, 6, fill: #ffffff)
+          rect(plX + plW * hash(floor(Tq / 1.6), 141) - 2, plY - 5 * mpx, 6, 2, fill: #ffffff)
+        }
+        if Tq >= waterAt + 1 && Tq - waterAt < 3.2 {
+          let wp = (Tq - waterAt - 1) / 2.2
+          for k in range(6) {
+            let dp = (wp * 3 + k / 6) % 1
+            rect(plX + plW * (0.2 + 0.6 * hash(k, 142)), lerp(plY - 8 * mpx, plY + mpx, dp), 1.5, 3, fill: alpha(#9ad8ff, 1 - dp * 0.5))
+          }
+        }
+
+        let brewing = doing == "brew"
+        let fl2 = floor(Tq * 9) % 3
+        sprite(flames[fl2], potX - 6.5 * mpx, potY + potR * 0.95 - 6 * mpx, mpx, palette: {O: #ff9a2a, Y: #ffd860, W: #fff8d0, F: #c83c10})
+        sprite(flames[(fl2 + 1) % 3], potX + 1.5 * mpx, potY + potR * 0.95 - 6 * mpx, mpx, palette: {O: #ff9a2a, Y: #ffd860, W: #fff8d0, F: #c83c10})
+        sprite(flames[(fl2 + 2) % 3], potX - 2.5 * mpx, potY + potR * 0.95 - 4 * mpx, mpx, palette: {O: #ff9a2a, Y: #ffd860, W: #fff8d0, F: #c83c10})
+        let rimY = potY - potR * 0.6
+        for k in range(3) {
+          let bp = (Tq * (brewing ? 1.6 : 0.7) + hash(k, 81)) % 1
+          circle(potX + (hash(k, 82) - 0.5) * potR * 1.1, rimY - bp * 4, 1 + bp * mpx, stroke: alpha(#d8ffc8, 1 - bp), width: 1)
+        }
+        for k in range(brewing ? 4 : 2) {
+          let sp = (Tq * 0.45 + k / (brewing ? 4 : 2)) % 1
+          circle(potX + sin(Tq * 1.3 + k * 2) * 5, rimY - 4 - sp * 34, 3 + sp * 6, fill: alpha(#c8f0c0, 0.22 * (1 - sp)))
+        }
+        if brewing && at > 0.4 && at < 4.6 {
+          let la = Tq * 4.5
+          line(mx + 20 * mpx, my + 21 * mpx - hop, potX + cos(la) * potR * 0.45, rimY + sin(la) * potR * 0.12, stroke: #8a5a2a, width: 2)
+        }
+        if brewing && at > 4.6 && at < 6.2 {
+          let pp = (at - 4.6) / 1.6
+          let puff = hash(slot, 83) < 0.5 ? #d080ff : #ff8ab0
+          for k in range(5) {
+            circle(potX + (k - 2) * potR * 0.35 * (1 + pp), rimY - pp * 26 + abs(k - 2) * 3, potR * (0.5 + pp * 0.6), fill: alpha(puff, 0.55 * (1 - pp)))
+          }
+          if at < 5.6 {
+            text(str.poof, potX, rimY - 12 - pp * 20, size: 11, color: alpha(#ffffff, 1 - pp), align: center, font: pixfont)
+          }
+        }
+
+        // the light: the hearth's glow, the candles, the window's
+        circle(hX + hW / 2, hb + 4 * mpx, 105 + fl * 8, fill: radial(hX + hW / 2, hb + 4 * mpx, 105 + fl * 8, [alpha(#ff9a40, 0.26 + 0.06 * fl), alpha(#ff9a40, 0)]))
+        for c in [[hX + hW - 3.25 * mpx, mY - 4 * mpx], [deskX + deskW - 3.75 * mpx, deskY - 4 * mpx]] {
+          let cf = 0.5 + 0.5 * sin(Tq * 11 + c[0])
+          circle(c[0], c[1] - 2 * mpx, 26, fill: radial(c[0], c[1] - 2 * mpx, 26, [alpha(#ffd080, 0.3 + 0.08 * cf), alpha(#ffd080, 0)]))
+          rect(c[0] - 0.6 * mpx, c[1] - 2.4 * mpx - cf, 1.2 * mpx, 2.2 * mpx + cf, radius: mpx, fill: #ffb040)
+          rect(c[0] - 0.3 * mpx, c[1] - 1.6 * mpx, 0.6 * mpx, 1.2 * mpx, fill: #fff8d0)
+        }
+        circle(potX, potY + potR, potR * 2.2, fill: radial(potX, potY + potR, potR * 2.2, [alpha(#ff9a40, 0.22 + 0.05 * fl), alpha(#ff9a40, 0)]))
+      }
+      // a sunbeam through a crack on hot clear days
+      if sunny && !roomy {
+        let sx0 = W * 0.34
+        path([[sx0, 0], [sx0 + 22, 0], [sx0 + 90, sceneH - wall], [sx0 + 30, sceneH - wall]], closed: true, fill: linear(0, 0, 0, sceneH, [alpha(#fff4c0, 0.28), alpha(#fff4c0, 0.06)]))
+      }
+
+      // the rune circle under the altar, lit while the crystal is awake
+      let rcx = gx
+      let rcy = altarY + altarH * 0.7
+      let rr = altarW * 0.78
+      translate(rcx, rcy) {
+        scale(1, 0.42, 0, 0) {
+          circle(0, 0, rr, stroke: alpha(awake ? #7df0c8 : #5e6a7c, awake ? 0.35 + 0.15 * pulse : 0.18), width: 2)
+          circle(0, 0, rr * 0.8, stroke: alpha(awake ? #7df0c8 : #5e6a7c, awake ? 0.22 : 0.1), width: 1)
+          for k in range(8) {
+            rotate(k * 45 + (awake ? Tq * 20 : 0), 0, 0) {
+              rect(-2, -rr * 0.9 - 2, 4, 4, fill: alpha(awake ? #b8ffe4 : #5e6a7c, awake ? 0.5 : 0.2))
+            }
+          }
+        }
+      }
+
+      // things on the floor: the season's guest
+      if halloween && !roomy {
+        let pfl = 0.5 + 0.5 * sin(Tq * 11) * sin(Tq * 4.3)
+        let pkx = roomy ? fx + lairW * 0.58 : fx + floorW * 0.46
+        circle(pkx + 11, fy + 14, 18, fill: radial(pkx + 11, fy + 14, 18, [alpha(#ff9a2a, 0.25 * pfl + 0.1), alpha(#ff9a2a, 0)]))
+        sprite(pumpkin, pkx, fy + 4, 2, palette: {k: #2a1208, O: #e87420, g: #4a7a2a, y: mix(#ffb030, #fff4a0, pfl)})
+      }
+      if bday {
+        let ckx = altarX - 30
+        let cky = altarY + altarH - 22
+        sprite(cake, ckx, cky, 2, palette: {k: #3a1a1a, W: #fff4f4, p: #ff7aa8, S: #c88a52, c: #8ad0ff, f: floor(Tq * 8) % 2 == 0 ? #ffd040 : #ff8a20})
+      }
+      // the alarm's hourglass, running down toward it
+      if alarmIn != null && alarmIn > 0 && alarmIn < 43200 {
+        let hgx = roomy ? bedCX - sprH / 2 - 6 + 4 * mpx - 6 : fx + 8
+        let hgy = roomy ? bedCY - sprW * 0.36 - 9 * mpx - 22 : sceneH - wall - 26 - pondR
+        let left = clamp(alarmIn / 43200, 0, 1)
+        rect(hgx, hgy, 12, 2, fill: #8a5a2a)
+        rect(hgx, hgy + 20, 12, 2, fill: #8a5a2a)
+        path([[hgx + 1, hgy + 2], [hgx + 11, hgy + 2], [hgx + 6, hgy + 11]], closed: true, fill: alpha(#c8e8ff, 0.4))
+        path([[hgx + 6, hgy + 11], [hgx + 11, hgy + 20], [hgx + 1, hgy + 20]], closed: true, fill: alpha(#c8e8ff, 0.4))
+        path([[hgx + 6 - 4 * left, hgy + 11 - 8 * left], [hgx + 6 + 4 * left, hgy + 11 - 8 * left], [hgx + 6, hgy + 11]], closed: true, fill: #f0c860)
+        path([[hgx + 6, hgy + 20 - 8 * (1 - left)], [hgx + 6 + 4.5 * (1 - left), hgy + 20], [hgx + 6 - 4.5 * (1 - left), hgy + 20]], closed: true, fill: #f0c860)
+        rect(hgx + 5.5, hgy + 11, 1, 8, fill: alpha(#f0c860, floor(Tq * 4) % 2 == 0 ? 0.9 : 0.5))
+      }
+
+      // light from the crystal: a halo and slow turning rays
+      circle(gx, gy, crystalW * 1.3, fill: radial(gx, gy, crystalW * 1.3, [alpha(glowCol, glow), alpha(glowCol, 0)]))
+      if awake {
+        for k in range(6) {
+          rotate(k * 60 + Tq * 10, gx, gy) {
+            path([[gx - 2, gy], [gx + 2, gy], [gx + 12, gy - crystalH * 1.1], [gx - 12, gy - crystalH * 1.1]], closed: true, fill: alpha(glowCol, 0.05 + 0.03 * pulse))
+          }
+        }
+      }
+      // the stone once, and its gems over it, as only they pulse
+      sprite(altar, altarX, altarY, cpx, palette: {k: #140e10, S: #8a8070, s: #5e5648, z: #3a342c})
+      sprite(altar, altarX, altarY, cpx, palette: {c: awake ? mix(#3a8a74, #9af8d8, pulse) : #3a342c})
+      translate(gx, altarY + cpx * 1.5) {
+        scale(1, 0.3, 0, 0) {
+          circle(0, 0, crystalW * (0.42 - hover / (cpx * 2) * 0.1), fill: alpha(#000000, 0.45))
+        }
+      }
+      let shardPal = awake ? {k: #0a3030, W: #ffffff, L: #b8fff0, M: #54e0b0, D: #1fa07e, X: #0c6050} : {k: #1e2432, W: #a8b4c4, L: #7d8b9c, M: #5e6a7c, D: #46505e, X: #343c48}
+      for s, i in shardSpots {
+        if s.y + shardH / 2 <= gy {
+          circle(s.x + shardW / 2, s.y + shardH / 2, 16, fill: radial(s.x + shardW / 2, s.y + shardH / 2, 16, [alpha(glowCol, 0.32 + 0.1 * pulse), alpha(glowCol, 0)]))
+          sprite(crystal, s.x, s.y, 1, palette: shardPal)
+          if sin(Tq * 3.2 + i * 2.1) > 0.55 {
+            rect(s.x + shardW / 2, s.y + 3, 2, 5, fill: #ffffff)
+            rect(s.x + shardW / 2 - 2, s.y + 5, 6, 2, fill: #ffffff)
+          }
+        }
+      }
+      sprite(crystal, crystalX, crystalY, cpx, palette: shardPal)
+      if awake {
+        for k in range(2) {
+          let gc = floor(Tq / 1.6 + k * 0.5)
+          let gt = Tq / 1.6 + k * 0.5 - gc
+          let gs = (gt < 0.5 ? gt * 2 : (1 - gt) * 2) * cpx * 2
+          let gxx = crystalX + cpx * (3 + hash(gc, k) * 7)
+          let gyy = crystalY + cpx * (3 + hash(gc, k + 9) * 15)
+          rect(floor(gxx - 1), floor(gyy - gs), 2, floor(gs * 2), fill: #ffffff)
+          rect(floor(gxx - gs), floor(gyy - 1), floor(gs * 2), 2, fill: #ffffff)
+        }
+      }
+      for s, i in shardSpots {
+        if s.y + shardH / 2 > gy {
+          circle(s.x + shardW / 2, s.y + shardH / 2, 16, fill: radial(s.x + shardW / 2, s.y + shardH / 2, 16, [alpha(glowCol, 0.32 + 0.1 * pulse), alpha(glowCol, 0)]))
+          sprite(crystal, s.x, s.y, 1, palette: shardPal)
+          if sin(Tq * 3.2 + i * 2.1) > 0.55 {
+            rect(s.x + shardW / 2, s.y + 3, 2, 5, fill: #ffffff)
+            rect(s.x + shardW / 2 - 2, s.y + 5, 6, 2, fill: #ffffff)
+          }
+        }
+      }
+
+      // his bedroll at night
+      if lying && !roomy {
+        rect(bedCX - sprH / 2 - 6, bedCY - sprW * 0.36, sprH + 12, sprW * 0.72, radius: 4, fill: #6a4a30)
+        rect(bedCX - sprH / 2 - 4, bedCY - sprW * 0.32, sprH * 0.34, sprW * 0.64, radius: 3, fill: #e8dcc0)
+      }
+
+      // ---- the mage -------------------------------------------------------
+      if mode == "leave" && T > av.at - 0.45 || mode == "return" && T < av.endAt + 0.5 {
+        // through the door
+      } else if !lying {
+        translate(mx + sprW / 2, my + sprH - mpx) {
+          scale(1, 0.3, 0, 0) {
+            circle(0, 0, sprW * (sitting ? 0.44 : 0.34), fill: alpha(#000000, 0.45))
+          }
+        }
+        translate(mx + (flip ? sprW : 0), my - hop) {
+          scale(flip ? -1 : 1, 1, 0, 0) {
+            sprite(head, 0, headY - pop, mpx, palette: singed ? palSinged : pal)
+            if hasCape {
+              path([[4 * mpx, bodyY + 4 * mpx], [20 * mpx, bodyY + 4 * mpx], [24 * mpx, bodyY + 14.5 * mpx], [0, bodyY + 14.5 * mpx]], closed: true, fill: #24307a)
+              path([[0, bodyY + 13.5 * mpx], [24 * mpx, bodyY + 13.5 * mpx], [24 * mpx, bodyY + 14.5 * mpx], [0, bodyY + 14.5 * mpx]], closed: true, fill: #e0b050)
+            }
+            sprite(body, 0, bodyY, mpx, palette: shut ? palShut : pal)
+            if hasStaff {
+              line(21.5 * mpx, bodyY + 14 * mpx, 22.5 * mpx, headY + 4 * mpx, stroke: #6a4226, width: mpx * 1.2)
+              circle(22.5 * mpx, headY + 3 * mpx, 4 * mpx, fill: radial(22.5 * mpx, headY + 3 * mpx, 4 * mpx, [alpha(#ffa040, 0.5), alpha(#ffa040, 0)]))
+              circle(22.5 * mpx, headY + 3 * mpx, 1.6 * mpx, fill: #ff9a3a)
+              rect(22 * mpx, headY + 2.3 * mpx, 0.8 * mpx, 0.8 * mpx, fill: #fff0c0)
+            }
+            if job == "white" {
+              sprite(hoodSides, 0, bodyY, mpx, palette: pal)
+            }
+            if xmas && job == "black" {
+              rect(11.5 * mpx, headY - pop - mpx, 3 * mpx, 3 * mpx, radius: mpx, fill: #ffffff)
+            }
+            if petting {
+              for e in [6, 14] {
+                rect((e + 1) * mpx, bodyY + mpx, 2 * mpx, mpx, fill: pal.e)
+                rect(e * mpx, bodyY + 2 * mpx, mpx, mpx, fill: pal.e)
+                rect((e + 3) * mpx, bodyY + 2 * mpx, mpx, mpx, fill: pal.e)
+              }
+            }
+          }
+        }
+      } else {
+        // asleep, head on the pillow, under a blanket
+        translate(bedCX, bedCY) {
+          rotate(-90, 0, 0) {
+            sprite(head, -sprW / 2, -sprH / 2, mpx, palette: pal)
+            sprite(bodyFront, -sprW / 2, -sprH / 2 + 16 * mpx, mpx, palette: palShut)
+          }
+        }
+        rect(bedCX - sprH / 2 + 20.5 * mpx, bedCY - sprW * 0.38, sprH - 20.5 * mpx + 4, sprW * 0.76, radius: 4, fill: #8a2a3a)
+        rect(bedCX - sprH / 2 + 20.5 * mpx, bedCY - sprW * 0.38, 4, sprW * 0.76, fill: #c84a5a)
+      }
+
+      if behindDesk {
+        rect(deskX + mpx, deskY + 4 * mpx, 1.5 * mpx, deskH - 4 * mpx, fill: #2e1c10)
+        rect(deskX + deskW - 2.5 * mpx, deskY + 4 * mpx, 1.5 * mpx, deskH - 4 * mpx, fill: #2e1c10)
+        rect(deskX, deskY, deskW, 4 * mpx, radius: 1, fill: #6a4226)
+        rect(deskX, deskY, deskW, mpx, fill: #8a5a32)
+        sprite(book, deskX + 5 * mpx, deskY - 4 * mpx, mpx * 0.8, palette: {k: #1a0e08, P: #f4ecd0, l: #8a7a60, B: #8a2a2a})
+        rect(deskX + deskW * 0.6, deskY - 2 * mpx, 2 * mpx, 2 * mpx, radius: 1, fill: #14141e)
+        line(deskX + deskW * 0.6 + mpx, deskY - 2 * mpx, deskX + deskW * 0.6 + 4 * mpx, deskY - 7 * mpx, stroke: #f4f0e8, width: 1.5)
+        rect(deskX + deskW - 4.5 * mpx, deskY - 4 * mpx, 1.5 * mpx, 4 * mpx, fill: #f0e8d0)
+      }
+      // the book of what's new, aglow until it's read
+      if roomy && newsUnread {
+        let tg = 0.5 + 0.5 * sin(Tq * 2.6)
+        let tcx = tomeX + tomeW / 2
+        let tcy = tomeY + tomeH / 2
+        circle(tcx, tcy, 10 * mpx, fill: radial(tcx, tcy, 10 * mpx, [alpha(#ffe08a, 0.3 + 0.25 * tg), alpha(#ffe08a, 0)]))
+        rect(tomeX + 0.8 * mpx, tomeY + 0.8 * mpx, tomeW - 1.6 * mpx, tomeH - 2.4 * mpx, fill: alpha(#fff4c0, 0.25 + 0.35 * tg))
+        for k in range(3) {
+          let tp = (Tq * 0.5 + k / 3) % 1
+          let tsx = tomeX + tomeW * (0.2 + 0.6 * hash(floor(Tq * 0.5 + k / 3), k + 150))
+          let tsy = tomeY - tp * 9 * mpx
+          let tss = (tp < 0.5 ? tp * 2 : (1 - tp) * 2) * 1.5 * mpx
+          rect(tsx - 0.5, tsy - tss, 1, tss * 2, fill: alpha(#fff8d0, 1 - tp))
+          rect(tsx - tss, tsy - 0.5, tss * 2, 1, fill: alpha(#fff8d0, 1 - tp))
+        }
+      }
+
+      // ---- the cat ----------------------------------------------------------
+      if roomy {
+        let cHop = catDo == "dance" ? abs(sin(T * 2.4 * 3.1416)) * 3 * mpx : catDo == "fishwatch" && atD > 5.9 && atD < 6.5 ? sin((atD - 5.9) / 0.6 * 3.1416) * 6 * mpx : 0
+        let cy2 = catY - cHop
+        let cpal = {k: #16101c, y: shutC ? #16101c : #f0d040, p: #e88aa8, w: #f4f0ec}
+        translate(catX + 5 * cs, catY + 11 * cs) {
+          scale(1, 0.3, 0, 0) {
+            circle(0, 0, (catPose == "loaf" ? 7 : 5) * cs, fill: alpha(#000000, 0.4))
+          }
+        }
+        if catPose == "loaf" {
+          sprite(catLoaf, catX, catY + 5 * cs, cs, palette: cpal)
+          for k in range(2) {
+            let zp = (T * 0.3 + k / 2) % 1
+            text(str.zee, catX + 10 * cs + zp * 8, catY + 3 * cs - zp * 14, size: 7 + zp * 4, color: alpha(#c8d4ff, 0.8 * (1 - zp)), font: pixfont)
+          }
+        } else if catPose == "walk" {
+          let st2 = floor(T * 8) % 2
+          translate(catX + (catLeft ? 13 * cs : 0), cy2 + 3 * cs) {
+            scale(catLeft ? -1 : 1, 1, 0, 0) {
+              rect(0, 0, cs, 3 * cs, fill: #16101c)
+              rect(cs, 3 * cs, 10 * cs, 4 * cs, radius: cs, fill: #16101c)
+              rect(9 * cs, cs, 4 * cs, 4 * cs, radius: cs, fill: #16101c)
+              rect(9 * cs, 0, cs, cs, fill: #16101c)
+              rect(12 * cs, 0, cs, cs, fill: #16101c)
+              rect(11 * cs, 2 * cs, cs, cs, fill: shutC ? #16101c : #f0d040)
+              rect(10 * cs, 5 * cs, 2 * cs, 2 * cs, fill: #f4f0ec)
+              rect((st2 == 0 ? 2 : 3) * cs, 7 * cs, cs, cs, fill: #16101c)
+              rect((st2 == 0 ? 2 : 3) * cs, 8 * cs, cs, cs, fill: #f4f0ec)
+              rect((st2 == 0 ? 4 : 3.5) * cs, 7 * cs, cs, cs, fill: #16101c)
+              rect((st2 == 0 ? 4 : 3.5) * cs, 8 * cs, cs, cs, fill: #f4f0ec)
+              rect((st2 == 0 ? 8 : 9) * cs, 7 * cs, cs, cs, fill: #16101c)
+              rect((st2 == 0 ? 8 : 9) * cs, 8 * cs, cs, cs, fill: #f4f0ec)
+              rect((st2 == 0 ? 10 : 9.5) * cs, 7 * cs, cs, cs, fill: #16101c)
+              rect((st2 == 0 ? 10 : 9.5) * cs, 8 * cs, cs, cs, fill: #f4f0ec)
+            }
+          }
+        } else {
+          let tail = sin(T * (catDo == "watch" || catDo == "fishwatch" ? 4 : 1.6)) * 3 * cs
+          line(catX + 8 * cs, cy2 + 9 * cs, catX + 11 * cs + tail, cy2 + 5 * cs, stroke: #16101c, width: cs * 1.2)
+          sprite(cat, catX, cy2 + (catDo == "groom" ? abs(sin(T * 3)) * cs : 0), cs, palette: cpal)
+          if catDo == "groom" && floor(T * 3) % 2 == 0 {
+            rect(catX + 4.5 * cs, cy2 + 5 * cs, cs, cs, fill: #e88aa8)
+          }
+          if catDo == "pond" && T % 3 < 0.5 {
+            rect(catX - 2 * cs, cy2 + 6 * cs - sin(T % 3 / 0.5 * 3.1416) * 3 * cs, 3 * cs, 1.5 * cs, radius: cs, fill: #16101c)
+          }
+        }
+        // a ball of yarn to chase
+        if catDo == "yarn" {
+          let ya = T * 4 * yarnDir
+          line(yarnX - yarnDir * 6, yarnY + 3, catX + 6 * cs, catY + 9 * cs, stroke: alpha(#e05a6a, 0.7), width: 1)
+          circle(yarnX, yarnY, 3 * mpx, fill: #c83a4a)
+          line(yarnX + cos(ya) * 3 * mpx, yarnY + sin(ya) * 3 * mpx, yarnX - cos(ya) * 3 * mpx, yarnY - sin(ya) * 3 * mpx, stroke: #ff8a9a, width: 1)
+          line(yarnX + cos(ya + 1.2) * 3 * mpx, yarnY + sin(ya + 1.2) * 3 * mpx, yarnX - cos(ya + 1.2) * 3 * mpx, yarnY - sin(ya + 1.2) * 3 * mpx, stroke: #ff8a9a, width: 1)
+        }
+        if catDo == "fishwatch" && atD > 6.4 && atD < 8 {
+          text(str.heart, catX + 5 * cs, cy2 - 4 - (atD - 6.4) * 6, size: 12, color: alpha(#ff6a8a, 1 - (atD - 6.4) / 1.6), align: center)
+        }
+        if petC {
+          let pp = (T - catPetAt) / 3
+          text(str.purr, catX + 13 * cs, cy2 - 2 - pp * 10, size: 10, color: alpha(#ffe0f0, 1 - pp), align: start, font: pixfont)
+          sprite(heart, catX + 2 * cs, cy2 - 6 * mpx - pp * 18, mpx * 0.8, palette: {k: #4a0a1a, H: #ffd0dc, h: alpha(#ff4a7a, 1 - pp)})
+        }
+      }
+
+      // ---- a visitor ---------------------------------------------------------
+      if visShown && T > vis.at + 0.4 && T < vis.until + 1.6 {
+        let vstep = visWalk ? floor(T * 6) % 2 : 0
+        let vflip = visWalk ? (T < vis.until ? visSX < doorSX : doorSX < visSX) : true
+        translate(visX + sprW / 2, visY + sprH - mpx) {
+          scale(1, 0.3, 0, 0) {
+            circle(0, 0, sprW * 0.34, fill: alpha(#000000, 0.4))
+          }
+        }
+        if vis.kind == "merchant" {
+          let ms = mpx * 1.3
+          let mx2 = visX + sprW / 2 - 7 * ms
+          let my2 = visY + sprH - 15 * ms - vstep * mpx
+          rect(mx2 + 8 * ms, my2 + 4 * ms, 8 * ms, 9 * ms, radius: 2, fill: #8a5a2a)
+          rect(mx2 + 8 * ms, my2 + 4 * ms, 8 * ms, 2 * ms, fill: #a87a3a)
+          sprite(floor(T * 3) % 2 == 0 ? moogleA : moogleB, mx2, my2, ms, palette: {k: #3a2a3a, W: #fff8f4, p: #e03050, n: #f08aa8, w: #9a6ad0})
+        } else {
+          let vpal = vis.kind == "friend" ? {k: #0e0814, H: #ffffff, h: #e2e2ee, d: #a8a8c0, f: #f2cda4, e: #3a2418, R: #f4f4fa, r: #ffffff, B: #b8b8cc, y: #d83a3a, g: #f2cda4, s: #8a5a3a} : {k: #0e0814, H: #3a8a4a, h: #2a6a36, d: #14401e, p: #fafafa, q: #e8c050, f: #f2cda4, e: #3a2418, R: #3a8a4a, r: #6ab070, B: #1a4a24, y: #e8c050, g: #f2cda4, s: #5a3420}
+          let vbody = visWalk ? (vstep == 0 ? bodySideA : bodySideB) : bardHere && floor(T * 2.4) % 2 == 0 ? bodyWaveB : bodyFront
+          translate(visX + (vflip ? sprW : 0), visY - (bardHere ? abs(sin(T * 2.4 * 3.1416)) * 2 * mpx : 0)) {
+            scale(vflip ? -1 : 1, 1, 0, 0) {
+              sprite(vis.kind == "friend" ? headWhite : headRed, 0, 0, mpx, palette: vpal)
+              sprite(vbody, 0, 16 * mpx, mpx, palette: vpal)
+              if vis.kind == "friend" {
+                sprite(hoodSides, 0, 16 * mpx, mpx, palette: vpal)
+              }
+            }
+          }
+          if vis.kind == "bard" && !visWalk {
+            circle(visX + sprW * 0.35, visY + 25 * mpx, 3 * mpx, fill: #b07840)
+            circle(visX + sprW * 0.35, visY + 25 * mpx, mpx, fill: #3a2410)
+            line(visX + sprW * 0.35, visY + 25 * mpx, visX + sprW * 0.85, visY + 18 * mpx, stroke: #6a4226, width: mpx)
+            for k in range(2) {
+              let np = (T * 0.6 + k / 2) % 1
+              sprite(note, visX + sprW * (0.6 + 0.3 * k), visY + 8 * mpx - np * 30, mpx, palette: {k: alpha(#ffe070, 1 - np), n: alpha(#ffe070, 1 - np)})
+            }
+          }
+          if vis.kind == "friend" && vis.done {
+            rect(visX + sprW * 0.75, visY + 24 * mpx, 2.5 * mpx, 2.5 * mpx, radius: 1, fill: #f4f0e8)
+          }
+        }
+        // what they say: an offer, or thanks
+        if !visWalk {
+          let vt = vis.done ? (vis.kind == "merchant" ? str.kupo : vis.kind == "bard" ? str.bardThanks : str.lovelyTea) : vis.kind == "merchant" ? offers[vis.offer].t : vis.kind == "bard" ? str.songTip : str.teaTap
+          let bw2 = len(vt) * 6 + 12
+          let bx2 = clamp(visX + sprW / 2 - bw2 / 2, fx, W - wall - bw2)
+          let by3 = visY - 16
+          rect(bx2, by3, bw2, 16, radius: 4, fill: alpha(#f8f4ec, 0.95))
+          path([[visX + sprW / 2 - 4, by3 + 16], [visX + sprW / 2 + 4, by3 + 16], [visX + sprW / 2, by3 + 21]], closed: true, fill: alpha(#f8f4ec, 0.95))
+          text(vt, bx2 + bw2 / 2, by3 + 8, size: 10, color: #2a2030, align: center, font: pixfont)
+        }
+      }
+
+      // ---- what he's doing ---------------------------------------------------
+      if doing == "coffee" {
+        let cpx2 = hx + 5 * mpx
+        let cpy = my + 24 * mpx
+        rect(cpx2, cpy, 3 * mpx, 3 * mpx, radius: 1, fill: #f4f0e8)
+        rect(cpx2 + 3 * mpx, cpy + 0.7 * mpx, mpx, 1.5 * mpx, fill: #f4f0e8)
+        rect(cpx2 + 0.5 * mpx, cpy + 0.4 * mpx, 2 * mpx, 0.8 * mpx, fill: #6a3a1a)
+        for k in range(3) {
+          let sp4 = (T * 0.7 + k / 3) % 1
+          circle(cpx2 + 1.5 * mpx + sin(T * 2 + k) * 2, cpy - sp4 * 14, 1.5 + sp4 * 2.5, fill: alpha(#ffffff, 0.4 * (1 - sp4)))
+        }
+      }
+      if doing == "stretch" && at > 0.3 && at < 4.5 {
+        text(str.stretchSound, hx + sprW * 0.45, my + 4 * mpx, size: 11, color: #ffffff, align: start, font: pixfont)
+      }
+      if doing == "read" {
+        sprite(book, hx - 5.5 * mpx, my + 24 * mpx - hop, mpx, palette: {k: #1a0e08, P: #f4ecd0, l: #8a7a60, B: #8a2a2a})
+        let pf = T % 2.2
+        if pf < 0.35 {
+          rect(hx - pf / 0.35 * 4 * mpx, my + 24.5 * mpx, mpx, 5 * mpx, fill: #fffaf0)
+        }
+      }
+      if doing == "sweep" {
+        let ang = sin(T * 5) * 28
+        rotate(ang, mx + 21 * mpx, my + 22 * mpx) {
+          sprite(broom, mx + 18.5 * mpx, my + 20 * mpx, mpx, palette: {w: #8a5a2a, k: #3a2410, y: #e0c060})
+        }
+        for k in range(3) {
+          let dp = (T * 1.6 + k / 3) % 1
+          circle(mx + 21 * mpx + sin(rad(ang)) * 14 * mpx + (k - 1) * 6, my + 34 * mpx - dp * 10, 2 + dp * 4, fill: alpha(#c8b8a0, 0.35 * (1 - dp)))
+        }
+      }
+      if doing == "fish" {
+        let tipX = mx - 8 * mpx
+        let tipY = my + 10 * mpx
+        let bob = sin(T * 3) * 1.5 + (atD > 5.4 && atD < 5.9 ? 3 : 0)
+        line(mx + 5 * mpx, my + 26 * mpx, tipX, tipY, stroke: #8a5a2a, width: 2)
+        line(tipX, tipY, bobX, pondY + bob, stroke: alpha(#ffffff, 0.6), width: 1)
+        circle(bobX, pondY + bob, 2.5, fill: #e03a3a)
+        if atD > 5.4 && atD < 6.4 {
+          text(str.bang, hx, my + 2 * mpx - 8, size: 18, color: #ffe070, align: center, font: pixfont)
+        }
+        if atD > 5.9 && atD < 7.2 {
+          let fp = (atD - 5.9) / 1.3
+          sprite(fish, lerp(bobX, hx, fp) - 7, pondY - sin(fp * 3.1416) * 36 - 6, 2, palette: {f: #8ac8e8, W: #ffffff})
+        }
+      }
+      if doing == "spell" {
+        if at > 0.4 && at < 2.0 {
+          for k in range(6) {
+            let ang = rad(k * 60 + T * 300)
+            rect(floor(hx + cos(ang) * 10 * mpx), floor(my + 12 * mpx + sin(ang) * 4 * mpx), mpx * 1.5, mpx * 1.5, fill: k % 2 == 0 ? #fff3b0 : #ff9a5a)
+          }
+        }
+        if at > 2.0 {
+          if backfire {
+            for k in range(4) {
+              let sp = (at - 2.0 + k * 0.5) % 2
+              circle(hx + sin(T * 2 + k) * 4, my + 2 * mpx - sp * 14, 3 + sp * 4, fill: alpha(#6a6a6a, 0.5 * (1 - sp / 2)))
+            }
+            if at < 2.5 {
+              circle(hx, my + 6 * mpx, (at - 2.0) * 60, fill: alpha(#ffb040, 0.6 * (1 - (at - 2.0) / 0.5)))
+            }
+          } else if at < 3.4 {
+            let sp = (at - 2.0) / 1.4
+            sprite(floor(T * 10) % 2 == 0 ? fireA : fireB, hx - 8, my - 4 - sp * 20, 1.5, palette: {O: alpha(#ff8a20, 1 - sp), Y: alpha(#ffd860, 1 - sp), W: alpha(#fff8d0, 1 - sp), F: alpha(#c83c10, 1 - sp)})
+          }
+        }
+      }
+      if doing == "sneeze" && at > 1.6 && at < 2.8 {
+        text(str.achoo, hx + sprW * 0.4, my + 4 * mpx - (at - 1.6) * 8, size: 11, color: alpha(#ffffff, 1 - (at - 1.6) / 1.2), align: start, font: pixfont)
+      }
+      if doing == "wave" && at > 0.4 && at < 3.2 {
+        text(str.hi, hx + sprW * 0.45, my + 4 * mpx, size: 12, color: #ffffff, align: start, font: pixfont)
+      }
+      if doing == "nap" || lying {
+        for k in range(3) {
+          let zp = (T * 0.35 + k / 3) % 1
+          let zx = lying ? bedCX - sprH * 0.3 : mx + sprW * 0.78
+          let zy = lying ? bedCY - sprW * 0.5 : my + sprH * 0.3
+          text(str.zee, zx + zp * 16, zy - zp * 30, size: 9 + zp * 8, color: alpha(#c8d4ff, 1 - zp), font: pixfont)
+        }
+      }
+      if busy && walking {
+        sprite(sweat, mx + 19 * mpx, my + 12 * mpx - hop + sin(T * 8) * 2, mpx, palette: {w: #9ad8ff, W: #ffffff})
+      }
+      } else {
+      // ---- the corridor, from above like the lair, scrolled to follow him ---
+      let tsz = 32
+      let c0 = floor(camX / tsz)
+      let fCol1 = dg.f1
+      let fCol2 = dg.f2
+      let wCol = dg.w
+      rect(0, 0, width, sceneH, fill: #0c0a10)
+      translate(-camX, 0) {
+        // the floor: flagstones, the boss's chamber in darker stone
+        for i in range((ceil(W / tsz) + 2) * ceil(floorH / tsz)) {
+          let c = c0 + i % (ceil(W / tsz) + 2)
+          let r = floor(i / (ceil(W / tsz) + 2))
+          let n = hash(c, r + 40)
+          let tx0 = c * tsz
+          let ty0 = fy + r * tsz
+          let inCh = tx0 >= bossGateX
+          rect(tx0 + 1, ty0 + 1, tsz - 1, tsz - 1, fill: inCh ? mix(#3a2a30, #4a3438, n) : mix(fCol1, fCol2, n))
+          rect(tx0 + 1, ty0 + 1, tsz - 1, 1, fill: alpha(#ffffff, 0.1))
+          if forest && n > 0.82 && !inCh {
+            circle(tx0 + tsz * hash(c, 3), ty0 + tsz * hash(r, 4), 5, fill: alpha(#6a9a4a, 0.55))
+          } else if n < 0.07 {
+            line(tx0 + 5, ty0 + tsz - 6, tx0 + tsz - 7, ty0 + 6, stroke: alpha(#000000, 0.4), width: 1)
+          }
+        }
+        rect(camX, fy, W, 10, fill: linear(0, fy, 0, fy + 10, [alpha(#000000, 0.55), alpha(#000000, 0)]))
+        // things on the floor: bones, rubble, puddles, mushrooms or crystals
+        for i in range(ceil(W / 150) + 2) {
+          let k = floor(camX / 150) + i
+          let px = k * 150 + hash(k, 50) * 90
+          let py = fy + 14 + hash(k, 51) * (floorH - 34)
+          let kind = floor(hash(k, 52) * 5)
+          if px > startX + 60 && px < bossGateX - 30 {
+            if kind == 0 {
+              line(px, py, px + 14, py + 4, stroke: #d8d0c0, width: 2.5)
+              circle(px, py, 2.5, fill: #d8d0c0)
+              circle(px + 14, py + 4, 2.5, fill: #d8d0c0)
+            } else if kind == 1 {
+              circle(px, py, 6, fill: #5a5664)
+              circle(px + 8, py + 3, 4, fill: #6a6674)
+              circle(px - 6, py + 4, 3, fill: #4a4654)
+            } else if kind == 2 {
+              translate(px, py) {
+                scale(1, 0.45, 0, 0) {
+                  circle(0, 0, 16, fill: alpha(#4a7ab8, 0.5))
+                  circle(-4, -3, 6, fill: alpha(#c8e8ff, 0.3))
+                }
+              }
+            } else if kind == 3 && forest {
+              for m in range(3) {
+                rect(px + m * 6 - 1, py - 2 + m % 2 * 3, 2, 5, fill: #e8dcc8)
+                circle(px + m * 6, py - 3 + m % 2 * 3, 4, fill: [#d83a3a, #e88a2a, #d83a3a][m])
+              }
+            } else if kind == 3 && dg.id == "keep" {
+              translate(px, py) {
+                scale(1, 0.45, 0, 0) {
+                  circle(0, 0, 18, fill: #2a0a04)
+                  circle(0, 0, 14, fill: radial(0, 0, 14, [mix(#ffe060, #ff7a1a, 0.5 + 0.5 * sin(T * 2 + k)), #c82a04]))
+                }
+              }
+              let bp = (T * 0.8 + hash(k, 53)) % 1
+              circle(px + (hash(k, 54) - 0.5) * 16, py - bp * 8, 2 + bp * 2, stroke: alpha(#ffd060, 1 - bp), width: 1)
+            } else if kind == 3 && dg.id == "shrine" {
+              for m in range(3) {
+                line(px + m * 6, py + 4, px + m * 6 + sin(T * 1.5 + m) * 4, py - 12 - m * 2, stroke: [#e86a8a, #f0a0b0, #3ac8b0][m], width: 3)
+              }
+              circle(px + 16, py + 2, 3, fill: #f4e8d0)
+            } else if kind == 3 {
+              path([[px, py], [px + 4, py - 14], [px + 8, py]], closed: true, fill: alpha(#7af0ff, 0.8))
+              path([[px + 6, py + 2], [px + 11, py - 9], [px + 15, py + 2]], closed: true, fill: alpha(#b8f8ff, 0.8))
+              circle(px + 7, py - 4, 14, fill: radial(px + 7, py - 4, 14, [alpha(#7af0ff, 0.25), alpha(#7af0ff, 0)]))
+            }
+          }
+        }
+        // the spikes: tiles of holes, the spikes up a third of the time
+        for k in range(2) {
+          let spk = spikes[k]
+          for t in range(6) {
+            let tx1 = spk.x + (t % 3) * 32
+            let ty1 = spk.y + floor(t / 3) * 32
+            rect(tx1 + 1, ty1 + 1, 31, 31, fill: #2a2630)
+            for h in range(4) {
+              let hx1 = tx1 + 8 + (h % 2) * 16
+              let hy1 = ty1 + 8 + floor(h / 2) * 16
+              if spikesUp[k] {
+                path([[hx1 - 4, hy1 + 3], [hx1, hy1 - 8], [hx1 + 4, hy1 + 3]], closed: true, fill: #c8c8d8)
+                line(hx1, hy1 - 8, hx1 + 1, hy1 + 2, stroke: #ffffff, width: 1)
+              } else {
+                circle(hx1, hy1, 2.5, fill: #0a080c)
+              }
+            }
+          }
+        }
+        // the side chest, and the key
+        sprite(av.side == true ? chestOpen : chestShut, sideX, sideY, 2, palette: {k: #1a0e08, B: #8a5428, b: #6a3c1c, y: #e8c050, c: #fff0a0, C: #ffd040})
+        if av.side == true && T - av.sideAt < 2.2 {
+          let sp3 = (T - av.sideAt) / 2.2
+          text(str.plusG(av.sideLoot), sideX + 14, sideY - 8 - sp3 * 16, size: 13, color: alpha(#ffe070, 1 - sp3 * sp3), align: center, font: pixfont)
+        }
+        if av.key != true {
+          let kb = sin(T * 3) * 2
+          circle(keyX, keyY - 6 + kb, 12, fill: radial(keyX, keyY - 6 + kb, 12, [alpha(#ffe070, 0.45), alpha(#ffe070, 0)]))
+          circle(keyX - 4, keyY - 6 + kb, 3.5, stroke: #f0c040, width: 2)
+          rect(keyX - 1, keyY - 7 + kb, 9, 2, fill: #f0c040)
+          rect(keyX + 5, keyY - 7 + kb, 2, 4, fill: #f0c040)
+        }
+        // the locked gate: iron bars across the corridor, raised once he has the key
+        if av.key == true {
+          rect(gateX - 3, fy, 6, 4 * mpx, fill: #5a5868)
+        } else {
+          for b in range(3) {
+            rect(gateX - 8 + b * 6, fy, 3, floorH, fill: #5a5868)
+            rect(gateX - 8 + b * 6, fy, 1, floorH, fill: #8a8898)
+          }
+          for b in range(ceil(floorH / 40)) {
+            rect(gateX - 10, fy + 12 + b * 40, 20, 3, fill: #4a4858)
+          }
+        }
+        if av.key != true {
+          rect(gateX - 6, fy + floorH * 0.45, 12, 14, radius: 2, fill: #c89a3a)
+          circle(gateX, fy + floorH * 0.45 + 5, 2, fill: #2a1a08)
+          rect(gateX - 1, fy + floorH * 0.45 + 6, 2, 5, fill: #2a1a08)
+        }
+        // the north wall: brick courses, ivy or stalactites
+        rect(camX, 0, W, topW, fill: wCol)
+        for r in range(floor((topW - 4) / 8)) {
+          let by0 = 4 + r * 8
+          rect(camX, by0 + 7, W, 1, fill: alpha(#000000, 0.45))
+          rect(camX, by0, W, 1, fill: alpha(#ffffff, 0.12))
+          for i in range(floor(W / 20) + 2) {
+            rect(floor(camX / 20) * 20 + i * 20 - (r % 2) * 10, by0, 1, 7, fill: alpha(#000000, 0.45))
+          }
+        }
+        rect(camX, 0, W, topW, fill: linear(0, 0, 0, topW, [alpha(#000000, 0.45), alpha(#000000, 0.1)]))
+        for i in range(ceil(W / 40) + 2) {
+          let k = floor(camX / 40) + i
+          let vx = k * 40 + hash(k, 60) * 20
+          if hash(k, 61) < 0.45 {
+            if forest {
+              let vl = topW * (0.3 + 0.5 * hash(k, 62))
+              line(vx, 0, vx + sin(k) * 3, vl, stroke: #3a6a2a, width: 2)
+              for m in range(4) {
+                circle(vx + (m % 2 == 0 ? -2 : 3), vl * (m + 1) / 4, 3, fill: #4a8a3a)
+              }
+            } else if dg.id == "keep" {
+              let cl = topW * (0.4 + 0.4 * hash(k, 62))
+              line(vx, 0, vx, cl, stroke: #5a5058, width: 2)
+              circle(vx, cl + 3, 3, stroke: #7a7078, width: 1.5)
+            } else if dg.id == "shrine" {
+              let dl = topW * (0.2 + 0.3 * hash(k, 62))
+              line(vx, 0, vx + sin(T + k) * 2, dl, stroke: #2a8a6a, width: 3)
+              let dp = (T * 0.6 + hash(k, 63)) % 1
+              rect(vx - 1, dl + dp * 30, 2, 3, fill: alpha(#a8f0ff, 1 - dp))
+            } else {
+              path([[vx - 5, 0], [vx + 5, 0], [vx, topW * (0.25 + 0.3 * hash(k, 62))]], closed: true, fill: #2a2434)
+            }
+          }
+        }
+        rect(camX, topW - 2, W, 2, fill: alpha(#000000, 0.5))
+        rect(camX, sceneH - wall, W, wall, fill: #16101e)
+        rect(camX, sceneH - wall, W, 2, fill: alpha(#ffffff, 0.12))
+        // his door home, where he came in
+        rect(startX - 8 * mpx, 6, 16 * mpx, topW - 4, radius: 8 * mpx, fill: #6a6074)
+        rect(startX - 7 * mpx, 6 + mpx, 14 * mpx, topW - 4 - mpx, radius: 7 * mpx, fill: #6a4226)
+        circle(startX + 4 * mpx, topW * 0.6, mpx, fill: #e0b050)
+        rect(startX - 9 * mpx, topW + mpx, 18 * mpx, 2.5 * mpx, radius: 1, fill: #8a5a3a)
+        // the gate to the boss's chamber: two pillars, a banner, the end wall
+        for gy in [fy + 4, sceneH - wall - 16 * mpx] {
+          rect(bossGateX - 6 * mpx + 3, gy + 3, 12 * mpx, 14 * mpx, fill: alpha(#000000, 0.45))
+          rect(bossGateX - 6 * mpx, gy, 12 * mpx, 14 * mpx, fill: #7a7088)
+          rect(bossGateX - 6 * mpx, gy, 12 * mpx, 2 * mpx, fill: #9a94a8)
+          rect(bossGateX - 7 * mpx, gy + 12 * mpx, 14 * mpx, 2 * mpx, fill: #5a5468)
+        }
+        rect(bossGateX - 5 * mpx, 2, 10 * mpx, topW - 6, fill: #8a2a3a)
+        path([[bossGateX - 5 * mpx, topW - 4], [bossGateX, topW - 4 + 4 * mpx], [bossGateX + 5 * mpx, topW - 4]], closed: true, fill: #8a2a3a)
+        circle(bossGateX, topW * 0.45, 3 * mpx, fill: #e0b050)
+        rect(worldW - wall, 0, wall, sceneH, fill: #16101e)
+        // the rune circle the boss floats over
+        translate(bossCX, bossFloor) {
+          scale(1, 0.42, 0, 0) {
+            circle(0, 0, bossR * 2.2, stroke: alpha(#ff6a5a, 0.35 + 0.15 * sin(T * 2)), width: 2)
+            circle(0, 0, bossR * 1.7, stroke: alpha(#ff6a5a, 0.2), width: 1)
+          }
+        }
+        // the boss: a big bomb with a flame for hair; it swells, then strikes
+        if bossShown {
+          let dead = av.bHp <= 0
+          let dk = dead ? clamp((T - av.bDeadAt) / 0.7, 0, 1) : 0
+          let fadeB = dead && T >= av.bDeadAt ? 1 - dk : 1
+          let rr = bossR * bSwell * (1 + dk * 0.5)
+          let hitB = T >= av.bHitAt && T - av.bHitAt < 0.25 || dead && T >= av.bDeadAt
+          let bc1 = dg.b1
+          let bc2 = dg.b2
+          let bc3 = dg.b3
+          translate(bossCX, bossFloor) {
+            scale(1, 0.25, 0, 0) {
+              circle(0, 0, bossR * 0.9, fill: alpha(#000000, 0.35 * fadeB))
+            }
+          }
+          if bWind {
+            circle(bossCX, bossCY, rr * 1.5, fill: radial(bossCX, bossCY, rr * 1.5, [alpha(bc1, 0.45), alpha(bc1, 0)]))
+          }
+          for k in range(3) {
+            sprite(flames[(floor(T * 9) + k) % 3], bossCX - 7.5 * mpx + k * 5 * mpx, bossCY - rr - 5 * mpx, mpx * 1.2, palette: {O: alpha(dg.fl[0], fadeB), Y: alpha(dg.fl[1], fadeB), W: alpha(#ffffff, fadeB), F: alpha(dg.fl[2], fadeB)})
+          }
+          circle(bossCX, bossCY, rr, fill: hitB ? alpha(#ffffff, fadeB) : radial(bossCX - rr * 0.3, bossCY - rr * 0.35, rr * 1.4, [alpha(bc1, fadeB), alpha(bc2, fadeB), alpha(bc3, fadeB)]))
+          circle(bossCX, bossCY, rr, stroke: alpha(#10080c, fadeB), width: mpx)
+          if !hitB {
+            path([[bossCX - rr * 0.6, bossCY - rr * 0.3], [bossCX - rr * 0.1, bossCY - rr * 0.05], [bossCX - rr * 0.52, bossCY + rr * 0.08]], closed: true, fill: alpha(#10080c, fadeB))
+            path([[bossCX + rr * 0.6, bossCY - rr * 0.3], [bossCX + rr * 0.1, bossCY - rr * 0.05], [bossCX + rr * 0.52, bossCY + rr * 0.08]], closed: true, fill: alpha(#10080c, fadeB))
+            rect(bossCX - rr * 0.38, bossCY - rr * 0.08, 2.5, 2.5, fill: alpha(bWind ? #ff4040 : #ffffff, fadeB))
+            rect(bossCX + rr * 0.34, bossCY - rr * 0.08, 2.5, 2.5, fill: alpha(bWind ? #ff4040 : #ffffff, fadeB))
+            path([[bossCX - rr * 0.45, bossCY + rr * 0.28], [bossCX - rr * 0.3, bossCY + rr * 0.4], [bossCX - rr * 0.15, bossCY + rr * 0.28], [bossCX, bossCY + rr * 0.4], [bossCX + rr * 0.15, bossCY + rr * 0.28], [bossCX + rr * 0.3, bossCY + rr * 0.4], [bossCX + rr * 0.45, bossCY + rr * 0.28], [bossCX + rr * 0.32, bossCY + rr * 0.58], [bossCX - rr * 0.32, bossCY + rr * 0.58]], closed: true, fill: alpha(#10080c, fadeB))
+          }
+          circle(bossCX - rr * 0.45, bossCY - rr * 0.5, rr * 0.15, fill: alpha(#ffffff, 0.5 * fadeB))
+          if dead && T >= av.bDeadAt {
+            for k in range(10) {
+              let ang = rad(k * 36 + 10)
+              circle(bossCX + cos(ang) * dk * bossR * 2, bossCY + sin(ang) * dk * bossR * 1.4, 4 + dk * 8, fill: alpha(k % 2 == 0 ? bc1 : bc2, 0.8 * (1 - dk)))
+            }
+          }
+        }
+        // the chest drops once the boss falls
+        if chestReady {
+          let drop = clamp((T - av.bDeadAt - 0.8) / 0.5, 0, 1)
+          let chy = chestY - (1 - drop * drop) * 90
+          translate(chestX + 14, chestY + 21) {
+            scale(1, 0.3, 0, 0) {
+              circle(0, 0, 18 * drop, fill: alpha(#000000, 0.35))
+            }
+          }
+          sprite(av.opened >= av.at ? chestOpen : chestShut, chestX, chy, 2, palette: {k: #1a0e08, B: #8a5428, b: #6a3c1c, y: #e8c050, c: #fff0a0, C: #ffd040})
+          if av.opened < av.at && drop >= 1 && T % 1.4 < 0.3 {
+            rect(chestX + 22, chestY - 4, 2, 6, fill: #ffffff)
+            rect(chestX + 20, chestY - 2, 6, 2, fill: #ffffff)
+          }
+          if T >= av.bDeadAt + 1.3 && av.opened < av.at && !av.fainted {
+            text(str.tapChest, chestX + 14, chestY - 14 + sin(T * 4) * 2, size: 11, color: #ffe070, align: center, font: pixfont)
+          }
+          if av.opened >= av.at && T - av.opened < 2.6 {
+            let op = (T - av.opened) / 2.6
+            text(str.plusG(av.loot), chestX + 14, chestY - 14 - op * 16, size: 15, color: alpha(#ffe070, 1 - op * op), align: center, font: pixfont)
+            if av.found {
+              text(str.anEther, chestX + 14, chestY - 30 - op * 16, size: 12, color: alpha(#8ae0ff, 1 - op * op), align: center, font: pixfont)
+            }
+          }
+        }
+        // where the shard will land, and the shard in the air
+        if av.sRes == false && T >= av.sAt {
+          let sp2 = clamp((T - av.sAt) / 0.55, 0, 1)
+          translate(av.sTX, av.sTY + sprH * 0.4) {
+            scale(1, 0.42, 0, 0) {
+              circle(0, 0, 18 * mpx, stroke: alpha(#ff4a4a, 0.5 + 0.4 * sin(T * 20)), width: 2)
+              circle(0, 0, 18 * mpx * (1 - sp2), fill: alpha(#ff4a4a, 0.15))
+            }
+          }
+          let shx = lerp(av.sx, av.sTX, sp2)
+          let shy = lerp(av.sy, av.sTY, sp2) - sin(sp2 * 3.1416) * 30
+          path([[shx - 7, shy], [shx, shy - 4], [shx + 7, shy], [shx, shy + 4]], closed: true, fill: dg.sh)
+          circle(shx, shy, 8, fill: radial(shx, shy, 8, [alpha(dg.sh, 0.6), alpha(#ffffff, 0)]))
+        }
+        if bWind {
+          text(str.bangBang, bossCX, bossCY - bossR * bSwell - 7 * mpx - 6, size: 16, color: floor(T * 8) % 2 == 0 ? #ff5a5a : #ffe070, align: center, font: pixfont)
+        }
+        if (av.bDeadAt ?? -100) > -50 && T >= av.bDeadAt && T - av.bDeadAt < 2.6 {
+          let wp = (T - av.bDeadAt) / 2.6
+          text(str.plusG(av.bReward), bossCX, bossFloor - bossR * 2 - wp * 24, size: 16, color: alpha(#ffe070, 1 - wp * wp), align: center, font: pixfont)
+        }
+        // him, in the corridor
+        if av.fainted {
+          translate(mx + sprW / 2, my + sprH * 0.78) {
+            rotate(-90, 0, 0) {
+              sprite(head, -sprW / 2, -sprH / 2, mpx, palette: pal)
+              sprite(bodyFront, -sprW / 2, -sprH / 2 + 16 * mpx, mpx, palette: palShut)
+            }
+          }
+          for k in range(3) {
+            let sa = rad(T * 200 + k * 120)
+            text(str.spark, mx + sprW * 0.3 + cos(sa) * 14, my + sprH * 0.55 + sin(sa) * 5, size: 12, color: #ffe070, align: center, font: pixfont)
+          }
+        } else if !(T >= av.hurtAt && T - av.hurtAt < 0.7 && floor(T * 14) % 2 == 0) {
+          translate(mx + sprW / 2, my + sprH - mpx) {
+            scale(1, 0.3, 0, 0) {
+              circle(0, 0, sprW * 0.34, fill: alpha(#000000, 0.4))
+            }
+          }
+          translate(mx + (flip ? sprW : 0), my - hop) {
+            scale(flip ? -1 : 1, 1, 0, 0) {
+              sprite(head, 0, headY - pop, mpx, palette: pal)
+              if hasCape {
+              path([[4 * mpx, bodyY + 4 * mpx], [20 * mpx, bodyY + 4 * mpx], [24 * mpx, bodyY + 14.5 * mpx], [0, bodyY + 14.5 * mpx]], closed: true, fill: #24307a)
+              path([[0, bodyY + 13.5 * mpx], [24 * mpx, bodyY + 13.5 * mpx], [24 * mpx, bodyY + 14.5 * mpx], [0, bodyY + 14.5 * mpx]], closed: true, fill: #e0b050)
+            }
+            sprite(body, 0, bodyY, mpx, palette: shut ? palShut : pal)
+            if hasStaff {
+              line(21.5 * mpx, bodyY + 14 * mpx, 22.5 * mpx, headY + 4 * mpx, stroke: #6a4226, width: mpx * 1.2)
+              circle(22.5 * mpx, headY + 3 * mpx, 4 * mpx, fill: radial(22.5 * mpx, headY + 3 * mpx, 4 * mpx, [alpha(#ffa040, 0.5), alpha(#ffa040, 0)]))
+              circle(22.5 * mpx, headY + 3 * mpx, 1.6 * mpx, fill: #ff9a3a)
+              rect(22 * mpx, headY + 2.3 * mpx, 0.8 * mpx, 0.8 * mpx, fill: #fff0c0)
+            }
+              if job == "white" {
+                sprite(hoodSides, 0, bodyY, mpx, palette: pal)
+              }
+            }
+          }
+        }
+        if T >= av.hurtAt && T - av.hurtAt < 0.8 {
+          text(str.ouch, hx, my - 10 - (T - av.hurtAt) * 12, size: 12, color: alpha(#ff8a7a, 1 - (T - av.hurtAt) / 0.8), align: center, font: pixfont)
+        }
+        if av.fainted {
+          text(str.fainted, hx, my + sprH * 0.3, size: 13, color: #ff8a7a, align: center, font: pixfont)
+        }
+        // the dark, with his own light, and the torches on the wall
+        rect(camX, 0, W, sceneH, fill: radial(hx, my + sprH * 0.5, W * 0.6, [alpha(#000000, 0), alpha(#000000, 0.15), alpha(#000008, 0.6)]))
+        for i in range(ceil(W / 260) + 2) {
+          let k = floor(camX / 260) + i
+          let tx = k * 260 + 130
+          if tx > startX + 40 {
+            let tfl = 0.5 + 0.5 * sin(T * 9 + k * 2.1) * sin(T * 5.3 + k)
+            circle(tx, topW - 6, 70 + tfl * 8, fill: radial(tx, topW - 6, 70 + tfl * 8, [alpha(#ffa040, 0.28 + tfl * 0.08), alpha(#ffa040, 0)]))
+            rect(tx - 4, topW - 10, 8, 3, fill: #6a5a48)
+            rect(tx - 2, topW - 7, 4, 6, fill: #3a3028)
+            sprite(flames[floor(T * 9 + k * 1.7) % 3], tx - 5, topW - 24, 2, palette: {O: #ff9a2a, Y: #ffd860, W: #fff8d0, F: #c83c10})
+          }
+        }
+      }
+      }
+
+      // ---- the monster, his Fire, the Gil -------------------------------------
+      translate(mode == "adventure" ? -camX : 0, 0) {
+      if foeShown {
+        let hitNow = T >= fv.hitAt && T - fv.hitAt < 0.25 || fv.hp <= 0 && T >= fv.deadAt
+        let fr = floor(T * (fv.kind == "bat" ? 10 : 3)) % 2 == 0
+        let spr = fv.kind == "goblin" ? (fr ? goblinA : goblinB) : fv.kind == "bat" ? (fr ? batA : batB) : (fr ? slimeA : slimeB)
+        let fpal = hitNow ? {k: #ffffff, G: #ffffff, L: #ffffff, H: #ffffff, r: #ffffff, s: #ffffff, W: #ffffff} : fv.kind == "goblin" ? {k: #140c08, H: #7a5a3a, G: #6ab04a, r: #ff3030, s: #4a2a14, W: #d8d8e0} : fv.kind == "bat" ? {k: #6a4a8a, r: #ff5a5a} : fv.kind == "gold" ? {k: #6a4208, G: #ffd040, L: #fff8c0} : {k: #0a2a14, G: #4ac86a, L: #b8ffc8}
+        let faceL = foePX + foeW / 2 > mageX + sprW / 2
+        if fv.kind != "bat" {
+          translate(foePX + foeW / 2, foePY + foeH) {
+            scale(1, 0.3, 0, 0) {
+              circle(0, 0, foeW * 0.45, fill: alpha(#000000, 0.4))
+            }
+          }
+        }
+        if fv.kind == "gold" && floor(T * 6) % 2 == 0 {
+          rect(foePX + hash(floor(T * 6), 3) * foeW, foePY + hash(floor(T * 6), 4) * foeH, 2, 2, fill: #ffffff)
+        }
+        translate(foePX + (faceL ? foeW : 0), foePY) {
+          scale(faceL ? -1 : 1, 1, 0, 0) {
+            sprite(spr, 0, 0, fsc, palette: fpal)
+          }
+        }
+        // a goblin's hit points
+        if fv.kind == "goblin" && fv.hp > 0 {
+          for k in range(fv.mhp ?? 2) {
+            rect(foePX + foeW / 2 - (fv.mhp ?? 2) * 4 + 1 + k * 8, foePY - 7, 6, 3, fill: k < fv.hp ? #ff5a5a : alpha(#ffffff, 0.25))
+          }
+        }
+        // leaving: it wasn't stopped
+        if fv.hp > 0 && T > fv.until && T < fv.until + 1.2 {
+          text(fv.kind == "gold" ? str.gotAway : str.bye, foePX + foeW / 2, foePY - 10, size: 11, color: #c4ccf4, align: center, font: pixfont)
+        }
+        // he spots it, and the cat hisses
+        if foeLive && fT > 0.3 && fT < 1.6 {
+          text(str.bang, hx, my - 8 + (floor(T * 8) % 2), size: 18, color: #ffe070, align: center, font: pixfont)
+        }
+        if roomy && mode != "adventure" && foeLive && fT > 0.8 && fT < 2.6 {
+          text(str.hiss, catX + 6 * cs, catY - 6, size: 10, color: #ffb0a4, align: center, font: pixfont)
+        }
+      }
+      // the Fire in flight, the burst, the reward
+      if T >= sv.at + 0.1 && T < sv.at + 0.7 {
+        let fp = (T - sv.at - 0.1) / 0.6
+        let fbx = lerp(hx, sv.tx, fp)
+        let fby = lerp(my + 14 * mpx, sv.ty, fp) - sin(fp * 3.1416) * 16
+        circle(fbx, fby, (hasFira ? 16 : 10), fill: radial(fbx, fby, hasFira ? 16 : 10, [alpha(#ffe080, 0.8), alpha(#ff6020, 0)]))
+        sprite(floor(T * 12) % 2 == 0 ? fireA : fireB, fbx - 8, fby - 8, hasFira ? 2 : 1.5, palette: {O: #ff8a20, Y: #ffd860, W: #fff8d0, F: #c83c10})
+      }
+      if T >= sv.at + 0.7 && T < sv.at + 1.5 {
+        let pp = (T - sv.at - 0.7) / 0.8
+        for k in range(8) {
+          let ang = rad(k * 45)
+          circle(sv.tx + cos(ang) * pp * 20, sv.ty + sin(ang) * pp * 12, 3 + pp * 5, fill: alpha(k % 2 == 0 ? #ffd860 : #ff7a30, 0.8 * (1 - pp)))
+        }
+        if sv.crit {
+          text(str.critical, sv.tx + 1, sv.ty - 18 - pp * 10 + 1, size: 13, color: alpha(#201000, 1 - pp), align: center, font: pixfont)
+          text(str.critical, sv.tx, sv.ty - 18 - pp * 10, size: 13, color: alpha(#ff6a4a, 1 - pp), align: center, font: pixfont)
+        }
+      }
+      if foeHere && fv.reward > 0 && fv.hp <= 0 && T >= fv.deadAt && T - fv.deadAt < 2.2 {
+        let gp = (T - fv.deadAt) / 2.2
+        let gtx = fv.x + foeW / 2
+        let gty = fv.y - gp * 22 - (gp < 0.15 ? sin(gp / 0.15 * 3.1416) * 6 : 0)
+        text(str.plusG(fv.reward), gtx + 1, gty + 1, size: fv.kind == "gold" ? 17 : 14, color: alpha(#201000, 1 - gp * gp), align: center, font: pixfont)
+        text(str.plusG(fv.reward), gtx, gty, size: fv.kind == "gold" ? 17 : 14, color: alpha(#ffe070, 1 - gp * gp), align: center, font: pixfont)
+      }
+      // what he says, and an Ether's sparkle
+      if T >= yv.at && T - yv.at < 1.6 {
+        let sp = (T - yv.at) / 1.6
+        text(yv.text, hx + 1, my - 14 - sp * 10 + 1, size: 12, color: alpha(#100820, 1 - sp * sp), align: center, font: pixfont)
+        text(yv.text, hx, my - 14 - sp * 10, size: 12, color: alpha(yv.color, 1 - sp * sp), align: center, font: pixfont)
+        if yv.text == str.plus12 {
+          for k in range(8) {
+            let ep = (sp + hash(k, 120)) % 1
+            rect(floor(hx + (hash(k, 121) - 0.5) * sprW), floor(my + sprH * (1 - ep)), 2 * mpx, 2 * mpx, fill: alpha(#8ae0ff, 1 - ep))
+          }
+        }
+      }
+
+      }
+      if mode != "adventure" {
+      // ---- the calendar's moments ------------------------------------------------
+      // a quest done: a scroll unrolls at the top of the room
+      let qv = D.quest ?? quest
+      if T >= qv.at && T - qv.at < 5 {
+        let qp = T - qv.at
+        let qo = qp < 0.4 ? qp / 0.4 : qp > 4.4 ? (5 - qp) / 0.6 : 1
+        let qw = min(W - 40, 220) * min(1, qp / 0.5)
+        let qx = W / 2 - qw / 2
+        let qy = 10
+        rect(qx, qy, qw, 38, radius: 3, fill: alpha(#f4e8c8, qo))
+        rect(qx - 4, qy - 2, 6, 42, radius: 3, fill: alpha(#c8a870, qo))
+        rect(qx + qw - 2, qy - 2, 6, 42, radius: 3, fill: alpha(#c8a870, qo))
+        if qp > 0.5 {
+          let qn = len(qv.name) > 26 ? sub(qv.name, 0, 25) + "…" : qv.name
+          text(qv.n > 1 ? str.questsN(qv.n) : str.questOne, W / 2, qy + 11, size: 11, color: alpha(#7a3a1a, qo), align: center, font: pixfont)
+          text(str.questPay(qn, qv.n * 15), W / 2, qy + 27, size: 10, color: alpha(#3a2a1a, qo), align: center, font: pixfont)
+        }
+      }
+      if mode == "vigil" && next != null && !next.a {
+        let mins = max(1, floor((next.s - nowS) / 60))
+        let cy = my - 14 + sin(T * 3) * 2
+        text(str.mins(mins), hx + 1, cy + 1, size: 16, color: #100820, align: center, font: pixfont)
+        text(str.mins(mins), hx, cy, size: 16, color: mins <= 10 ? #ffe070 : #ffffff, align: center, font: pixfont)
+        for k in range(6) {
+          let ang = k * 60 + T * 50
+          let dist = crystalW * 0.75 + sin(T * 2 + k) * cpx
+          rect(floor(gx + sin(rad(ang)) * dist), floor(gy - cos(rad(ang)) * dist * 0.6), 3, 3, fill: alpha(k % 2 == 0 ? #fff3b0 : #9af0d0, 0.9))
+        }
+      }
+      if mode == "fire" {
+        let fbx = lerp(hx, gx, 0.5)
+        let fby = my + 4 * mpx
+        if fc > 0.2 && fc < 1.0 {
+          for k in range(6) {
+            let ang = rad(k * 60 + T * 400)
+            rect(floor(hx + cos(ang) * (1 - fc) * 14 * mpx), floor(my + 12 * mpx + sin(ang) * (1 - fc) * 6 * mpx), 2 * mpx, 2 * mpx, fill: k % 2 == 0 ? #ffd860 : #ff7a20)
+          }
+        }
+        if fc > 0.9 && fc < 1.9 {
+          let fp = (fc - 0.9) / 1.0
+          circle(fbx, fby, 30 + fp * 30, fill: radial(fbx, fby, 30 + fp * 30, [alpha(#ffe080, 0.55 * (1 - fp)), alpha(#ff5010, 0)]))
+          let fpx = 3 + fp * 3
+          sprite(floor(T * 10) % 2 == 0 ? fireA : fireB, fbx - 5.5 * fpx, fby - 5.5 * fpx, fpx, palette: {O: alpha(#ff8a20, 1 - fp * 0.8), Y: alpha(#ffd860, 1 - fp * 0.8), W: alpha(#fff8d0, 1 - fp * 0.8), F: alpha(#c83c10, 1 - fp * 0.8)})
+        }
+        if fc < 0.05 {
+          rect(0, 0, width, sceneH, fill: alpha(#ffffff, 0.35))
+        }
+      }
+      if mode == "live" {
+        for k in range(7) {
+          let p = (T * 0.7 + k / 7) % 1
+          let sx = lerp(hx, gx, p)
+          let sy = lerp(hy, gy, p) - sin(p * 3.1416) * 18
+          rect(floor(sx / mpx) * mpx, floor(sy / mpx) * mpx, mpx * 2, mpx * 2, fill: alpha(k % 2 == 0 ? #fff3b0 : #7ddec0, 0.4 + 0.6 * sin(p * 3.1416)))
+        }
+      }
+      if mode == "victory" {
+        text(str.victory, hx + 1, my - hop - 9, size: 13, color: #201000, align: center, font: pixfont)
+        text(str.victory, hx, my - hop - 10, size: 13, color: #ffe070, align: center, font: pixfont)
+        for k in range(5) {
+          let vp = (T * 0.9 + k / 5) % 1
+          let vx = hx + sin(rad(k * 72)) * (14 + vp * 18) * mpx * 0.5
+          rect(floor(vx), floor(my + sprH * 0.4 - vp * 30), 2 * mpx, 2 * mpx, fill: alpha(k % 2 == 0 ? #fff3b0 : #9af0d0, 1 - vp))
+        }
+      }
+      if mode == "dance" {
+        for k in range(3) {
+          let np = (T * 0.5 + k / 3) % 1
+          sprite(note, hx - 3 * mpx + (k - 1) * 16 * mpx + sin(T * 3 + k) * 6, my - 2 * mpx - np * 34, 1.5 * mpx * 0.8, palette: {k: k == 1 ? #ffe070 : #b8f0ff, n: k == 1 ? #ffe070 : #b8f0ff})
+        }
+      }
+      if mode == "meditate" {
+        for k in range(10) {
+          let mp = (T * 0.4 + hash(k, 61)) % 1
+          let ang = rad(hash(k, 62) * 360)
+          let dist = (1 - mp) * 34 * mpx * 0.6
+          rect(floor(hx + sin(ang) * dist), floor(hy + 4 * mpx - cos(ang) * dist * 0.7), 2, 2, fill: alpha(#8ad8ff, mp))
+        }
+      }
+      if alarmNear && mode == "sleep" && !lying {
+        text(str.yawn, hx + sprW * 0.45, my + 6 * mpx, size: 11, color: #c8d4ff, align: start, font: pixfont)
+      }
+      if petting {
+        for k in range(3) {
+          let pp = clamp((T - petAt - k * 0.3) / 1.6, 0, 1)
+          if pp > 0 && pp < 1 {
+            sprite(heart, hx - 3.5 * mpx + (k - 1) * 8 * mpx * 0.7, my - pp * 26, mpx, palette: {k: #4a0a1a, H: #ffd0dc, h: alpha(#ff4a7a, 1 - pp * 0.6)})
+          }
+        }
+      }
+      if lvlFlash {
+        let lp = (T - lvlUpAt) / 2.5
+        circle(hx, hy, 10 + lp * 50, stroke: alpha(#ffe070, 1 - lp), width: 3)
+        text(str.levelUp, hx + 1, my - 16 - lp * 16 + 1, size: 14, color: #201000, align: center, font: pixfont)
+        text(str.levelUp, hx, my - 16 - lp * 16, size: 14, color: #ffe070, align: center, font: pixfont)
+      }
+
+      // ---- visitors ----------------------------------------------------------
+      let cw = floor(T / 150)
+      let ct = T - cw * 150
+      if hash(cw, 31) < 0.6 && ct > 20 && ct < 25 {
+        let cp = (ct - 20) / 5
+        let chx = lerp(-50, W + 10, cp)
+        let chy = sceneH - wall - 17 * mpx - 2
+        sprite(floor(T * 8) % 2 == 0 ? chocoA : chocoB, chx, chy - (floor(T * 8) % 2) * mpx, mpx, palette: {k: #3a2a08, Y: #ffd84a, y: #e0a828, O: #ff9a2a})
+        circle(chx - 4, chy + 16 * mpx, 3 + (floor(T * 8) % 2) * 2, fill: alpha(#c8b8a0, 0.4))
+      }
+      let bw = floor(T / 55)
+      let bt = T - bw * 55
+      if hash(bw, 41) < 0.55 && bt > 8 && bt < 12 {
+        let bp = (bt - 8) / 4
+        sprite(floor(T * 10) % 2 == 0 ? batA : batB, lerp(W + 20, -40, bp), fy + 12 + sin(bt * 6) * 8, 1.8, palette: {k: #2a1a3a, r: #ff3a3a})
+      }
+      if moogleOn {
+        let mk = T >= mailAt ? clamp((T - mailAt) / 1.5, 0, 1) : 1
+        let mgx = hasMoogle ? moogleX + sin(T * 1.3) * 4 : lerp(-40, moogleX, mk)
+        let mgy = moogleY - 6 - abs(sin(T * 3)) * 4
+        sprite(floor(T * 5) % 2 == 0 ? moogleA : moogleB, mgx, mgy, mpx * 0.85, palette: {k: #3a2a3a, W: #fff8f4, p: #e03050, n: #f08aa8, w: #9a6ad0})
+        if mail {
+          sprite(letter, mgx + 3 * mpx, mgy + 11 * mpx, mpx * 0.85, palette: {k: #6a5040, W: #fffaf0, r: #d03030})
+          circle(mgx + 13 * mpx, mgy + 4 * mpx, 7, fill: #d83040)
+          text("${mailCount}", mgx + 13 * mpx, mgy + 4 * mpx, size: 9, color: #ffffff, align: center, bold: true)
+        }
+      }
+
+      // ---- the air: weather, torches, the dark -----------------------------------
+      if rainy {
+        for k in range(6) {
+          let per = 1.1 + hash(k, 52) * 0.8
+          let p = ((T + hash(k, 53) * 3) % per) / per
+          let drx = fx + 10 + hash(k, 51) * (floorW - 20)
+          let land = fy + 14 + hash(k, 54) * (floorH - 24)
+          translate(drx, land + 2) {
+            scale(1, 0.4, 0, 0) {
+              circle(0, 0, 9, fill: alpha(#6aa0d8, 0.25))
+            }
+          }
+          if p < 0.85 {
+            rect(drx - 1, lerp(fy - 6, land, p / 0.85), 2, 6, fill: alpha(#b8dcff, 0.85))
+          } else {
+            let sp = (p - 0.85) / 0.15
+            translate(drx, land) {
+              scale(1, 0.4, 0, 0) {
+                circle(0, 0, 3 + sp * 10, stroke: alpha(#d8ecff, 0.8 * (1 - sp)), width: 1.5)
+              }
+            }
+          }
+        }
+      }
+      if snowy {
+        for k in range(16) {
+          let sy = (Tq * (14 + hash(k, 72) * 10) + hash(k, 71) * sceneH) % sceneH
+          rect(floor(hash(k, 73) * W + sin(Tq * 0.8 + k) * 10), floor(sy), 2 + floor(hash(k, 74) * 2), 2 + floor(hash(k, 74) * 2), fill: alpha(#ffffff, 0.85))
+        }
+      }
+      for k in range(10) {
+        let dyy = (Tq * (6 + hash(k, 7) * 6) + hash(k, 2) * floorH) % floorH
+        rect(floor(fx + hash(k, 1) * floorW), floor(sceneH - wall - dyy), 2, 2, fill: alpha(#ffe6b0, 0.12 + 0.2 * hash(k, 4)))
+      }
+      if night {
+        rect(0, 0, width, sceneH, fill: alpha(#060a28, 0.42))
+      }
+      if rainy {
+        rect(0, 0, width, sceneH, fill: alpha(#0a1a30, 0.12))
+      }
+      rect(0, 0, width, sceneH, fill: radial(width * 0.45, sceneH * 0.5, max(width, sceneH) * 0.72, [alpha(#000000, 0), alpha(#000000, 0.08), alpha(#000000, 0.55)]))
+      // torches last, so their light shows through the night
+      for i in range(roomy ? 0 : 2) {
+        let tx = floor(fx + (altarX - fx) * (roomy ? 0.88 : i == 0 ? 0.22 : 0.68))
+        let fl = 0.5 + 0.5 * sin(Tq * 9 + i * 2.1) * sin(Tq * 5.3 + i)
+        let gut = lowBat && sin(Tq * 2.3 + i * 4) > 0.85
+        let tr = (46 + fl * 6) * (night ? 1.5 : 1)
+        circle(tx, topW - 6, tr, fill: radial(tx, topW - 6, tr, [alpha(#ffa040, (0.26 + fl * 0.08) * torchLit * (gut ? 0.2 : 1)), alpha(#ffa040, 0)]))
+        rect(tx - 4, topW - 10, 8, 3, fill: #6a5a48)
+        rect(tx - 2, topW - 7, 4, 6, fill: #3a3028)
+        if !gut {
+          sprite(flames[floor(Tq * 9 + i * 1.7) % 3], tx - (lowBat ? 3 : 5), topW - (lowBat ? 18 : 24), lowBat ? 1.2 : 2, palette: {O: #ff9a2a, Y: #ffd860, W: #fff8d0, F: #c83c10})
+        }
+      }
+      // a tap on the crystal casts: a ring of sparks and a white flash
+      if casting {
+        let ct2 = T - castAt
+        for k in range(10) {
+          let ang = rad(k * 36 + ct2 * 280)
+          let dist = (6 + ct2 * 22) * mpx
+          rect(floor((hx + cos(ang) * dist) / mpx) * mpx, floor((my + sprH * 0.45 + sin(ang) * dist * 0.55) / mpx) * mpx, mpx * 2, mpx * 2, fill: alpha(k % 2 == 0 ? #fff3b0 : #7ddec0, 1 - ct2 / 1.3))
+        }
+        if ct2 < 0.25 {
+          rect(0, 0, width, sceneH, fill: alpha(#ffffff, 0.5 * (1 - ct2 / 0.25)))
+        }
+      }
+      } else {
+      // ---- out there: hearts, Ethers, the way to the boss, the loot ---------
+      for i in range(av.maxHp) {
+        sprite(heart, fx + 2 + i * 12, 8, 1.5, palette: {k: #2a0a10, H: i < av.hp ? #ffd0dc : #6a5060, h: i < av.hp ? #ff4a6a : #3a2a34})
+      }
+      rect(fx + 4, 26, 3, 3, fill: #8a5a2a)
+      rect(fx + 4.5, 28, 2, 3, fill: alpha(#7af0ff, 0.8))
+      circle(fx + 5.5, 34, 4, fill: ethers > 0 ? #7af0ff : #4a5a6a)
+      text(str.times(ethers), fx + 13, 33, size: 11, color: ethers > 0 ? #f8f8ff : #8a90b8, align: start, font: pixfont)
+      let px0 = W * 0.3
+      let px1 = hbX - 22
+      let pk = clamp((advPX - startX) / (bossGateX - startX), 0, 1)
+      rect(px0, 10, px1 - px0, 5, radius: 2, fill: alpha(#000020, 0.55))
+      rect(px0, 10, (px1 - px0) * pk, 5, radius: 2, fill: #ffe070)
+      circle(px0 + (px1 - px0) * pk, 12.5, 4, fill: #f8f8ff)
+      circle(px1 + 9, 12, 5, fill: #d84a4a)
+      rect(px1 + 7, 10, 1.5, 1.5, fill: #10080c)
+      rect(px1 + 10, 10, 1.5, 1.5, fill: #10080c)
+      rect(hbX, hbY, 50, 18, radius: 4, fill: alpha(#000020, 0.6))
+      rect(hbX, hbY, 50, 18, radius: 4, stroke: #f4f4fc, width: 1)
+      text(str.goHome, hbX + 25, hbY + 9, size: 10, color: #f8f8ff, align: center, font: pixfont)
+      text(str.plusG(av.gil), hbX + 50, hbY + 32, size: 12, color: #ffe070, align: end, font: pixfont)
+      if (av.bonus ?? 1) > 1 {
+        text(str.freeBonus, hbX + 50, hbY + 48, size: 10, color: #8ae0ff, align: end, font: pixfont)
+      }
+      if advT < 4 {
+        let la = advT < 0.6 ? 0 : 1 - clamp((advT - 3) / 1, 0, 1)
+        text(dg.name, W / 2 + 1, sceneH * 0.4 + 1, size: 17, color: alpha(#100820, la), align: center, font: pixfont)
+        text(dg.name, W / 2, sceneH * 0.4, size: 17, color: alpha(#ffffff, la), align: center, font: pixfont)
+        text(str.walkHint, W / 2, sceneH * 0.4 + 20, size: 10, color: alpha(#c4ccf4, la), align: center, font: pixfont)
+      }
+      if bossShown && av.bHp > 0 {
+        text(bossName, px0, 30, size: 11, color: #ffb0a4, align: start, font: pixfont)
+        rect(px0, 37, px1 - px0, 5, radius: 2, fill: alpha(#000020, 0.55))
+        rect(px0, 37, (px1 - px0) * av.bHp / av.bMax, 5, radius: 2, fill: #ff5a5a)
+      }
+      if (av.bDeadAt ?? -100) > -50 && T >= av.bDeadAt && T - av.bDeadAt < 2.6 {
+        let wp = (T - av.bDeadAt) / 2.6
+        text(str.defeated(bossName), W / 2 + 1, sceneH * 0.3 + 1, size: 15, color: alpha(#100820, 1 - wp * wp), align: center, font: pixfont)
+        text(str.defeated(bossName), W / 2, sceneH * 0.3, size: 15, color: alpha(#ffe070, 1 - wp * wp), align: center, font: pixfont)
+      }
+      if T >= av.hurtAt && T - av.hurtAt < 0.8 {
+        rect(0, 0, width, sceneH, fill: alpha(#ff2020, 0.22 * (1 - (T - av.hurtAt) / 0.8)))
+      }
+      }
+      // the fade through the door, out and back
+      let fadeA = mode == "leave" ? clamp((T - (av.at - 0.6)) / 0.6, 0, 1) : mode == "adventure" ? max(1 - clamp(advT / 0.6, 0, 1), clamp((T - (av.endAt - 0.6)) / 0.6, 0, 1)) : mode == "return" ? 1 - clamp((T - av.endAt) / 0.6, 0, 1) : 0
+      if fadeA > 0 {
+        rect(0, 0, width, sceneH, fill: alpha(#000000, fadeA))
+      }
+     }
+
+      // ---- the menu window: the omen, his level and his MP ----
+      rect(0, sceneH, width, height - sceneH, fill: #04040c)
+      rect(4, wy, ww, wh, radius: 6, fill: linear(0, wy, 0, wy + wh, [#4a6ce4, #2a40b4, #121e74]))
+      rect(5, wy + 1, ww - 2, wh - 2, radius: 5, stroke: #f4f4fc, width: 2)
+      rect(8, wy + 4, ww - 8, wh - 8, radius: 3, stroke: alpha(#9aa4d8, 0.7), width: 1)
+      let nudge = live || soon ? floor((0.5 + 0.5 * sin(T * 9)) * 3) : 0
+      sprite(hand, 14 + nudge, wy + wh * 0.3 - 9, 2, palette: {k: #10102a, W: #f8f8ff, G: #a8acc8})
+      text(showA, textX + 1, wy + wh * 0.3 + 1, size: size, color: #0a0c30, align: start, font: pixfont)
+      text(showA, textX, wy + wh * 0.3, size: size, color: ink, align: start, font: pixfont)
+      text(showB, textX + 1, wy + wh * 0.7 + 1, size: size - 2, color: #0a0c30, align: start, font: pixfont)
+      text(showB, textX, wy + wh * 0.7, size: size - 2, color: quiet, align: start, font: pixfont)
+      if joinNow {
+        let jy = wy + wh * 0.7 - 10
+        rect(joinX, jy, joinW, 20, radius: 3, fill: live ? #2a8a4a : #1e6a3a)
+        rect(joinX, jy, joinW, 20, radius: 3, stroke: #f4f4fc, width: 1)
+        text(str.joinBig, joinX + joinW / 2, jy + 10, size: 12, color: #f8f8ff, align: center, font: pixfont)
+      }
+      rect(rx - 8, wy + 8, 1, wh - 16, fill: alpha(#9aa4d8, 0.5))
+      text(str.lvTight(level), rx, wy + wh * 0.3, size: 12, color: lvlFlash && floor(T * 8) % 2 == 0 ? #ffffff : #ffe070, align: start, font: pixfont)
+      text(str.gilTight(gil), rx + 72, wy + wh * 0.3, size: 12, color: #f8f8ff, align: end, font: pixfont)
+      text(str.mpLabel, rx, wy + wh * 0.7, size: 11, color: #c4ccf4, align: start, font: pixfont)
+      let mpk = clamp(mpNow / maxMp, 0, 1)
+      rect(rx + 20, wy + wh * 0.7 - 3, 52, 6, radius: 1, fill: #0a1040)
+      rect(rx + 20, wy + wh * 0.7 - 3, 52 * mpk, 6, radius: 1, fill: mpNow < fireCost ? #ff6a5a : linear(rx + 20, 0, rx + 72, 0, [#3a7aff, #8ae0ff]))
+      if charging {
+        let cp = T % 1.5 / 1.5
+        rect(rx + 20 + 52 * mpk * cp, wy + wh * 0.7 - 3, 5, 6, fill: alpha(#ffffff, 0.6))
+      }
+    }
+  }
+  }
+
+  // The screen is the game's menu: blue windows, a portrait, and four pages.
+  screen {
+    title: str.screenTitle
+    Column {
+      gap: 12
+      padding: 10
+      scroll: true
+
+      // the party window: his portrait, level, XP and Gil
+      Row {
+        gap: 12
+        padding: 12
+        align: center
+        background: winFill
+        border: 2
+        borderColor: #f4f4fc
+        radius: 6
+        Canvas {
+          width: 72
+          height: 96
+          let blink = time % 4.3 < 0.15
+          sprite(head, 0, 0, 3, palette: pal)
+          sprite(live ? bodyCast : bodyFront, 0, 48, 3, palette: blink ? palShut : pal)
+          if job == "white" {
+            sprite(hoodSides, 0, 48, 3, palette: pal)
+          }
+        }
+        Column {
+          weight: 1
+          gap: 4
+          Row {
+            Text { text: jobName; font: pixfont; fontSize: 15; color: #f8f8ff; weight: 1 }
+            Text { text: str.lv(level); font: pixfont; fontSize: 15; color: #ffe070 }
+          }
+          Text { text: doingText; font: pixfont; fontSize: 12; color: #c4ccf4 }
+          Progress { value: xp - prevXp; max: nextXp - prevXp; color: #8ae0ff; track: #0a1040 }
+          Row {
+            Text { text: str.xpOf(xp - prevXp, nextXp - prevXp); font: pixfont; fontSize: 11; color: #c4ccf4; weight: 1 }
+            Text { text: str.gil(gil); font: pixfont; fontSize: 13; color: #ffe070 }
+          }
+        }
+      }
+
+      // the command row, as in the game's menu
+      Row {
+        gap: 6
+        padding: 8
+        background: winFill
+        border: 2
+        borderColor: #f4f4fc
+        radius: 6
+        for t in [{id: "omen", name: str.tabOmen}, {id: "status", name: str.tabStatus}, {id: "shop", name: str.tabShop}, {id: "news", name: newsUnread ? str.tabNewsNew : str.tabNews}, {id: "config", name: str.tabConfig}] {
+          Box {
+            weight: 1
+            padding: 6
+            radius: 4
+            background: tab == t.id ? alpha(#000020, 0.4) : alpha(#000020, 0)
+            onTap: tab = t.id
+            Text { text: tab == t.id ? str.mark(t.name) : t.name; font: pixfont; fontSize: 13; color: tab == t.id ? #ffe070 : #f8f8ff; align: center }
+          }
+        }
+      }
+
+      if tab == "omen" {
+        Column {
+          gap: 8
+          padding: 14
+          background: winFill
+          border: 2
+          borderColor: #f4f4fc
+          radius: 6
+          if !calOn {
+            Text { text: str.crystalSleepsTitle; font: pixfont; fontSize: 15; color: #f8f8ff }
+            Text { text: str.crystalSleepsBody; font: pixfont; fontSize: 13; color: #c4ccf4 }
+            Button { text: str.wake; color: #ffe070; onTap: calendar("request") }
+          } else {
+            if loading {
+              Text { text: str.scrying; font: pixfont; fontSize: 14; color: #c4ccf4 }
+            } else if next == null {
+              Text { text: str.nothingAhead; font: pixfont; fontSize: 14; color: #c4ccf4 }
+            } else {
+              // tap it to open it in the calendar app; the place opens in maps
+              Column {
+                gap: 8
+                onTap: calendar("open", next.id)
+                Text { text: whenLine; font: pixfont; fontSize: 13; color: live || soon ? #ffe070 : #c4ccf4; maxLines: 1 }
+                Text { text: next.t; font: pixfont; fontSize: 20; color: #f8f8ff }
+                if len(calNames) > 1 && next.c != null && next.c != "" {
+                  Text { text: next.c; font: pixfont; fontSize: 12; color: #c4ccf4; maxLines: 1 }
+                }
+              }
+              if next.l != "" {
+                Box {
+                  onTap: url("geo:0,0?q=" + enc(next.l))
+                  Text { text: str.place(next.l); font: pixfont; fontSize: 12; color: #8ae0ff; maxLines: 2 }
+                }
+              }
+              Row {
+                gap: 8
+                if (next.j ?? "") != "" {
+                  Column {
+                    padding: 8
+                    radius: 4
+                    background: joinNow ? #2a8a4a : alpha(#000020, 0.4)
+                    border: 1
+                    borderColor: #f4f4fc
+                    onTap: url(next.j)
+                    Text { text: str.joinBtn; font: pixfont; fontSize: 13; color: #f8f8ff }
+                  }
+                }
+                Column {
+                  padding: 8
+                  radius: 4
+                  background: alpha(#000020, 0.4)
+                  border: 1
+                  borderColor: #f4f4fc
+                  onTap: calendar("open", next.id)
+                  Text { text: str.openBtn; font: pixfont; fontSize: 13; color: #f8f8ff }
+                }
+              }
+            }
+          }
+        }
+        // the day's quest log: today's events, the free time between them,
+        // what's done dimmed and what's now marked
+        if calOn && !loading && len(todays) > 0 {
+          Column {
+            gap: 6
+            padding: 14
+            background: winFill
+            border: 2
+            borderColor: #f4f4fc
+            radius: 6
+            Text { text: str.today; font: pixfont; fontSize: 13; color: #ffe070 }
+            for e in todayAll {
+              Row {
+                gap: 8
+                onTap: calendar("open", e.id)
+                Text { text: str.allDay; font: pixfont; fontSize: 12; color: #c4ccf4; width: 104; maxLines: 1 }
+                Text { text: e.t; font: pixfont; fontSize: 12; color: #f8f8ff; weight: 1; maxLines: 1 }
+              }
+            }
+            if len(todayTimed) > 0 && now < todayTimed[0].s {
+              Text { text: str.freeUntil(fmtTime(todayTimed[0].s, "HH:mm"), fmtDuration(todayTimed[0].s - now)); font: pixfont; fontSize: 12; color: #8ae0ff; maxLines: 1 }
+            }
+            for e in todayTimed {
+              let prevEnd = todayTimed.filter(x => x.s < e.s).map(x => x.e).sort().last()
+              let gap = prevEnd == null ? -1 : max(0, e.s - prevEnd)
+              if gap >= 900 {
+                let freeHere = now >= e.s - gap && now < e.s
+                Text { text: freeHere ? str.freeNow(fmtTime(e.s, "HH:mm"), fmtDuration(e.s - now)) : str.freeGap(fmtTime(e.s - gap, "HH:mm"), fmtTime(e.s, "HH:mm"), fmtDuration(gap)); font: pixfont; fontSize: 12; color: freeHere ? #8ae0ff : e.s <= now ? #7880b0 : #a4e8c4; maxLines: 1 }
+              }
+              let done = e.e <= now
+              let onNow = e.s <= now && e.e > now
+              Row {
+                gap: 8
+                onTap: calendar("open", e.id)
+                Text { text: str.clockSpan(onNow ? str.nowMark : str.padMark, fmtTime(e.s, "HH:mm"), fmtTime(e.e, "HH:mm")); font: pixfont; fontSize: 12; color: onNow ? #ffe070 : done ? #7880b0 : #c4ccf4; width: 104; maxLines: 1 }
+                Text { text: len(calNames) > 1 && e.c != null && e.c != "" ? str.joinCal(e.t, e.c) : e.t; font: pixfont; fontSize: 12; color: onNow ? #ffe070 : done ? #7880b0 : #f8f8ff; weight: 1; maxLines: 1 }
+                if (e.j ?? "") != "" && !done {
+                  Column {
+                    onTap: url(e.j)
+                    Text { text: str.join; font: pixfont; fontSize: 12; color: #8ae0ff }
+                  }
+                }
+              }
+            }
+            if len(todayTimed) > 0 && now >= dayEnd {
+              Text { text: str.freeRest; font: pixfont; fontSize: 12; color: #8ae0ff; maxLines: 1 }
+            }
+          }
+        }
+        let later = upcoming.filter(e => e.d != today).take(7)
+        if calOn && !loading && len(later) > 0 {
+          Column {
+            gap: 6
+            padding: 14
+            background: winFill
+            border: 2
+            borderColor: #f4f4fc
+            radius: 6
+            Text { text: str.comingDays; font: pixfont; fontSize: 13; color: #ffe070 }
+            for e in later {
+              let label = e.a ? str.dateAll(fmtTime(parseTime(e.d), "EEE d MMM")) : fmtTime(e.s, "EEE d MMM  HH:mm")
+              Row {
+                gap: 8
+                align: center
+                onTap: calendar("open", e.id)
+                Text { text: label; font: pixfont; fontSize: 12; color: #c4ccf4; width: 136; maxLines: 1 }
+                Text { text: len(calNames) > 1 && e.c != null && e.c != "" ? str.joinCal(e.t, e.c) : e.t; font: pixfont; fontSize: 12; color: #f8f8ff; weight: 1; maxLines: 1 }
+              }
+            }
+          }
+        }
+      }
+
+      if tab == "status" {
+        Column {
+          gap: 6
+          padding: 14
+          background: winFill
+          border: 2
+          borderColor: #f4f4fc
+          radius: 6
+          Text { text: str.record; font: pixfont; fontSize: 13; color: #ffe070 }
+          for r in [[str.recLevel, "${level}"], [str.recXp, "${xp}"], [str.recGil, "${gil}"], [str.recWins, "${wins}"], [str.recTrophies, str.trophyCount(len(trophies))], [str.recHerbs, "${herbs}"], [str.mpLabel, str.mpOf(floor(mpNow), maxMp)], [str.recFire, str.fireCostLine(fireCost)], [str.recEthers, str.etherCount(ethers)]] {
+            Row {
+              Text { text: r[0]; font: pixfont; fontSize: 13; color: #c4ccf4; weight: 1 }
+              Text { text: r[1]; font: pixfont; fontSize: 13; color: #f8f8ff }
+            }
+          }
+          if ethers > 0 {
+            Button {
+              text: mpNow < maxMp ? str.drinkEther : str.mpFull
+              color: mpNow < maxMp ? #8ae0ff : #8a90b8
+              onTap: {
+                if mpNow < maxMp {
+                  ethers = ethers - 1
+                  mp = min(maxMp, mpNow + 12)
+                  say = {at: T, text: str.plus12, color: #8ae0ff}
+                }
+              }
+            }
+          }
+          Text { text: str.lore; font: pixfont; fontSize: 11; color: #c4ccf4 }
+        }
+        Column {
+          gap: 8
+          padding: 14
+          background: winFill
+          border: 2
+          borderColor: #f4f4fc
+          radius: 6
+          Text { text: str.jobLabel; font: pixfont; fontSize: 13; color: #ffe070 }
+          for j in jobs {
+            Box {
+              padding: 6
+              radius: 4
+              background: job == j.id ? alpha(#000020, 0.4) : alpha(#000020, 0)
+              onTap: job = j.id
+              Text { text: job == j.id ? str.mark(j.name) : j.name; font: pixfont; fontSize: 14; color: job == j.id ? #ffe070 : #f8f8ff }
+            }
+          }
+          Text { text: str.robeLabel; font: pixfont; fontSize: 13; color: #ffe070 }
+          for r in robes {
+            Box {
+              padding: 6
+              radius: 4
+              background: robe == r.id ? alpha(#000020, 0.4) : alpha(#000020, 0)
+              onTap: robe = r.id
+              Text { text: robe == r.id ? str.mark(r.name) : r.name; font: pixfont; fontSize: 14; color: robe == r.id ? #ffe070 : #f8f8ff }
+            }
+          }
+        }
+      }
+
+      if tab == "shop" {
+        Column {
+          gap: 8
+          padding: 14
+          background: winFill
+          border: 2
+          borderColor: #f4f4fc
+          radius: 6
+          Row {
+            Text { text: str.shop; font: pixfont; fontSize: 13; color: #ffe070; weight: 1 }
+            Text { text: str.gil(gil); font: pixfont; fontSize: 13; color: #f8f8ff }
+          }
+          for it in shop {
+            let have = it.kind != "item" && indexOf(owned, it.id) >= 0
+            let worn = it.id == job || it.id == robe || (it.kind != "job" && it.kind != "robe" && have)
+            let canBuy = gil >= it.price && (it.kind != "item" || ethers < 3)
+            Row {
+              gap: 8
+              align: center
+              Column {
+                weight: 1
+                gap: 2
+                Text { text: it.name; font: pixfont; fontSize: 14; color: #f8f8ff }
+                Text { text: have ? (worn ? (it.kind == "spell" ? str.learned : str.equipped) : str.owned) : it.kind == "item" ? str.itemStock(it.price, ethers) : str.priceG(it.price); font: pixfont; fontSize: 11; color: have ? #8ae0ff : canBuy ? #ffe070 : #8a90b8 }
+              }
+              if !have {
+                Button {
+                  text: str.buy
+                  color: canBuy ? #ffe070 : #8a90b8
+                  onTap: {
+                    if canBuy {
+                      gil = gil - it.price
+                      if it.kind == "item" { ethers = ethers + 1 } else { owned = owned + [it.id] }
+                      if it.kind == "job" { job = it.id }
+                      if it.kind == "robe" { robe = it.id }
+                    }
+                  }
+                }
+              } else if !worn {
+                Button {
+                  text: str.equip
+                  color: #8ae0ff
+                  onTap: {
+                    if it.kind == "job" { job = it.id }
+                    if it.kind == "robe" { robe = it.id }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+
+      if tab == "news" {
+        for n in news {
+          Column {
+            gap: 6
+            padding: 14
+            background: winFill
+            border: 2
+            borderColor: #f4f4fc
+            radius: 6
+            Row {
+              Text { text: str.versionOf(n.v); font: pixfont; fontSize: 13; color: #ffe070; weight: 1 }
+              Text { text: n.date; font: pixfont; fontSize: 11; color: #c4ccf4 }
+            }
+            for it in n.items {
+              Text { text: str.bullet(it); font: pixfont; fontSize: 12; color: #f8f8ff }
+            }
+          }
+        }
+      }
+
+      if tab == "config" {
+        Column {
+          gap: 8
+          padding: 14
+          background: winFill
+          border: 2
+          borderColor: #f4f4fc
+          radius: 6
+          if !calOn {
+            Text { text: str.wake; font: pixfont; fontSize: 15; color: #ffe070 }
+            Text { text: str.crystalReads; font: pixfont; fontSize: 13; color: #dfe4ff }
+            Button { text: str.wake; color: #ffe070; onTap: calendar("request") }
+          } else {
+            Text { text: str.bound; font: pixfont; fontSize: 13; color: #ffe070 }
+            if len(calNames) == 0 {
+              Text { text: str.noCalendars; font: pixfont; fontSize: 12; color: #c4ccf4 }
+            }
+            for nm in calNames {
+              Text { text: str.bullet(nm); font: pixfont; fontSize: 13; color: #f8f8ff; maxLines: 1 }
+            }
+            Text { text: str.hideCalendar; font: pixfont; fontSize: 12; color: #c4ccf4 }
+          }
+          Row {
+            gap: 8
+            Button { text: str.openCalendar; color: #ffe070; onTap: calendar("open") }
+          }
+        }
+        Column {
+          gap: 8
+          padding: 14
+          background: winFill
+          border: 2
+          borderColor: #f4f4fc
+          radius: 6
+          Text { text: str.birthday; font: pixfont; fontSize: 13; color: #ffe070 }
+          Text { text: birthday == "" ? str.cakeHint : str.cakeSet(birthday); font: pixfont; fontSize: 12; color: #c4ccf4 }
+          Box {
+            padding: 10
+            background: alpha(#000020, 0.45)
+            border: 1
+            borderColor: #9aa4d8
+            radius: 4
+            Input {
+              text: bdDraft
+              color: #f8f8ff
+              underline: false
+              placeholder: str.monthDay
+              onChange: { bdDraft = value; bdErr = "" }
+              onSubmit: {
+                let raw = trim(bdDraft)
+                if match(raw, "^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$") == null {
+                  bdErr = str.badDate
+                } else {
+                  birthday = raw
+                  bdDraft = ""
+                }
+              }
+            }
+          }
+          if bdErr != "" {
+            Text { text: bdErr; font: pixfont; fontSize: 12; color: #ffb0a4 }
+          }
+          Row {
+            gap: 8
+            Button {
+              text: str.save
+              color: #ffe070
+              onTap: {
+                let raw = trim(bdDraft)
+                if match(raw, "^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$") == null {
+                  bdErr = str.badDate
+                } else {
+                  birthday = raw
+                  bdDraft = ""
+                }
+              }
+            }
+            if birthday != "" {
+              Button { text: str.clear; color: red; onTap: birthday = "" }
+            }
+          }
+        }
+        Column {
+          gap: 6
+          padding: 14
+          background: winFill
+          border: 2
+          borderColor: #f4f4fc
+          radius: 6
+          Text { text: str.noticesTitle; font: pixfont; fontSize: 13; color: #ffe070 }
+          Text { text: str.notices; font: pixfont; fontSize: 12; color: #c4ccf4 }
+        }
+      }
+    }
+  }
+}

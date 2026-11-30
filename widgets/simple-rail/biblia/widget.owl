@@ -6,7 +6,7 @@ widget "bíblia" {
   meta {
     owl: 12
     description: "Versículos de incentivo e fé, um novo a cada 5 minutos: Almeida (ACF) em português ou King James (KJV) em inglês, conforme o idioma. Toque para ler o capítulo, navegar e sortear outro"
-    version: "1.1"
+    version: "1.1.1"
     license: "MIT"
     category: "media"
   }
@@ -54,7 +54,7 @@ widget "bíblia" {
         jq -r 'to_entries[] | .key as $b | .value.abbrev as $a | .value.chapters | to_entries[] | .key as $c | .value | to_entries[] | [$b + 1, $a, $c + 1, .key + 1, .value] | @tsv' > "$f.tmp" &&
         [ -s "$f.tmp" ] && mv "$f.tmp" "$f"
     fi
-    wc -l < "$f"
+    if [ -s "$f" ]; then wc -l < "$f"; else echo 0; fi
   """) every 1h timeout 60s
 
 
@@ -81,7 +81,7 @@ widget "bíblia" {
   let words = ok ? f[5] : null
   let n = len(words ?? "")
   let big = (tileWidth ?? 400) * (tileHeight ?? 200) / 1000
-  let size = clamp(sqrt(big * 900 / max(n, 40)), 12, 22)
+  let size = clamp(sqrt(big * 900 / max(n, 40)), 12, 30)
 
   // The chapter open on the screen: the line of a verse in it (0 = the one on the tile), with
   // the first lines of the chapters before and after it, then the chapter's verses.

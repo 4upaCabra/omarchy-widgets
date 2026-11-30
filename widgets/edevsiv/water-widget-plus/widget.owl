@@ -1,18 +1,18 @@
-widget "water" {
+widget "water-plus" {
   size: 3x1
   minSize: 3x1
   padding: 0
   // A água sobe e respinga: mais rápido durante a animação após o toque
   fps: since < 0.8 || time - bubbleAt < 1.2 || time - flipAt < 0.5 ? 30 : 8
 
-  meta { owl: 23; description: "Hydration tracker in pixel art: tap to log 250 ml cups, 7-day chart, adjustable daily goal. Source: https://github.com/edevsiv/water_widget_plus"; version: "2.2"; license: "MIT"; category: "sport" }
+  meta { owl: 23; description: "Hydration tracker in pixel art based on islate1/water: tap to log 250 ml cups, 7-day chart, adjustable daily goal. Source: https://github.com/edevsiv/water_widget_plus"; version: "2.3"; license: "MIT"; category: "sport" }
   requires { pacman: [] }
 
   // nenhum comando de sistema é usado: apenas clock e dados do aparelho
   // textos em pt-BR; "en" é o fallback usado enquanto o aparelho estiver em inglês
   strings {
-    en { title: "WATER"; unit: "ML"; days: "MTWTFSS" }
-    pt { title: "ÁGUA"; unit: "ML"; days: "STQQSSD" }
+    en { title: "WATER"; unit: "ML"; days: "MTWTFSS"; goal: "GOAL" }
+    pt { title: "ÁGUA"; unit: "ML"; days: "STQQSSD"; goal: "META" }
   }
 
   source now = clock every 30s
@@ -84,7 +84,8 @@ widget "water" {
     "L": ["a..", "a..", "a..", "a..", "aaa"], "M": ["a.a", "aaa", "a.a", "a.a", "a.a"], "R": ["aa.", "a.a", "aa.", "a.a", "a.a"],
     "S": ["aaa", "a..", "aaa", "..a", "aaa"], "T": ["aaa", ".a.", ".a.", ".a.", ".a."], "W": ["a.a", "a.a", "aaa", "aaa", "a.a"],
     "Á": [".a.", "aaa", "a.a", "aaa", "a.a"], "G": ["aaa", "a..", "a.a", "a.a", "aaa"], "U": ["a.a", "a.a", "a.a", "a.a", "aaa"],
-    "D": ["aa.", "a.a", "a.a", "a.a", "aa."], "Q": ["aaa", "a.a", "a.a", "a.a", ".aa"]
+    "D": ["aa.", "a.a", "a.a", "a.a", "aa."], "Q": ["aaa", "a.a", "a.a", "a.a", ".aa"],
+    "O": ["aaa", "a.a", "a.a", "a.a", "aaa"]
   }
 
   let ml = str(glasses * 250)
@@ -97,7 +98,7 @@ widget "water" {
   let glyphs = flatten(labels.map(l => range(len(l.s)).map(i => {g: get(FONT, sub(l.s, i, i + 1), null), x: l.x + i * 4 * l.p, y: l.y, p: l.p, c: l.c})))
   let goalMl = str(goal * 250)
   let backGlyphs = flatten([
-    {s: "META", x: 19, y: 3, p: 1, c: mix(foreground, muted, 0.5)},
+    {s: str.goal, x: 19, y: 3, p: 1, c: mix(foreground, muted, 0.5)},
     {s: goalMl, x: 19, y: 10, p: 2, c: accent},
     {s: str.unit, x: 19 + len(goalMl) * 8, y: 15, p: 1, c: muted}
   ].map(l => range(len(l.s)).map(i => {g: get(FONT, sub(l.s, i, i + 1), null), x: l.x + i * 4 * l.p, y: l.y, p: l.p, c: l.c})))

@@ -2,7 +2,7 @@ app "mahjong" {
   meta {
     owl: 27
     description: "16-bit pixel-art Mahjong Solitaire with 2-slot tray, skills and anonymous League rankings (only random editable nickname and score, zero personal data)"
-    version: "2.1"
+    version: "2.1.1"
     license: "MIT"
     category: "games"
   }
@@ -165,7 +165,7 @@ app "mahjong" {
 
   source modes = android.modes
   source remoteRank = http("https://pixel-mahjong-rank.pixel-mahjong.workers.dev/rank") every 2m json
-  fps: mode == "play" && (len(fx) > 0 || len(pops) > 0 || len(hintIds) > 0) ? 60 : (modes.saver ? 10 : 24)
+  fps: mode == "play" && (len(fx) > 0 || len(pops) > 0 || len(hintIds) > 0) ? 60 : (modes.saver ? 1 : 2)
 
   // 16-bit pixel-art app icon: a jade mahjong tile with a red dragon.
   icon: """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" shape-rendering="crispEdges">

@@ -1,0 +1,490 @@
+widget "falar" {
+  size: 6x5
+  minSize: 6x5
+  meta {
+    owl: 12
+    description: "Prancha de comunicação: toque nas figuras para montar a frase e dê play para ouvir."
+    version: "2.4"
+    license: "MIT"
+    category: "productivity"
+  }
+  requires { pacman: ["bash", "espeak-ng", "libpulse", "procps-ng"] }
+  let figuras = [
+    { emoji: "👩", palavra: "mãe", cat: "pessoas", tipo: "pessoa", cor: yellow, atalho: true },
+    { emoji: "👨", palavra: "pai", cat: "pessoas", tipo: "pessoa", cor: yellow, atalho: true },
+    { emoji: "🧒", palavra: "eu", cat: "pessoas", tipo: "pessoa", cor: yellow },
+    { emoji: "🧑", palavra: "você", cat: "pessoas", tipo: "pessoa", cor: yellow },
+    { emoji: "👵", palavra: "vovó", cat: "pessoas", tipo: "pessoa", cor: yellow },
+    { emoji: "👴", palavra: "vovô", cat: "pessoas", tipo: "pessoa", cor: yellow },
+    { emoji: "🙏", palavra: "quero", cat: "acoes", tipo: "verbo", cor: green, atalho: true },
+    { emoji: "🚪", palavra: "sair", cat: "acoes", tipo: "verbo", cor: green },
+    { emoji: "🧸", palavra: "brincar", cat: "acoes", tipo: "verbo", cor: green },
+    { emoji: "🚶", palavra: "passear", cat: "acoes", tipo: "verbo", cor: green },
+    { emoji: "🏃", palavra: "correr", cat: "acoes", tipo: "verbo", cor: green },
+    { emoji: "🤸", palavra: "pular", cat: "acoes", tipo: "verbo", cor: green },
+    { emoji: "🎤", palavra: "cantar", cat: "acoes", tipo: "verbo", cor: green },
+    { emoji: "💃", palavra: "dançar", cat: "acoes", tipo: "verbo", cor: green },
+    { emoji: "📖", palavra: "ler", cat: "acoes", tipo: "verbo", cor: green },
+    { emoji: "✏️", palavra: "desenhar", cat: "acoes", tipo: "verbo", cor: green },
+    { emoji: "🎨", palavra: "pintar", cat: "acoes", tipo: "verbo", cor: green },
+    { emoji: "🎮", palavra: "jogar", cat: "acoes", tipo: "verbo", cor: green },
+    { emoji: "📚", palavra: "estudar", cat: "acoes", tipo: "verbo", cor: green },
+    { emoji: "🗣️", palavra: "falar", cat: "acoes", tipo: "verbo", cor: green },
+    { emoji: "👂", palavra: "ouvir", cat: "acoes", tipo: "verbo", cor: green },
+    { emoji: "🤝", palavra: "ajudar", cat: "acoes", tipo: "verbo", cor: green },
+    { emoji: "🤗", palavra: "abraçar", cat: "acoes", tipo: "verbo", cor: green },
+    { emoji: "⏰", palavra: "acordar", cat: "rotina", tipo: "verbo", cor: green },
+    { emoji: "🛏️", palavra: "levantar", cat: "rotina", tipo: "verbo", cor: green },
+    { emoji: "🛁", palavra: "banho", cat: "rotina", tipo: "verbo", cor: green, atalho: true },
+    { emoji: "🪥", palavra: "escovar", cat: "rotina", tipo: "verbo", cor: green },
+    { emoji: "🧼", palavra: "lavar", cat: "rotina", tipo: "verbo", cor: green },
+    { emoji: "💇", palavra: "pentear", cat: "rotina", tipo: "verbo", cor: green },
+    { emoji: "👕", palavra: "vestir", cat: "rotina", tipo: "verbo", cor: green },
+    { emoji: "👟", palavra: "calçar", cat: "rotina", tipo: "verbo", cor: green },
+    { emoji: "🍽️", palavra: "comer", cat: "rotina", tipo: "verbo", cor: green, atalho: true },
+    { emoji: "🥤", palavra: "beber", cat: "rotina", tipo: "verbo", cor: green },
+    { emoji: "😴", palavra: "dormir", cat: "rotina", tipo: "verbo", cor: green },
+    { emoji: "🚽", palavra: "xixi", cat: "rotina", tipo: "coisa", cor: orange },
+    { emoji: "💊", palavra: "remédio", cat: "rotina", tipo: "coisa", cor: orange },
+    { emoji: "💧", palavra: "água", cat: "comida", tipo: "coisa", cor: orange, atalho: true },
+    { emoji: "🥛", palavra: "leite", cat: "comida", tipo: "coisa", cor: orange },
+    { emoji: "🧃", palavra: "suco", cat: "comida", tipo: "coisa", cor: orange },
+    { emoji: "🍞", palavra: "pão", cat: "comida", tipo: "coisa", cor: orange },
+    { emoji: "🍎", palavra: "fruta", cat: "comida", tipo: "coisa", cor: orange },
+    { emoji: "🍌", palavra: "banana", cat: "comida", tipo: "coisa", cor: orange },
+    { emoji: "🍚", palavra: "arroz", cat: "comida", tipo: "coisa", cor: orange },
+    { emoji: "🥩", palavra: "carne", cat: "comida", tipo: "coisa", cor: orange },
+    { emoji: "🌭", palavra: "linguiça", cat: "comida", tipo: "coisa", cor: orange },
+    { emoji: "🌽", palavra: "milho", cat: "comida", tipo: "coisa", cor: orange },
+    { emoji: "🥔", palavra: "batata", cat: "comida", tipo: "coisa", cor: orange },
+    { emoji: "🍦", palavra: "sorvete", cat: "comida", tipo: "coisa", cor: orange },
+    { emoji: "🍰", palavra: "bolo", cat: "comida", tipo: "coisa", cor: orange },
+    { emoji: "🏫", palavra: "escola", cat: "lugares", tipo: "lugar", onde: "à escola", cor: blue },
+    { emoji: "🩺", palavra: "clínica", cat: "lugares", tipo: "lugar", onde: "à clínica", cor: blue },
+    { emoji: "🦷", palavra: "dentista", cat: "lugares", tipo: "lugar", onde: "ao dentista", cor: blue },
+    { emoji: "🎬", palavra: "cinema", cat: "lugares", tipo: "lugar", onde: "ao cinema", cor: blue },
+    { emoji: "🛍️", palavra: "shopping", cat: "lugares", tipo: "lugar", onde: "ao shopping", cor: blue },
+    { emoji: "🛝", palavra: "parquinho", cat: "lugares", tipo: "lugar", onde: "ao parquinho", cor: blue },
+    { emoji: "🏠", palavra: "casa", cat: "lugares", tipo: "lugar", onde: "para casa", cor: blue },
+    { emoji: "🚻", palavra: "banheiro", cat: "lugares", tipo: "lugar", onde: "ao banheiro", cor: blue },
+    { emoji: "🛒", palavra: "mercado", cat: "lugares", tipo: "lugar", onde: "ao mercado", cor: blue },
+    { emoji: "🏖️", palavra: "praia", cat: "lugares", tipo: "lugar", onde: "à praia", cor: blue },
+    { emoji: "🏊", palavra: "piscina", cat: "lugares", tipo: "lugar", onde: "à piscina", cor: blue },
+    { emoji: "🛣️", palavra: "rua", cat: "lugares", tipo: "lugar", onde: "à rua", cor: blue },
+    { emoji: "🎉", palavra: "festa", cat: "lugares", tipo: "lugar", onde: "à festa", cor: blue },
+    { emoji: "📺", palavra: "televisão", cat: "coisas", tipo: "coisa", cor: orange },
+    { emoji: "📱", palavra: "celular", cat: "coisas", tipo: "coisa", cor: orange },
+    { emoji: "📲", palavra: "tablet", cat: "coisas", tipo: "coisa", cor: orange },
+    { emoji: "🪀", palavra: "brinquedo", cat: "coisas", tipo: "coisa", cor: orange },
+    { emoji: "🚗", palavra: "carro", cat: "coisas", tipo: "coisa", cor: orange },
+    { emoji: "🚌", palavra: "ônibus", cat: "coisas", tipo: "coisa", cor: orange },
+    { emoji: "🎵", palavra: "música", cat: "coisas", tipo: "coisa", cor: orange }
+  ]
+  let categorias = [
+    { chave: "tudo", nome: "tudo" },
+    { chave: "pessoas", nome: "pessoas" },
+    { chave: "acoes", nome: "ações" },
+    { chave: "rotina", nome: "rotina" },
+    { chave: "comida", nome: "comida" },
+    { chave: "lugares", nome: "lugares" },
+    { chave: "coisas", nome: "coisas" },
+    { chave: "musicas", nome: "🎵 Palavra Cantada" },
+    { chave: "galinha", nome: "🐔 Galinha Pintadinha" },
+    { chave: "outras", nome: "🎶 outras músicas" }
+  ]
+  // músicas da Palavra Cantada: a capa é a do vídeo no YouTube, e tocar nela abre o vídeo
+  let musicas = [
+    { nome: "Bolacha de Água e Sal", video: "l-uNGQgACaM" },
+    { nome: "Coloridos", video: "x8VNNyobJRo" },
+    { nome: "Vai e Vem das Estações", video: "jlNoF8GEGWc" },
+    { nome: "Menina Moleca", video: "zjUbPNWjLPE" },
+    { nome: "Assim Assado", video: "6O_cgx_IXPs" },
+    { nome: "Sambinha da Fralda Molhada", video: "qev8JeYAcjY" },
+    { nome: "Pomar", video: "kfinwr3A9fg" },
+    { nome: "Rato", video: "e5ADrw5YpHU" },
+    { nome: "Sopa", video: "x5Dm5FcvIOw" },
+    { nome: "Pé com Pé", video: "EmvwcSr_L5Q" },
+    { nome: "Criança Não Trabalha", video: "lgDOXkKSobM" },
+    { nome: "Tchibum da Cabeça ao Bumbum", video: "v1Pv9cOy-2s" },
+    { nome: "Peixe Vivo", video: "a6rT0x4ZSj4" },
+    { nome: "Parlendas", video: "cqp4N_Hqxvs" },
+    { nome: "Passeio do Bebê", video: "AyneRYfBP8M" },
+    { nome: "A Barata", video: "ymAYWAbWDhk" }
+  ]
+  // músicas da Galinha Pintadinha (canal oficial)
+  let galinha = [
+    { nome: "Galinha Pintadinha", video: "1i7p0vTGcBk" },
+    { nome: "Pintinho Amarelinho", video: "59GM_xjPhco" },
+    { nome: "Upa Cavalinho", video: "Fn9adh4HWUU" },
+    { nome: "A Baratinha", video: "l7VsurR48Ew" },
+    { nome: "Borboletinha", video: "28iW_O5qWfU" },
+    { nome: "Parabéns da Galinha Pintadinha", video: "ei2-RjJDBHc" },
+    { nome: "Mariana", video: "orxxp-3gBiE" },
+    { nome: "O Sapo Não Lava o Pé", video: "0JkSpPZJDkE" },
+    { nome: "Dona Aranha", video: "MuBgIfBR1kA" },
+    { nome: "Seu Lobato", video: "3r4cadv1Cmw" },
+    { nome: "Atirei o Pau no Gato", video: "0hhz7KSEIAE" },
+    { nome: "Pombinha Branca", video: "x18-bbbTASQ" },
+    { nome: "Indiozinhos", video: "u4HFDhdjueM" },
+    { nome: "Lava a Mão", video: "CuaUuMNfJQk" },
+    { nome: "Mamama Papapa", video: "Lv5Df82P1zs" },
+    { nome: "Fui no Itororó", video: "zliELbZjBrI" },
+    { nome: "Sapo Cururu", video: "ZrxjmULA9Ug" }
+  ]
+  // músicas de outros canais (Bob Zoom, Mundo Bita)
+  let outras = [
+    { nome: "Pintinho Amarelinho (Gavião) · Bob Zoom", video: "NGYh8Lv56oc" },
+    { nome: "Fazendinha · Mundo Bita", video: "cjONzZPJONc" }
+  ]
+  let atalhos = figuras.filter(f => f.atalho)
+  state escolhidas = []
+  state categoria = "tudo"
+  // "figura": tocar fala a palavra na hora; "frase": junta as figuras para formar a frase
+  state modo = "frase" persist
+  state vozEscolhida = "google-br" persist
+  state menuVoz = false
+  // a voz feminina é a do Google (natural, precisa de internet); a masculina, a do espeak-ng (sem internet)
+  let vozes = [
+    { chave: "google-br", nome: "feminina", google: true, lingua: "pt-BR", vel: 1 },
+    { chave: "robo-m", nome: "masculina", google: false, voz: "pt-br+Henrique", vel: 150, tom: 50 }
+  ]
+  let voz = find(vozes, v => v.chave == vozEscolhida) ?? vozes[0]
+  let direto = modo == "figura"
+  let visiveis = categoria == "tudo" ? figuras : figuras.filter(f => f.cat == categoria)
+  let figs = escolhidas.map(w => find(figuras, f => f.palavra == w))
+  let pessoas = figs.filter(f => f.tipo == "pessoa")
+  let verbos = figs.filter(f => f.tipo == "verbo" && f.palavra != "quero")
+  let lugares = figs.filter(f => f.tipo == "lugar")
+  let coisas = figs.filter(f => f.tipo == "coisa")
+  let acoes = figs.filter(f => (f.tipo == "verbo" && f.palavra != "quero") || f.tipo == "coisa")
+  let quero = contains(escolhidas, "quero")
+  let temEu = contains(escolhidas, "eu")
+  let temVoce = contains(escolhidas, "você")
+  let vocativo = pessoas.find(f => f.palavra == "mãe" || f.palavra == "pai" || f.palavra == "vovó" || f.palavra == "vovô")
+  let pedacos = acoes.map(f => f.palavra).join(" ")
+  let onde = lugares.map(f => f.onde).join(" e ")
+  let paraOnde = lugares.map(f => replace(replace(f.onde, "ao ", "para o "), "à ", "para a ")).join(" e ")
+  let sujeito = temVoce ? "você quer" : (quero || temEu || len(acoes) > 0 ? "eu quero" : "")
+  let corpo =
+  len(lugares) == 0 ? pedacos :
+  len(acoes) == 0 ? (quero ? "ir " : "vamos ") + onde :
+  pedacos + " " + paraOnde
+  let pedido = trim((sujeito == "" ? "" : sujeito + " ") + corpo)
+  let fala =
+  pedido == "" ? (vocativo == null ? "" : vocativo.palavra) :
+  vocativo == null ? pedido :
+  vocativo.palavra + ", " + pedido
+  component Fig(f, compacto = false) {
+    Column {
+      align: center
+      justify: center
+      gap: 2
+      padding: 4
+      height: compacto ? 72 : 92
+      background: alpha(f.cor, !direto && contains(escolhidas, f.palavra) ? 0.6 : 0.3)
+      border: !direto && contains(escolhidas, f.palavra) ? 2 : 1
+      borderColor: alpha(f.cor, 0.75)
+      radius: 12 * corners
+      animate background: tween(150ms)
+      onTap: {
+        haptic()
+        if direto {
+          if voz.google {
+            sound("https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${voz.lingua}&ttsspeed=${voz.vel}&q=${enc(f.palavra)}")
+          } else {
+            sound("stop")
+            run("pkill -x paplay; espeak-ng -v ${sh(voz.voz)} -s ${sh(voz.vel)} -p ${sh(voz.tom)} --stdout ${sh(f.palavra)} | paplay")
+          }
+        } else {
+          let i = indexOf(escolhidas, f.palavra)
+          let antes = escolhidas
+          escolhidas = i >= 0 ? remove(antes, i) : antes + [f.palavra]
+        }
+      }
+      Text { text: f.emoji; fontSize: compacto ? 22 : 30; align: center }
+      Text { text: f.palavra; fontSize: compacto ? 11 : 14; bold: true; align: center; maxLines: 2 }
+    }
+  }
+  component Opcao(rotulo, ativo, tamanho = 13) {
+    Column {
+      align: center
+      justify: center
+      padding: [10, 6]
+      background: alpha(accent, ativo ? 0.38 : 0.1)
+      border: 1
+      borderColor: alpha(accent, ativo ? 0.8 : 0.35)
+      radius: 10 * corners
+      Text { text: rotulo; fontSize: tamanho; bold: ativo; color: ativo ? foreground : muted }
+    }
+  }
+  component Musica(m, cor = purple) {
+    Column {
+      gap: 4
+      padding: 4
+      background: alpha(cor, 0.25)
+      border: 1
+      borderColor: alpha(cor, 0.6)
+      radius: 12 * corners
+      onTap: { haptic(); url("https://www.youtube.com/watch?v=${m.video}") }
+      Image { src: "https://i.ytimg.com/vi/${m.video}/mqdefault.jpg"; fit: cover; fill: width; height: 96; radius: 9 * corners; label: m.nome }
+      Text { text: m.nome; fontSize: 13; bold: true; align: center; maxLines: 2; minLines: 2 }
+    }
+  }
+  component Aba(c) {
+    Column {
+      align: center
+      justify: center
+      padding: [12, 6]
+      background: alpha(accent, categoria == c.chave ? 0.38 : 0.1)
+      border: 1
+      borderColor: alpha(accent, categoria == c.chave ? 0.8 : 0.35)
+      radius: 10 * corners
+      onTap: { haptic(); categoria = c.chave }
+      Text {
+        text: c.nome
+        fontSize: 13
+        bold: categoria == c.chave
+        color: categoria == c.chave ? foreground : muted
+      }
+    }
+  }
+  Column {
+    gap: 6
+    Row {
+      gap: 6
+      align: center
+      Text { text: "falar"; style: title; weight: 1 }
+      Column { onTap: { haptic(); modo = "figura" }; Opcao { rotulo: "🗣️ figura"; ativo: direto } }
+      Column { onTap: { haptic(); modo = "frase" }; Opcao { rotulo: "💬 frase"; ativo: !direto } }
+      Column {
+        onTap: { haptic(); menuVoz = true }
+        Opcao { rotulo: "🔊 voz"; ativo: false }
+        Popup {
+          visible: menuVoz
+          onDismiss: menuVoz = false
+          align: end
+          Column {
+            gap: 4
+            for v in vozes key v.chave {
+              Column {
+                onTap: { haptic(); vozEscolhida = v.chave; menuVoz = false }
+                Opcao { rotulo: (v.chave == voz.chave ? "✓ " : "") + v.nome; ativo: v.chave == voz.chave; tamanho: 15 }
+              }
+            }
+          }
+        }
+      }
+    }
+    Text {
+      visible: direto
+      text: "toque numa figura para ouvir · ${voz.nome}"
+      style: small
+      color: muted
+      align: center
+    }
+    Text {
+      visible: !direto
+      text: fala == "" ? "toque nas figuras, na ordem" : fala
+      fontSize: 15
+      bold: fala != ""
+      color: fala == "" ? muted : foreground
+      align: center
+      maxLines: 2
+      padding: [8, 6]
+      background: alpha(accent, fala == "" ? 0.1 : 0.22)
+      radius: 10 * corners
+      onTap: {
+        if fala != "" {
+          haptic()
+          if voz.google {
+            sound("https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${voz.lingua}&ttsspeed=${voz.vel}&q=${enc(fala)}")
+          } else {
+            sound("stop")
+            run("pkill -x paplay; espeak-ng -v ${sh(voz.voz)} -s ${sh(voz.vel)} -p ${sh(voz.tom)} --stdout ${sh(fala)} | paplay")
+          }
+        }
+      }
+    }
+    Row {
+      gap: 6
+      visible: !direto
+      Button {
+        text: "▶ falar"
+        color: accent
+        weight: 1
+        onTap: {
+          if fala != "" {
+            haptic()
+            if voz.google {
+              sound("https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${voz.lingua}&ttsspeed=${voz.vel}&q=${enc(fala)}")
+            } else {
+              sound("stop")
+              run("pkill -x paplay; espeak-ng -v ${sh(voz.voz)} -s ${sh(voz.vel)} -p ${sh(voz.tom)} --stdout ${sh(fala)} | paplay")
+            }
+          }
+        }
+      }
+      Button {
+        text: "apagar"
+        width: 84
+        onTap: {
+          if len(escolhidas) > 0 {
+            haptic()
+            escolhidas = remove(escolhidas, len(escolhidas) - 1)
+          }
+        }
+      }
+      Button {
+        text: "limpar"
+        width: 84
+        onTap: {
+          haptic()
+          escolhidas = []
+        }
+      }
+    }
+    Grid {
+      columns: 3
+      gap: 6
+      weight: 1
+      for f in atalhos key f.palavra { Fig { f: f; compacto: true } }
+    }
+    Row {
+      gap: 6
+      Button { text: "figuras"; weight: 1; onTap: { categoria = "tudo"; screen() } }
+      Button { text: "🎵 músicas"; weight: 1; onTap: { categoria = "musicas"; screen() } }
+      Button { text: "🐔 galinha"; weight: 1; onTap: { categoria = "galinha"; screen() } }
+    }
+  }
+  screen {
+    title: "falar"
+    Column {
+      gap: 8
+      padding: [10, 0]
+      Flow {
+        gap: 6
+        Column { onTap: { haptic(); modo = "figura" }; Opcao { rotulo: "🗣️ falar a figura"; ativo: direto } }
+        Column { onTap: { haptic(); modo = "frase" }; Opcao { rotulo: "💬 montar frase"; ativo: !direto } }
+      }
+      Text { text: "voz"; style: label; color: muted }
+      Flow {
+        gap: 6
+        for v in vozes key v.chave {
+          Column { onTap: { haptic(); vozEscolhida = v.chave }; Opcao { rotulo: v.nome; ativo: v.chave == voz.chave } }
+        }
+      }
+      Text {
+        visible: !direto
+        text: fala == "" ? "toque nas figuras, na ordem" : fala
+        fontSize: 22
+        bold: fala != ""
+        color: fala == "" ? muted : foreground
+        align: center
+        maxLines: 2
+        padding: [10, 8]
+        background: alpha(accent, fala == "" ? 0.1 : 0.22)
+        radius: 12 * corners
+      }
+      Row {
+        gap: 8
+        visible: !direto
+        Button {
+          text: "▶ falar"
+          color: accent
+          weight: 1
+          onTap: {
+            if fala != "" {
+              haptic()
+              if voz.google {
+                sound("https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${voz.lingua}&ttsspeed=${voz.vel}&q=${enc(fala)}")
+              } else {
+                sound("stop")
+                run("pkill -x paplay; espeak-ng -v ${sh(voz.voz)} -s ${sh(voz.vel)} -p ${sh(voz.tom)} --stdout ${sh(fala)} | paplay")
+              }
+            }
+          }
+        }
+        Button {
+          text: "apagar"
+          onTap: {
+            if len(escolhidas) > 0 {
+              haptic()
+              escolhidas = remove(escolhidas, len(escolhidas) - 1)
+            }
+          }
+        }
+        Button { text: "limpar"; onTap: { haptic(); escolhidas = [] } }
+      }
+      Flow {
+        gap: 6
+        for c in categorias key c.chave { Aba { c: c } }
+      }
+      if categoria == "tudo" {
+        Column {
+          scroll: true
+          gap: 8
+          weight: 1
+          for c in categorias.filter(x => x.chave != "tudo") key c.chave {
+            if len(figuras.filter(f => f.cat == c.chave)) > 0 {
+              Text { text: c.nome; style: label; color: muted }
+              Grid {
+                columns: 3
+                gap: 8
+                for f in figuras.filter(f => f.cat == c.chave) key f.palavra { Fig { f: f } }
+              }
+            }
+          }
+          Text { text: "🎵 Palavra Cantada"; style: label; color: muted }
+          Grid {
+            columns: 2
+            gap: 8
+            for m in musicas key m.video { Musica { m: m } }
+          }
+          Text { text: "🐔 Galinha Pintadinha"; style: label; color: muted }
+          Grid {
+            columns: 2
+            gap: 8
+            for m in galinha key m.video { Musica { m: m; cor: yellow } }
+          }
+          Text { text: "🎶 outras músicas"; style: label; color: muted }
+          Grid {
+            columns: 2
+            gap: 8
+            for m in outras key m.video { Musica { m: m; cor: green } }
+          }
+        }
+      } else {
+        Column {
+          scroll: true
+          gap: 8
+          weight: 1
+          if categoria == "musicas" {
+            Grid {
+              columns: 2
+              gap: 8
+              for m in musicas key m.video { Musica { m: m } }
+            }
+          } else if categoria == "galinha" {
+            Grid {
+              columns: 2
+              gap: 8
+              for m in galinha key m.video { Musica { m: m; cor: yellow } }
+            }
+          } else if categoria == "outras" {
+            Grid {
+              columns: 2
+              gap: 8
+              for m in outras key m.video { Musica { m: m; cor: green } }
+            }
+          } else {
+            Grid {
+              columns: 3
+              gap: 8
+              for f in visiveis key f.palavra { Fig { f: f } }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -2,12 +2,12 @@ widget "cat" {
   size: 3x2
   minSize: 2x2
   padding: 0
-  fps: (ratActive || loveUntil > gt || catchUntil > gt || musicPlaying) ? (modes.saver ? 15 : 24) : (isSleep ? (modes.saver ? 4 : 6) : (modes.saver ? 8 : 14))
+  fps: (ratActive || loveUntil > gt || catchUntil > gt || musicPlaying) ? (modes.saver ? 15 : 24) : (isSleep ? (modes.saver ? 4 : 6) : (modes.saver ? 5 : 10))
 
   meta {
     owl: 23
-    description: "Full-bleed Minecraft block-terminal cat pet: touch for love & hearts, tap ground or wait for random rats to hunt, sleeps at night, dances to music, and randomly licks his paw, stretches, or bleps"
-    version: "1.1"
+    description: "Blocky pixel cat pet: touch for love & hearts, tap the ground or wait for random rats to hunt, sleeps at night, dances to music, and randomly licks his paw, stretches, or bleps"
+    version: "1.1.1"
     license: "MIT"
     category: "fun"
   }
@@ -39,10 +39,6 @@ widget "cat" {
   source media = android.media
   source modes = android.modes
   source sys = android.system every 5s
-  source styleToml = file("~/.config/omalauncher/style/style.toml") optional
-
-  state themeName = ""
-  source themeBright = cmd("t=${sh(themeName)}; [ -z \"$t\" ] && echo 0 && exit 0; for d in \"$HOME/.config/omarchy/themes/$t\" \"$HOME/.local/share/omarchy/themes/$t\"; do for f in \"$d/colors.toml\" \"$d/alacritty.toml\"; do [ -f \"$f\" ] && awk '/^[[:space:]]*background[[:space:]]*=/{match($0,/#([0-9a-fA-F]{6})/,m); if(m[1]!=\"\"){found=1; r=strtonum(\"0x\"substr(m[1],1,2)); g=strtonum(\"0x\"substr(m[1],3,2)); b=strtonum(\"0x\"substr(m[1],5,2)); print ((299*r+587*g+114*b)/255000 >= 0.85 ? 1 : 0); exit}} END{if(!found) exit 1}' \"$f\" && exit 0; done; done; echo 0") every 60s optional
 
   state gt = 0
   state inited = false
@@ -367,14 +363,7 @@ widget "cat" {
   let moonArt = ["..mmm.", ".mMMmm", "mMMMmm", "mmMMdm", ".mmdm.", "..mm.."]
   let menuArt = ["mm.mm.mm"]
 
-  let styleThemeMatch = styleToml != null ? match(styleToml, "theme\\s*=\\s*\"([^\"]+)\"") : null
-  let parsedTheme = (styleThemeMatch != null && len(styleThemeMatch) > 0) ? styleThemeMatch[0] : (sys != null && sys.theme != null ? sys.theme : "")
-  let isUltraBright = contains(["white", "lupine", "flexoki-light", "rose-pine", "catppuccin-latte"], lower(parsedTheme)) || themeBright == "1"
-  let effectiveCoat = isUltraBright ? "void" : coat
-
-  on parsedTheme first {
-    themeName = value
-  }
+  let effectiveCoat = coat
 
   // Fixed cat fur & feature colors so all 4 coats stay true across themes (switching to a black cat on ultra-bright themes), while the biome adapts to the theme.
   let coatBase = effectiveCoat == "tuxedo" ? #262933 : effectiveCoat == "siamese" ? #eadbc3 : effectiveCoat == "void" ? #16181f : #e07b28

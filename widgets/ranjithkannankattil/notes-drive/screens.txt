@@ -1,0 +1,3 @@
+# The tile, then the editor with a meeting's notes.
+wait = 0
+screen = true; mode = "edit"; loading = false; edTitle = "Standup"; edName = "Meetings/2026-11-30 10.00 Standup"; edText = "Standup\nMonday 30 November 2026, 10:00\n\nAttendees: Sam, Priya, Jonas\n\nNotes:\n- Release 2.4 is on track for Thursday\n- Login bug fixed, waiting for review\n- New onboarding screens in design review\n\nAction items:\n- [ ] Sam: write the release notes\n- [ ] Priya: review the login fix\n- [x] Jonas: book the demo room"

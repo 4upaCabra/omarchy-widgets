@@ -1,0 +1,3 @@
+# The tile, then the screen with a few saved notes.
+wait = 0
+screen = true; locked = false; editingId = 0; notes = [{"id": 4, "body": "Pick up the parcel at the post office before Saturday"}, {"id": 3, "body": "Gift ideas: a pour-over coffee set for Anna, warm gloves for Jonas"}, {"id": 2, "body": "Wi-Fi in the holiday flat: network Seeblick, ask the host for the password"}, {"id": 1, "body": "Books to read: The Left Hand of Darkness, Piranesi, Project Hail Mary"}]

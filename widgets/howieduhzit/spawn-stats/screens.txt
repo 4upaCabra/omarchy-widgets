@@ -1,0 +1,3 @@
+# The tile, then the screen: the tracked game and the hot charts.
+wait = 0
+screen = true; sort = "hot"

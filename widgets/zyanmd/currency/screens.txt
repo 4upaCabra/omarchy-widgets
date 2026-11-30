@@ -1,0 +1,3 @@
+# The tile, then the screen with the pinned pair's chart and the list of rates.
+wait = 0
+screen = true

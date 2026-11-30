@@ -1,0 +1,3 @@
+# The tile, then its settings: four clocks set up and a search for another city answered.
+wait = 0
+screen = true; clocks = [{"label": "New York", "zone": "America/New_York"}, {"label": "London", "zone": "Europe/London"}, {"label": "Tokyo", "zone": "Asia/Tokyo"}, {"label": "Sydney", "zone": "Australia/Sydney"}]; query = "san"

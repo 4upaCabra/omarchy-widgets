@@ -1,0 +1,4 @@
+# The tile, then the index with history and indicators, then the alert settings with thresholds set.
+wait = 0
+screen = true; view = "index"
+view = "settings"; alertBelow = 25; alertAbove = 75

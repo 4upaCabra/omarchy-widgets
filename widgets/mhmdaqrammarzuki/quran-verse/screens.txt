@@ -1,0 +1,3 @@
+# The tile, then the screen: today's verse in Arabic and English, with the language picker.
+wait = 0
+screen = true

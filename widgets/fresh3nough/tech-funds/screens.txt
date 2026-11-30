@@ -1,0 +1,3 @@
+# The tile, then the screen: the tech ETFs' prices today and the WallStreetBets posts.
+wait = 0
+screen = true

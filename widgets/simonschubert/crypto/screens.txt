@@ -1,0 +1,3 @@
+# The tile, then bitcoin's price, the week's chart and the market numbers.
+wait = 0
+screen = true

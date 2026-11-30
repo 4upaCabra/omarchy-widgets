@@ -1,0 +1,3 @@
+# The tile, then the screen: the next departures from Berlin Alexanderplatz, with two other recent stops.
+stopId = "de-DELFI_de:11000:900100003"; stopName = "S+U Alexanderplatz Bhf (Berlin)"; recent = [{"id":"de-DELFI_de:11000:900100003","name":"S+U Alexanderplatz Bhf (Berlin)"},{"id":"de-VBB_de:11000:900100002","name":"S Hackescher Markt (Berlin)"},{"id":"de-DELFI_de:11000:900023201","name":"S+U Zoologischer Garten Bhf (Berlin)"}]
+screen = true

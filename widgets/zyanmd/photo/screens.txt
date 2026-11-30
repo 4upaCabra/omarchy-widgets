@@ -1,0 +1,3 @@
+# The tile, then the photo settings with the demo picture set (seeded activePhoto).
+wait = 0
+screen = true

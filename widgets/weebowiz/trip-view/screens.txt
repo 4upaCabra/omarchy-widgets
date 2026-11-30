@@ -1,0 +1,3 @@
+# The tile, then the screen's full-page pixel scene with the panel hidden (the panel waits for the Linux setup).
+wait = 0
+screen = true; panel = false

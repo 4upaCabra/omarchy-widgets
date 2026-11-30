@@ -1,0 +1,3 @@
+# The tile, then the next event's fight card.
+wait = 0
+screen = true; eventIndex = 0; filterMode = "all"

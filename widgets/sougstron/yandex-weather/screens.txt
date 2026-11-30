@@ -1,0 +1,3 @@
+# The tile, then the screen's now, hours and days for Berlin.
+loc = {"name":"Berlin","lat":52.52,"lon":13.405}; recent = [{"name":"Berlin","region":"Germany","lat":52.52,"lon":13.405}]
+screen = true

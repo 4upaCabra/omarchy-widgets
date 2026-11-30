@@ -1,0 +1,3 @@
+# The tile (review mock: routstrd running), then the screen's monitor over 30 days.
+wait = 0
+screen = true; view = "monitor"; win = "30d"

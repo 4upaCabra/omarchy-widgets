@@ -1,0 +1,3 @@
+# The tile for Berlin, then the screen's construction news.
+city = "Berlin"
+screen = true; tab = "build"

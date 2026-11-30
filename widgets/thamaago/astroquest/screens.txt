@@ -1,0 +1,4 @@
+# The tile, then the screen's sky chart and tonight's planner for Berlin.
+observing_site = {"lat":52.52,"lon":13.405,"name":"Berlin, Germany","timezone":"Europe/Berlin","method":"city center","confirmed_at":1795996431}
+screen = true; screen_tab = "radar"
+screen_tab = "tonight"

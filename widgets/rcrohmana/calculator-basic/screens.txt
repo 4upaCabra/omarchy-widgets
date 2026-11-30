@@ -1,0 +1,3 @@
+# The tile, then the screen's history of finished calculations.
+hist = [{"e":"1,250 × 12","r":"15000"},{"e":"(84.5 + 37.2) × 0.19","r":"23.123"},{"e":"2,400 ÷ 3","r":"800"},{"e":"360 − 45.75","r":"314.25"},{"e":"19.99 × 3 + 4.5","r":"64.47"}]
+screen = true

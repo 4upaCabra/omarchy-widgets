@@ -1,0 +1,4 @@
+# The tile, then the agenda of the seeded calendars, then the settings listing them.
+wait = 0
+screen = true; tab = "agenda"
+tab = "settings"

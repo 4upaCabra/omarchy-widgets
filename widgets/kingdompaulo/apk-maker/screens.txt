@@ -1,0 +1,4 @@
+# The tile, then the screen's list of the demo's three apps and the detail of the one just installed.
+wait = 0
+screen = true; view = "apps"
+view = "app"; sel = "tipsplit"

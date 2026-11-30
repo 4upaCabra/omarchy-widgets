@@ -1,0 +1,4 @@
+# The tile, then the screen's game center and its news.
+wait = 0
+screen = true; screenTab = "game"
+screenTab = "news"

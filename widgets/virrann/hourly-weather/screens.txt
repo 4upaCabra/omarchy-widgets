@@ -1,0 +1,3 @@
+# The tile, then its settings with São Paulo picked and a search for it answered.
+wait = 0
+screen = true; country = "Brasil"; city = "São Paulo"; query = "São Paulo"

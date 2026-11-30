@@ -1,0 +1,3 @@
+# The tile, then the notes screen with its settings chosen.
+wait = 0
+screen = true; textFont = "sans"; switchSpeed = 12

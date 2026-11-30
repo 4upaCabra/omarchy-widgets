@@ -1,0 +1,3 @@
+# The tile, then Mumbai's gold rates with three months of history.
+wait = 0
+screen = true; metal = "gold"; range = "3m"

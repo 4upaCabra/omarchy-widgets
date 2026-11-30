@@ -1,0 +1,3 @@
+# The tile, then every game of the week and both conferences.
+wait = 0
+screen = true

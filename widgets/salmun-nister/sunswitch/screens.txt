@@ -1,0 +1,3 @@
+# The tile, then its settings: Berlin from the timezone, Catppuccin Latte by day and Tokyo Night by night, the theme list open.
+wait = 0
+screen = true; mode = "auto"; oCoords = ""; dayTheme = "catppuccin-latte"; nightTheme = "tokyo-night"; pick = "night"

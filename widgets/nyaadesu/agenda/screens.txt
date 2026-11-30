@@ -1,0 +1,3 @@
+# The tile, then the screen listing the demo calendars' days.
+wait = 0
+screen = true

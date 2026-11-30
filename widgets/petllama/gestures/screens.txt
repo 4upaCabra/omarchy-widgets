@@ -1,0 +1,3 @@
+# The tile, then its settings: apps on every swipe, the right one picked to edit.
+wait = 0
+screen = true; editing = 2; apps = ["org.mozilla.fennec_fdroid", "com.fsck.k9", "app.organicmaps", "com.android.camera2", "com.android.messaging", "com.android.dialer", "org.fossify.gallery", "org.fossify.calendar"]; labels = ["Fennec", "Mail", "Maps", "Camera", "Messages", "Phone", "Gallery", "Calendar"]

@@ -1,0 +1,3 @@
+# The tile, then the screen listing this week's active people on nostr git.
+wait = 0
+screen = true

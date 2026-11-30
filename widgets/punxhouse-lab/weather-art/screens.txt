@@ -1,0 +1,4 @@
+# The tile for Berlin, then the screen's current conditions and its hourly and 7-day forecast.
+loc = "Berlin"; tab = "now"
+screen = true; tab = "now"
+tab = "days"

@@ -1,0 +1,4 @@
+# The tile, then the screen's recent filings and the book.
+wait = 0
+screen = true; tab = "activity"
+tab = "book"

@@ -1,0 +1,3 @@
+# The tile, then its settings with a palette and clock colour picked.
+wait = 0
+screen = true; paletteIndex = 2; inkIndex = 1

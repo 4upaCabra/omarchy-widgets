@@ -1,0 +1,3 @@
+# The tile, then the board of live, upcoming and finished matches.
+wait = 0
+screen = true; open = ""; liveOnly = false

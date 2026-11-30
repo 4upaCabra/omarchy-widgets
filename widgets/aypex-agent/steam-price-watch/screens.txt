@@ -1,0 +1,3 @@
+# The tile, then the screen's tracked list with five well-known games on watch.
+wait = 0
+screen = true; tab = "tracked"; tracked = [{"id": 1091500, "name": "Cyberpunk 2077", "mode": "pct", "target": 50, "pin": true, "met": false, "onSale": false, "sales": []}, {"id": 1086940, "name": "Baldur's Gate 3", "mode": "pct", "target": 25, "pin": true, "met": false, "onSale": false, "sales": []}, {"id": 1245620, "name": "ELDEN RING", "mode": "price", "target": 30, "pin": false, "met": false, "onSale": false, "sales": []}, {"id": 413150, "name": "Stardew Valley", "mode": "pct", "target": 30, "pin": false, "met": false, "onSale": false, "sales": []}, {"id": 1145360, "name": "Hades", "mode": "pct", "target": 60, "pin": false, "met": false, "onSale": false, "sales": []}]

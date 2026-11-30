@@ -1,0 +1,3 @@
+# The tile, then the globe with the picked city's forecast.
+wait = 0
+screen = true

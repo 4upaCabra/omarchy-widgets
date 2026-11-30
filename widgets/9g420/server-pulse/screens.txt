@@ -1,0 +1,3 @@
+# The tile, then the screen's overview of the (demo) home server.
+wait = 0
+screen = true; section = "overview"

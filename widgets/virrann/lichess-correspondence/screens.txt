@@ -1,0 +1,3 @@
+# The tile, then the piece-set picker with Merida chosen (works without a Lichess token).
+wait = 0
+screen = true; screenMode = "pieces"; pieceOverride = "merida"

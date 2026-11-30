@@ -1,0 +1,3 @@
+# The tile, then today's usage curve and totals.
+wait = 0
+screen = true

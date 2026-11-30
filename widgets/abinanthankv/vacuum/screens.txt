@@ -1,0 +1,3 @@
+# The tile, then the status tab (the demo's robot on its dock).
+wait = 0
+screen = true; tab = "status"

@@ -1,0 +1,3 @@
+# The tile, then the screen on the newest photo with its story.
+wait = 0
+screen = true; idx = 0

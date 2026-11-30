@@ -1,0 +1,4 @@
+# The tile, then the screen's weeks and its settings (seeded weeks).
+wait = 0
+screen = true; pane = "weeks"; openWeek = ""
+pane = "settings"

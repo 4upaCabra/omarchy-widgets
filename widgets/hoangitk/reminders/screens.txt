@@ -1,0 +1,3 @@
+# The tile, then editing a saved reminder for Thursday morning.
+wait = 0
+screen = true; editId = 3; draft = "Call the dentist"; when = 1796290200

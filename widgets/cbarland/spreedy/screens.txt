@@ -1,0 +1,4 @@
+# The tile, then the reader paused in Alice, then its settings.
+bookmark = 42; playing = false
+screen = true; settings = false
+settings = true

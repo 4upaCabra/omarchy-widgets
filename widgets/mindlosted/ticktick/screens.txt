@@ -1,0 +1,3 @@
+# The tile, then all tasks from the built-in sample data.
+wait = 0
+screen = true; demo = true

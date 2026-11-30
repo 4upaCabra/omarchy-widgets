@@ -1,0 +1,4 @@
+# The tile, then the account's remaining quota (a demo Codex session), then the reset monitor and calendar.
+wait = 0
+screen = true; language = "en"; tab = "account"
+tab = "monitor"

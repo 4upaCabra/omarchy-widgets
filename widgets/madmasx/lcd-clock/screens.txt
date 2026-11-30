@@ -1,0 +1,3 @@
+# The tile, then its settings with 24-hour time, day/month dates and the retro 7-segment face picked.
+wait = 0
+screen = true; use24h = true; dateOrder = "dmy"; textStyle = "segment"

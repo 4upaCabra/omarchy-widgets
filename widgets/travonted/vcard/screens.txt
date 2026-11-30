@@ -1,0 +1,3 @@
+# The tile, then the contact's QR code with made-up details.
+wait = 0
+screen = true; editing = false; sName = "Alex Morgan"; sOrg = "Northwind Studio"; sRole = "Product designer"; sTel = "+49 30 1234567"; sMail = "alex@example.com"; sSite = "example.com"

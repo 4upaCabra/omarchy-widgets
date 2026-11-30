@@ -1,0 +1,3 @@
+# The tile, then its settings with the phone's own clock app picked.
+wait = 0
+screen = true; clockPkg = "com.android.deskclock"

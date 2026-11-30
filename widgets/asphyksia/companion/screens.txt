@@ -1,0 +1,3 @@
+# The tile of a companion that has been working a while, then its screen editing a file.
+genome = 1791828900; born = 1791828900; total = 146; counts = [52, 38, 31, 9, 16]; sigil = "kelp warden"; mood = "focused"; log = [{"t": 1795982400, "tool": "idle", "detail": "the agents stopped"}, {"t": 1795981800, "tool": "bash", "detail": "running the tests"}, {"t": 1795981500, "tool": "edit", "detail": "editing widget.owl"}, {"t": 1795981200, "tool": "read", "detail": "reading docs/screens.md"}, {"t": 1795980900, "tool": "web", "detail": "looking up the Open-Meteo API"}, {"t": 1795980600, "tool": "think", "detail": "an agent started"}]
+screen = true; detail = "editing widget.owl"; activity = "edit"

@@ -1,0 +1,3 @@
+# The tile, then the screen's day on the free tier (the demo seeds today's requests).
+wait = 0
+screen = true; side = "free"; pane = ""

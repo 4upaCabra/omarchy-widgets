@@ -1,0 +1,3 @@
+# The tile, then the screen's clock tab with the live time to midnight and its scene.
+demo = -1
+screen = true; tab = "clock"

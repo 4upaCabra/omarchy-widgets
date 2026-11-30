@@ -1,0 +1,3 @@
+# The tile, then the cleaner with the demo caches to clear and a weekly clean set.
+wait = 0
+screen = true; freq = "weekly"

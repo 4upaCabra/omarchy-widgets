@@ -1,0 +1,3 @@
+# The tile, then the gate dialled out to Abydos with the wormhole open (t holds at 24 while open).
+wait = 0
+screen = true; custom = [27, 7, 15, 32, 12, 30]; dir = "out"; t = 24

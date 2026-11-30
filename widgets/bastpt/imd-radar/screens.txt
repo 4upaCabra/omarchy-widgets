@@ -1,0 +1,3 @@
+# The tile, then the screen: the live radar picture of the chosen IMD station.
+wait = 0
+screen = true; view = "current"

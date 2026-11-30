@@ -1,0 +1,4 @@
+# The tile, then the screen's finished walk and its settings.
+wait = 0
+screen = true; sheet = "ink"
+sheet = "settings"

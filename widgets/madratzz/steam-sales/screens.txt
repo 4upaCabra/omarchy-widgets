@@ -1,0 +1,3 @@
+# The tile, then the list of upcoming Steam sales.
+wait = 0
+screen = true

@@ -1,0 +1,3 @@
+# The tile (seeded stop Invalidenpark), then the screen: the stop, its lines and departures.
+wait = 0
+screen = true

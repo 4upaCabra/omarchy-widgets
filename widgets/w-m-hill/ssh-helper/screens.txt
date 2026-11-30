@@ -1,0 +1,3 @@
+# sshd switched on and a computer already connected once, then the screen: connect commands for the phone.
+keepOn = true; seenRemote = true
+screen = true

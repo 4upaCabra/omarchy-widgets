@@ -1,0 +1,3 @@
+# The tile, then the screen's feed of articles.
+wait = 0
+screen = true; tab = "all"

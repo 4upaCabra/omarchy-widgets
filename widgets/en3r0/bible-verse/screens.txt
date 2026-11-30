@@ -1,0 +1,3 @@
+# The tile, then the verse of the day in full.
+wait = 0
+screen = true

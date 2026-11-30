@@ -1,0 +1,3 @@
+# The tile, then the screen's cards of today's events in history.
+wait = 0
+screen = true

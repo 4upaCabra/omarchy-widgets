@@ -1,0 +1,3 @@
+# The tile, then the screen: memory available, its last minutes, by region and by process.
+wait = 0
+screen = true

@@ -1,0 +1,4 @@
+# The tile, then the screen's game card (featured game, odds, win probability), then the team stats.
+wait = 0
+screen = true; screenTab = "game"
+screenTab = "stats"

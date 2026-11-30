@@ -1,0 +1,3 @@
+# The tile, then Germany's most popular stations with Radioeins picked (seeded).
+wait = 0
+screen = true; view = "stations"

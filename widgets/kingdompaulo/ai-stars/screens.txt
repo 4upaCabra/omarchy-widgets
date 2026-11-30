@@ -1,0 +1,3 @@
+# The tile, then the ranking with two pinned repos.
+wait = 0
+screen = true; bookmarks = ["ollama/ollama", "langchain-ai/langchain"]

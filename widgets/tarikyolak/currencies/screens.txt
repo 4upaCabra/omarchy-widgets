@@ -1,0 +1,3 @@
+# The tile, then the converter at 100.
+wait = 0
+screen = true; view = "rates"; amount = "100"

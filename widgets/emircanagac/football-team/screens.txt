@@ -1,0 +1,4 @@
+# The tile, then the screen's upcoming and last matches, then its club picker.
+wait = 0
+screen = true; picking = false
+picking = true

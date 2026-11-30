@@ -1,0 +1,3 @@
+# The tile, then tonight's prime time on every channel.
+wait = 0
+screen = true; view = "soir"

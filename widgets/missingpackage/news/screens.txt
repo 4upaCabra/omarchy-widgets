@@ -1,0 +1,3 @@
+# The tile, then the screen's all tab with the default feeds, Hacker News and Lobsters.
+wait = 0
+screen = true; tab = "all"

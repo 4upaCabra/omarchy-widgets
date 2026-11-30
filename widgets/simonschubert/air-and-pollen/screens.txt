@@ -1,0 +1,3 @@
+# The tile for Berlin, then the next 24 hours, pollutants and pollen.
+city = "Berlin"
+screen = true

@@ -1,0 +1,4 @@
+# The tile, then the full-screen reef, then its settings.
+wait = 0
+screen = true; settings = false
+settings = true

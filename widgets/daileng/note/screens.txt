@@ -1,0 +1,3 @@
+# The tile, then the edit screen of a short note.
+lines = ["groceries: oat milk, eggs, basil", "call the landlord about the heating", "pick up the bike on friday", "dentist tue 9:30"]
+screen = true

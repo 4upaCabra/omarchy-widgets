@@ -1,0 +1,4 @@
+# The tile, then the latest event's results, then the World Cup standings.
+wait = 0
+screen = true; tab = "results"
+tab = "cup"; pick = 0

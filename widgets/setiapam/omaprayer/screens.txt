@@ -1,0 +1,4 @@
+# The tile, then the screen's schedule and its settings, for Berlin in English.
+city = "Berlin"; lang = "en"; method = "3"
+screen = true; showSettings = false
+showSettings = true

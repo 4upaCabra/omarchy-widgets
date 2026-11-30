@@ -1,0 +1,4 @@
+# The tile, then the Spanish deck's cards, then learning one with its back revealed.
+wait = 0
+screen = true; view = "list"
+view = "learn"; learnId = 4; revealed = true

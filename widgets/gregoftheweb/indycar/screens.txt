@@ -1,0 +1,4 @@
+# The tile, then the season's races with winners and the drivers' standings.
+wait = 0
+screen = true; view = "races"
+view = "drivers"

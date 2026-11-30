@@ -1,0 +1,3 @@
+# The tile, then the screen's help directory.
+wait = 0
+screen = true

@@ -1,0 +1,3 @@
+# The tile (seeded week), then the screen: the calendar, today and the last 7 days.
+wait = 0
+screen = true

@@ -1,0 +1,3 @@
+# The tile for Berlin, then the screen's local tab with its headlines.
+place = "Berlin"; tab = "local"
+screen = true

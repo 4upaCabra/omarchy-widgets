@@ -1,0 +1,3 @@
+# The tile, then the screen's list of scripts (seeded by the demo script).
+wait = 0
+screen = true

@@ -1,0 +1,4 @@
+# The tile, then every setting, then the theme and background picker.
+wait = 0
+screen = true; tab = "all"
+tab = "look"

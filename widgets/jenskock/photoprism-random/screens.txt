@@ -1,0 +1,3 @@
+# The tile, then the random photo full screen.
+wait = 0
+screen = true; panel = "photo"

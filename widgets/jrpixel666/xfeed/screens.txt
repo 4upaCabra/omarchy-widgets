@@ -1,0 +1,4 @@
+# The tile, then the feed of the seeded accounts, then the settings listing them.
+wait = 0
+screen = true; tab = "feed"
+tab = "settings"

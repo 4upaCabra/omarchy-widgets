@@ -1,0 +1,3 @@
+# The tile, then the screen's list of phrases with the current one highlighted.
+wait = 0
+screen = true

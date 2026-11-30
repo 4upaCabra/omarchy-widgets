@@ -1,0 +1,3 @@
+# A grown owl two weeks in, well cared for (care times set ahead so nothing drains), then its screen.
+born = 1794900000; food = 4; foodAt = 1830000000; joy = 4; joyAt = 1830000000; cleanAt = 1830000000; wash = 4; washAt = 1830000000; sick = false; lightsOff = false; mistakes = 1; pets = 61; gamesWon = 9; gamesPlayed = 14; coins = 342; xp = 860; streak = 9; badges = ",hatch,pet,win,tidy,foodie,shopper,dapper,friend,home,"; owned = ",beanie,scarf,lantern,birdhouse,ball,"; headW = "beanie"; neckW = "scarf"; decorW = "lantern"; homeW = "birdhouse"; toyW = "ball"; palT = [1795100000, 0, 0, 0, 0, 0, 0, 0, 0]; palA = "duckling"; nBerry = 3; nCake = 1; qFeed = 2; qWin = 1; qPet = 6
+screen = true; tab = "owl"

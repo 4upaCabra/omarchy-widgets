@@ -1,0 +1,3 @@
+# The tile with its sample tasks, then the settings' list view with two saved filter shortcuts.
+demo = true; savedFilters = [{"query": "@work & today", "name": "Work today", "lang": "en"}, {"query": "p1 | p2", "name": "Important", "lang": "en"}]
+screen = true; tab = "settings"; settingsSection = "list"

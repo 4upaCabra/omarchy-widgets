@@ -1,0 +1,3 @@
+# The tile with a folder of apps this phone has, then its settings with those apps listed.
+title = "daily"; picks = ["com.android.camera2/com.android.camera.CameraLauncher", "com.android.messaging/.ui.conversationlist.ConversationListActivity", "com.android.contacts/.activities.PeopleActivity", "com.android.deskclock/.DeskClock", "org.videolan.vlc/.StartActivity", "de.danoeh.antennapod/.activity.SplashActivity", "app.organicmaps/.SplashActivity", "com.android.settings/.Settings"]
+screen = true

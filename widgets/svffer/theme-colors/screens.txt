@@ -1,0 +1,4 @@
+# The tile, then the screen with the accent picked: the theme's palette to pick from, then the custom picker.
+wait = 0
+screen = true; picked = "accent"; mode = "theme"
+mode = "custom"

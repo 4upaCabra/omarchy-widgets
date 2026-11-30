@@ -1,0 +1,3 @@
+# The tile, then the next visible passes over the seeded zip code.
+wait = 0
+screen = true

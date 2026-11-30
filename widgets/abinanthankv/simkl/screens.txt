@@ -1,0 +1,4 @@
+# The tile, then the demo account's upcoming week, then the settings with VLC picked as the player.
+player = "org.videolan.vlc"
+screen = true; screenView = "upcoming"
+screenView = "settings"

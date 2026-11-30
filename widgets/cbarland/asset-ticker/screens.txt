@@ -1,0 +1,4 @@
+# The tile, then a search for Nvidia, then the watchlist.
+wait = 0
+screen = true; selectorTab = "find"; searchDraft = "nvidia"; searchQuery = "nvidia"
+selectorTab = "list"

@@ -1,0 +1,3 @@
+# The tile, then the screen's list of search shortcuts.
+wait = 0
+screen = true; view = "help"

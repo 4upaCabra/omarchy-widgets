@@ -1,0 +1,3 @@
+# The tile, then its settings with the Fade preset picked.
+wait = 0
+screen = true

@@ -1,0 +1,3 @@
+# The tile, then the settings with a desktop agent and the quick inbox set (review-run state).
+wait = 0
+screen = true

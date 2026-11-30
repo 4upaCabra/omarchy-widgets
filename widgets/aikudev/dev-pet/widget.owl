@@ -2,12 +2,12 @@ widget "dev pet" {
   size: 3x3
   minSize: 3x2
   padding: 10
-  fps: (modes.saver == true) ? (isExcited ? 14 : 6) : (isExcited ? 24 : (isSleeping ? 6 : 12))
+  fps: (modes.saver == true) ? (isExcited ? 10 : 2) : (isExcited ? 20 : (isSleeping ? 3 : 5))
 
   meta {
     owl: 23
     description: "Animated pixel dev buddy at a glowing desk that reacts to live coding agents, builds, git commits, and time of day"
-    version: "1.0"
+    version: "1.0.1"
     license: "MIT"
     category: "fun"
   }
@@ -36,7 +36,7 @@ widget "dev pet" {
         else if (args ~ /aider/) aname="aider";
         else if (args ~ /goose/) aname="goose";
         ap[ac++] = sprintf("{\"pid\":%d,\"name\":\"%s\",\"cpu\":%.1f,\"rss\":%d}", pid, aname, cpu, rss*1024);
-      } else if (comm ~ /^(cargo|rustc|gcc|g\+\+|clang|make|ninja|cmake|npm|pnpm|bun|yarn|vite|tsc|pytest|go|gradle|kotlinc|zig|nvim|vim|hx|helix|tmux|node|python3?|foot)$/) {
+      } else if (comm ~ /^(cargo|rustc|gcc|g\+\+|clang|make|ninja|cmake|npm|pnpm|bun|yarn|vite|tsc|pytest|go|gradle|kotlinc|zig|nvim|vim|hx|helix|tmux|node|python3?)$/) {
         dcpu += cpu;
         dp[dc++] = sprintf("{\"pid\":%d,\"name\":\"%s\",\"cpu\":%.1f,\"rss\":%d}", pid, comm, cpu, rss*1024);
       }
@@ -48,7 +48,7 @@ widget "dev pet" {
       for(i=0;i<dc&&i<8;i++) printf "%s%s", (i?",":""), dp[i];
       printf "]}\n";
     }'
-  """) every 4s json
+  """) every 10s json
 
   source gitInfo = cmd("""
     latest=0
@@ -72,10 +72,10 @@ widget "dev pet" {
       c=$(git -C "$d" rev-list --count --since="$today_start" HEAD 2>/dev/null || echo 0)
       today_count=$((today_count + c))
     done
-    jq_repo=$(printf '%s' "$repo" | sed 's/\\/\\\\/g; s/"/\\"/g')
-    jq_msg=$(printf '%s' "$msg" | sed 's/\\/\\\\/g; s/"/\\"/g')
+    jq_repo=$(printf '%s' "$repo" | tr -d '\000-\037' | sed 's/\\/\\\\/g; s/"/\\"/g')
+    jq_msg=$(printf '%s' "$msg" | tr -d '\000-\037' | sed 's/\\/\\\\/g; s/"/\\"/g')
     printf '{"lastCommitAt":%s,"repo":"%s","msg":"%s","commitsToday":%s}\n' "${latest:-0}" "$jq_repo" "$jq_msg" "${today_count:-0}"
-  """) every 30s json
+  """) every 2m json
 
   // Animation & interaction states
   state gt = 0
@@ -436,7 +436,7 @@ widget "dev pet" {
           let indent = floor(hash(seedRow, 4) * 2)
           let colIdx = floor(hash(seedRow, 5) * 4)
           let lineCol = colIdx == 0 ? hoodieColor : colIdx == 1 ? green : colIdx == 2 ? cyan : yellow
-          rect(scrX + (1 + indent) * px, scrY + r * px, min(lineLen, 9 - indent) * px, max(1, px - 1), fill: lineCol)
+          rect(scrX + (1 + indent) * px, scrY + r * px, min(lineLen, 9 - indent) * px, max(1, px - 1), fill: mix(lineCol, white, 0.35))
         }
       }
 

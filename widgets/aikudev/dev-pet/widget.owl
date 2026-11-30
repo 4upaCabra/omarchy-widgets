@@ -1,0 +1,844 @@
+widget "dev pet" {
+  size: 3x3
+  minSize: 3x2
+  padding: 10
+  fps: (modes.saver == true) ? (isExcited ? 14 : 6) : (isExcited ? 24 : (isSleeping ? 6 : 12))
+
+  meta {
+    owl: 23
+    description: "Animated pixel dev buddy at a glowing desk that reacts to live coding agents, builds, git commits, and time of day"
+    version: "1.0"
+    license: "MIT"
+    category: "fun"
+  }
+
+  requires { pacman: ["procps-ng", "git", "gawk", "btop"] }
+
+  source now = clock every 1s
+  source modes = android.modes
+  source ag = android.agents
+
+  source proc = cmd("""
+    ps -eo pid=,pcpu=,rss=,comm=,args= --sort=-pcpu | awk '
+    BEGIN { acpu=0; dcpu=0; ac=0; dc=0 }
+    {
+      pid=$1; cpu=$2+0; rss=$3+0; comm=tolower($4);
+      args=""; for(i=5;i<=NF;i++) args=args" "tolower($i);
+      if (comm ~ /^(ps|awk|owl-check|bash)$/ && args ~ /ps -eo/) next;
+      gsub(/"/, "", comm);
+      if (comm ~ /^(agy|antigravity|claude|codex|opencode|gemini|aider|goose|copilot|amp)$/ || args ~ /\/(agy|antigravity|claude|codex|opencode|gemini|aider|goose)([[:space:]]|$)/) {
+        acpu += cpu;
+        aname = comm;
+        if (args ~ /opencode/) aname="opencode";
+        else if (args ~ /claude/) aname="claude";
+        else if (args ~ /codex/) aname="codex";
+        else if (args ~ /gemini/) aname="gemini";
+        else if (args ~ /aider/) aname="aider";
+        else if (args ~ /goose/) aname="goose";
+        ap[ac++] = sprintf("{\"pid\":%d,\"name\":\"%s\",\"cpu\":%.1f,\"rss\":%d}", pid, aname, cpu, rss*1024);
+      } else if (comm ~ /^(cargo|rustc|gcc|g\+\+|clang|make|ninja|cmake|npm|pnpm|bun|yarn|vite|tsc|pytest|go|gradle|kotlinc|zig|nvim|vim|hx|helix|tmux|node|python3?|foot)$/) {
+        dcpu += cpu;
+        dp[dc++] = sprintf("{\"pid\":%d,\"name\":\"%s\",\"cpu\":%.1f,\"rss\":%d}", pid, comm, cpu, rss*1024);
+      }
+    }
+    END {
+      printf "{\"agentCpu\":%.1f,\"devCpu\":%.1f,\"agents\":[", acpu, dcpu;
+      for(i=0;i<ac&&i<5;i++) printf "%s%s", (i?",":""), ap[i];
+      printf "],\"builds\":[";
+      for(i=0;i<dc&&i<8;i++) printf "%s%s", (i?",":""), dp[i];
+      printf "]}\n";
+    }'
+  """) every 4s json
+
+  source gitInfo = cmd("""
+    latest=0
+    repo=""
+    msg=""
+    today_count=0
+    today_start=$(date -d "today 00:00:00" +%s 2>/dev/null || echo 0)
+    for base in "$HOME" "$HOME/code" "$HOME/projects" "$HOME/dev" "$HOME/src" "$HOME/.config/omalauncher/widgets"; do
+      [ -d "$base/.git" ] && dirs="$dirs $base"
+      for sub in "$base"/*; do
+        [ -d "$sub/.git" ] && dirs="$dirs $sub"
+      done
+    done
+    for d in $dirs; do
+      ts=$(git -C "$d" log -1 --format=%ct 2>/dev/null || echo 0)
+      if [ "${ts:-0}" -gt "$latest" ] 2>/dev/null; then
+        latest=$ts
+        repo=$(basename "$d")
+        msg=$(git -C "$d" log -1 --format=%s 2>/dev/null | head -c 48)
+      fi
+      c=$(git -C "$d" rev-list --count --since="$today_start" HEAD 2>/dev/null || echo 0)
+      today_count=$((today_count + c))
+    done
+    jq_repo=$(printf '%s' "$repo" | sed 's/\\/\\\\/g; s/"/\\"/g')
+    jq_msg=$(printf '%s' "$msg" | sed 's/\\/\\\\/g; s/"/\\"/g')
+    printf '{"lastCommitAt":%s,"repo":"%s","msg":"%s","commitsToday":%s}\n' "${latest:-0}" "$jq_repo" "$jq_msg" "${today_count:-0}"
+  """) every 30s json
+
+  // Animation & interaction states
+  state gt = 0
+  state loveUntil = -10
+  state coffeeUntil = -10
+  state cheerUntil = -10
+  state awakeUntil = -10
+  state bubbleText = "lgtm!"
+  state nextBlinkAt = 2.6
+  state blinkUntil = -1
+
+  // Persisted pet stats & customization
+  state petName = "BYTE" persist
+  state hoodieKey = "accent" persist
+  state coffees = 0 persist
+  state pats = 0 persist
+  state pickedAgentBin = "" persist
+  state lastSeenCommit = 0 persist
+
+  every frame {
+    gt = gt + dt
+    if gt >= nextBlinkAt {
+      blinkUntil = gt + 0.14
+      nextBlinkAt = gt + 2.2 + (hash(floor(gt * 10)) * 2.8)
+    }
+  }
+
+  // Auto-celebrate when a brand new git commit appears
+  on gitInfo.lastCommitAt {
+    if value != null && value > 0 && lastSeenCommit > 0 && value > lastSeenCommit {
+      cheerUntil = gt + 4.5
+      bubbleText = "shipped!"
+    }
+    if value != null && value > 0 {
+      lastSeenCommit = value
+    }
+  }
+
+  let hour = now != null ? num(fmtTime(now, "H")) : 12
+  let isNight = hour >= 23 || hour < 6
+  let isDusk = hour >= 18 && hour < 21
+
+  let activeAgents = proc.agents ?? []
+  let activeBuilds = proc.builds ?? []
+  let agentCpu = proc.agentCpu ?? 0
+  let devCpu = proc.devCpu ?? 0
+  let totalDevCpu = agentCpu + devCpu
+  let topAgent = first(activeAgents)
+  let topBuild = first(activeBuilds)
+
+  let freshCommit = gitInfo != null && (gitInfo.lastCommitAt ?? 0) > 0 && now != null && (now - gitInfo.lastCommitAt) < 300
+  let hasActiveAgent = len(activeAgents) > 0 && agentCpu >= 1.5
+  let hasHeavyBuild = devCpu >= 15 || any(activeBuilds, b => contains(["cargo", "rustc", "gcc", "g++", "clang", "make", "ninja", "cmake", "vite", "tsc", "gradle", "kotlinc", "pytest", "go"], b.name))
+
+  let isCheering = cheerUntil > gt || freshCommit
+  let isLoving = !isCheering && loveUntil > gt
+  let isCaffeinated = coffeeUntil > gt
+  let isBuilding = !isCheering && hasHeavyBuild
+  let isCoding = !isCheering && !isBuilding && (hasActiveAgent || isCaffeinated || totalDevCpu >= 4)
+  let isSleeping = !isCheering && !isLoving && !isCaffeinated && !isBuilding && !isCoding && isNight && gt > awakeUntil
+  let isExcited = isCheering || isLoving || isCaffeinated || isCoding || isBuilding
+
+  let hoodieColor = hoodieKey == "green" ? green : hoodieKey == "magenta" ? magenta : hoodieKey == "cyan" ? cyan : hoodieKey == "orange" ? orange : accent
+  let hoodieShade = mix(hoodieColor, black, 0.38)
+  let isBlinking = blinkUntil > gt
+
+  let statusLabel = isCheering ? "SHIPPED!" : isCaffeinated ? "ESPRESSO!" : isBuilding ? "BUILDING" : hasActiveAgent ? "${upper(topAgent.name)} ${round(agentCpu)}%" : isCoding ? "DEV ${round(totalDevCpu)}%" : isSleeping ? "ZZZ..." : "IDLE"
+  let statusColor = isCheering ? green : isCaffeinated ? yellow : isBuilding ? orange : hasActiveAgent ? accent : isCoding ? cyan : isSleeping ? muted : foreground
+
+  let installedAgents = ag.installed ?? []
+  let targetAgent = find(installedAgents, a => a.bin == pickedAgentBin) ?? ag.default ?? first(installedAgents)
+
+  let canvasW = max(120, (tileWidth ?? 250) - 20)
+
+  // Pixel sprites (uniform row lengths)
+  // Monitor (14x10)
+  let monitorShell = [
+    ".oooooooooooo.",
+    "osssssssssssso",
+    "os..........so",
+    "os..........so",
+    "os..........so",
+    "os..........so",
+    "os..........so",
+    "osssssssssssso",
+    ".ooooosooooooo",
+    "....ooooo....."
+  ]
+
+  // PC tower (6x10)
+  let towerSprite = [
+    ".oooo.",
+    "otttto",
+    "otlpto",
+    "otttto",
+    "otbbto",
+    "otbbto",
+    "otbbto",
+    "otttto",
+    "otttto",
+    ".oooo."
+  ]
+
+  // Coffee mug (5x5)
+  let mugSprite = [
+    "oooo.",
+    "occmo",
+    "ommo.",
+    "ommm.",
+    ".ooo."
+  ]
+
+  // Potted succulent for desk shelf (5x6)
+  let plantSprite = [
+    "..g..",
+    ".ggg.",
+    "g.g.g",
+    ".ggg.",
+    ".ppp.",
+    ".ooo."
+  ]
+
+  // Dev Buddy Shiba/Fox (14x13)
+  let petBody = [
+    "..oo......oo..",
+    ".offo....offo.",
+    ".ofcoooooocfo.",
+    ".offffffffffo.",
+    "ooffffffffffoo",
+    "offfffffffffwo",
+    "ofccffnnffccfo",
+    ".ooccccccccoo.",
+    ".ohhhhhhhhhho.",
+    "ohhshhhhhhshho",
+    "ohhshhchhcshho",
+    ".ohhhhhhhhhho.",
+    "..oooooooooo.."
+  ]
+
+  let eyesOpen = [
+    "..............",
+    "..............",
+    "..............",
+    "..............",
+    "..............",
+    "...we....ew...",
+    "..............",
+    "..............",
+    "..............",
+    "..............",
+    "..............",
+    "..............",
+    ".............."
+  ]
+
+  let eyesHappy = [
+    "..............",
+    "..............",
+    "..............",
+    "..............",
+    "..............",
+    "...oo....oo...",
+    "..b........b..",
+    "..............",
+    "..............",
+    "..............",
+    "..............",
+    "..............",
+    ".............."
+  ]
+
+  let glassesOverlay = [
+    "..............",
+    "..............",
+    "..............",
+    "..............",
+    "..gggg..gggg..",
+    "..g..gggg..g..",
+    "..gggg..gggg..",
+    "..............",
+    "..............",
+    "..............",
+    "..............",
+    "..............",
+    ".............."
+  ]
+
+  let sleepingPet = [
+    "..............",
+    "....oo....oo..",
+    "...offoooooffo",
+    "...offfffffffo",
+    "..offooffooffo",
+    "..ofcccnncccfo",
+    "..ohhhhhhhhhho",
+    ".ohhhshhhhshho",
+    "..ooooooooooo."
+  ]
+
+  let pawSprite = [
+    ".oo.",
+    "occo",
+    ".oo."
+  ]
+
+  let heartSprite = [
+    ".oo.oo.",
+    "orrorro",
+    "orrrrro",
+    ".orrro.",
+    "..oro..",
+    "...o..."
+  ]
+
+  Column {
+    gap: 5
+
+    // Header row (no Box inside Row so weight: 1 expands properly)
+    Row {
+      align: center
+      gap: 6
+      onTap: screen()
+      Text {
+        weight: 1
+        maxLines: 1
+        font: mono
+        fontSize: 11
+        spans: [
+          {text: "● ", color: statusColor},
+          {text: petName, bold: true, color: foreground},
+          {text: " · ${statusLabel}", color: statusColor}
+        ]
+      }
+      Text {
+        text: "⌘ desk"
+        fontSize: 10
+        font: mono
+        color: muted
+        padding: [6, 2]
+        radius: 5 * corners
+        background: alpha(surface, 0.9)
+        border: 1
+        borderColor: border
+      }
+    }
+
+    // Interactive Pixel Desk Canvas
+    Canvas {
+      weight: 1
+      fill: width
+      onTap: {
+        awakeUntil = gt + 45
+        if x < canvasW * 0.34 {
+          haptic("light")
+          screen()
+        } else if x > canvasW * 0.72 {
+          coffees = coffees + 1
+          coffeeUntil = gt + 6.0
+          loveUntil = gt + 2.0
+          bubbleText = "espresso!"
+          haptic("medium")
+        } else {
+          pats = pats + 1
+          loveUntil = gt + 2.6
+          let phrases = ["lgtm!", "ship it!", "no bugs!", "on it!", "10x mode", "clean!"]
+          bubbleText = phrases[pats % len(phrases)]
+          haptic("light")
+        }
+      }
+
+      let px = clamp(floor(min(width / 42, height / 26)), 3, 6)
+      let sceneW = 42 * px
+      let ox = floor((width - sceneW) / 2)
+      let floorY = floor(height - 2 * px)
+      let deskY = floorY - 2 * px
+
+      // Room background
+      let skyColor = isNight ? #0b1021 : isDusk ? #2b192e : #131b2e
+      rect(0, 0, width, height, radius: 6 * corners, fill: alpha(surface, 0.45))
+
+      // Pixel window on back wall (top left)
+      let winX = ox + 2 * px
+      let winY = max(4, deskY - 21 * px)
+      rect(winX - 1, winY - 1, 10 * px + 2, 7 * px + 2, fill: border)
+      rect(winX, winY, 10 * px, 7 * px, fill: skyColor)
+      if isNight {
+        for s in range(5) {
+          let sx = winX + floor(hash(s, 1) * 8 + 1) * px
+          let sy = winY + floor(hash(s, 2) * 5 + 1) * px
+          let tw = 0.35 + 0.65 * abs(sin(time * 2.2 + s * 1.7))
+          rect(sx, sy, px, px, fill: alpha(yellow, tw))
+        }
+        rect(winX + 7 * px, winY + px, 2 * px, 2 * px, fill: #eae2b7)
+      } else {
+        rect(winX + 7 * px, winY + px, 2 * px, 2 * px, fill: isDusk ? orange : yellow)
+        rect(winX + 1 * px, winY + 4 * px, 3 * px, px, fill: alpha(white, 0.35))
+      }
+      rect(winX + 5 * px, winY, max(1, floor(px / 2)), 7 * px, fill: border)
+      rect(winX, winY + 3 * px, 10 * px, max(1, floor(px / 2)), fill: border)
+
+      // Small floating wall shelf + succulent on top right
+      let shelfX = ox + 30 * px
+      let shelfY = max(winY + 5 * px, deskY - 16 * px)
+      rect(shelfX, shelfY, 9 * px, px, fill: #5c4033)
+      sprite(plantSprite, shelfX + 2 * px, shelfY - 6 * px, px, palette: {g: #8ec07c, p: #d65d0e, o: #11111b})
+
+      // Subtle hanging desk lamp at top center
+      let lampX = ox + 21 * px
+      rect(lampX, 0, max(2, floor(px * 0.6)), max(4, winY - 2 * px), fill: #262936)
+      rect(lampX - 2 * px, max(4, winY - 2 * px), 5 * px, px, fill: #313244)
+      rect(lampX - px, max(4, winY - px), 3 * px, max(2, floor(px * 0.6)), fill: alpha(#f9e2af, isNight ? 0.55 : 0.8))
+
+      // Soft monitor glow on wall when active
+      if isCoding || isBuilding || isCheering {
+        let glowPulse = 0.12 + 0.04 * sin(time * 4)
+        let glowCol = isCheering ? green : isBuilding ? orange : hoodieColor
+        circle(ox + 7 * px, deskY - 5 * px, 10 * px, fill: alpha(glowCol, glowPulse * 0.6))
+        circle(ox + 7 * px, deskY - 5 * px, 7 * px, fill: alpha(glowCol, glowPulse))
+      }
+
+      // Desk plank
+      rect(ox, deskY, sceneW, 2 * px, fill: #5c4033)
+      rect(ox, deskY, sceneW, max(1, floor(px / 2)), fill: #7f5a48)
+      rect(ox + 2 * px, deskY + 2 * px, 2 * px, floorY - deskY - 2 * px, fill: #3c2a21)
+      rect(ox + sceneW - 4 * px, deskY + 2 * px, 2 * px, floorY - deskY - 2 * px, fill: #3c2a21)
+
+      // Monitor (far left, no overlap with buddy)
+      let monX = ox
+      let monY = deskY - 10 * px
+      sprite(monitorShell, monX, monY, px, palette: {o: #11111b, s: #313244})
+      let scrX = monX + 2 * px
+      let scrY = monY + 2 * px
+      let scrW = 10 * px
+      let scrH = 5 * px
+      rect(scrX, scrY, scrW, scrH, fill: #0d1117)
+
+      if isSleeping {
+        let dotX = scrX + floor((sin(time * 1.4) * 0.5 + 0.5) * 8) * px
+        let dotY = scrY + floor((cos(time * 1.9) * 0.5 + 0.5) * 3) * px
+        rect(dotX, dotY, px, px, fill: alpha(muted, 0.6))
+      } else if isCheering {
+        rect(scrX, scrY, scrW, scrH, fill: alpha(green, 0.25))
+        rect(scrX + 2 * px, scrY + 2 * px, px, px, fill: green)
+        rect(scrX + 3 * px, scrY + 3 * px, px, px, fill: green)
+        rect(scrX + 4 * px, scrY + 2 * px, px, px, fill: green)
+        rect(scrX + 5 * px, scrY + 1 * px, px, px, fill: green)
+        rect(scrX + 6 * px, scrY + 0 * px, px, px, fill: green)
+      } else if isBuilding {
+        let progW = floor(((time * 0.7) % 1) * 8) + 1
+        rect(scrX + px, scrY + px, 5 * px, px, fill: orange)
+        rect(scrX + px, scrY + 3 * px, 8 * px, px, fill: #262936)
+        rect(scrX + px, scrY + 3 * px, progW * px, px, fill: cyan)
+      } else {
+        let scrollRow = isCoding ? floor(time * 5) : floor(time * 0.8)
+        for r in range(5) {
+          let seedRow = scrollRow + r
+          let lineLen = 3 + floor(hash(seedRow, 3) * 6)
+          let indent = floor(hash(seedRow, 4) * 2)
+          let colIdx = floor(hash(seedRow, 5) * 4)
+          let lineCol = colIdx == 0 ? hoodieColor : colIdx == 1 ? green : colIdx == 2 ? cyan : yellow
+          rect(scrX + (1 + indent) * px, scrY + r * px, min(lineLen, 9 - indent) * px, max(1, px - 1), fill: lineCol)
+        }
+      }
+
+      // PC Tower (far right)
+      let towX = ox + 36 * px
+      let towY = deskY - 10 * px
+      let ledBlink = (isCoding || isBuilding) ? (sin(time * 18) > 0 ? green : yellow) : (sin(time * 2) > 0.6 ? hoodieColor : #2a2e3f)
+      sprite(towerSprite, towX, towY, px, palette: {o: #11111b, t: #292d3e, l: ledBlink, p: hoodieColor, b: #1b1e2b})
+
+      // Coffee Mug (cleanly spaced between pet and tower)
+      let mugX = ox + 30 * px
+      let mugY = deskY - 5 * px
+      sprite(mugSprite, mugX, mugY, px, palette: {o: #11111b, m: #eae2d6, c: #6f4e37})
+      if !isSleeping {
+        let steamSpeed = isCaffeinated ? 4.5 : 2.0
+        for st in range(2) {
+          let phase = (time * steamSpeed + st * 0.5) % 1
+          let sx = mugX + (1 + st) * px + floor(sin(time * 4 + st * 2) * 0.8)
+          let sy = mugY - floor(phase * 4 * px)
+          rect(sx, sy, max(2, px - 1), max(2, px - 1), fill: alpha(white, (1 - phase) * (isCaffeinated ? 0.9 : 0.55)))
+        }
+      }
+
+      // Keyboard on desk in front of buddy
+      let kbX = ox + 16 * px
+      let kbY = deskY - px
+      rect(kbX, kbY, 10 * px, px, fill: #262936)
+      rect(kbX + px, kbY, 8 * px, max(1, floor(px / 2)), fill: (isCoding || isBuilding) ? hoodieColor : muted)
+
+      // Dev Buddy (center, ox + 14*px .. ox + 28*px)
+      let petX = ox + 14 * px
+      let bounceY = isCheering ? -abs(sin(time * 10)) * 3 * px : isLoving ? -abs(sin(time * 8)) * 1.5 * px : (isCoding || isBuilding) ? floor(sin(time * 16) * 0.5) : 0
+      let petY = (isSleeping ? deskY - 9 * px : deskY - 13 * px) + bounceY
+
+      if isSleeping {
+        sprite(sleepingPet, petX, petY, px, palette: {
+          o: #11111b, f: #e08a4b, c: #f5e6c8, h: hoodieColor, s: hoodieShade
+        })
+        let zPhase = (time * 0.7) % 1
+        let zX = petX + 10 * px + zPhase * 3 * px
+        let zY = petY - zPhase * 5 * px
+        text("Z", zX, zY, size: 11, bold: true, font: mono, color: alpha(muted, 1 - zPhase))
+      } else {
+        sprite(petBody, petX, petY, px, palette: {
+          o: #11111b, f: #e08a4b, c: #f5e6c8, w: #e08a4b, n: #1e1418, h: hoodieColor, s: hoodieShade
+        })
+        if isCheering || isLoving {
+          sprite(eyesHappy, petX, petY, px, palette: {o: #11111b, b: #f38ba8})
+        } else if !isBlinking {
+          sprite(eyesOpen, petX, petY, px, palette: {w: white, e: #11111b})
+        }
+        if isCoding || isBuilding {
+          sprite(glassesOverlay, petX, petY, px, palette: {g: cyan})
+        }
+
+        let leftPawOff = (isCoding || isBuilding) ? (sin(time * 24) > 0 ? -px : 0) : (isCheering || isLoving) ? -3 * px : 0
+        let rightPawOff = (isCoding || isBuilding) ? (sin(time * 24) < 0 ? -px : 0) : (isCheering || isLoving) ? -3 * px : 0
+        sprite(pawSprite, petX + 2 * px, deskY - 3 * px + leftPawOff, px, palette: {o: #11111b, c: #f5e6c8})
+        sprite(pawSprite, petX + 8 * px, deskY - 3 * px + rightPawOff, px, palette: {o: #11111b, c: #f5e6c8})
+      }
+
+      // Floating code sparks while coding/building
+      if isCoding || isBuilding {
+        let glyphs = ["{}", "λ", "/>", ";", "01"]
+        for g in range(3) {
+          let gp = (time * 0.9 + g * 0.33) % 1
+          let gx = monX + (2 + g * 4) * px + sin(time * 3 + g) * px
+          let gy = monY - gp * 5 * px
+          text(glyphs[g], gx, gy, size: 10, bold: true, font: mono, color: alpha(isBuilding ? orange : cyan, (1 - gp) * 0.85))
+        }
+      }
+
+      // Floating pixel hearts & speech bubble on tap/celebration
+      if isLoving || isCheering {
+        let hp = (time * 1.6) % 1
+        let ha = 1 - hp
+        sprite(heartSprite, petX + 5 * px, petY - (4 + hp * 5) * px, max(2, floor(px * 0.6)), palette: {o: alpha(#11111b, ha), r: alpha(isCheering ? green : red, ha)})
+        let bx = petX + 7 * px
+        let by = max(12, petY - 3 * px)
+        rect(bx - 28, by - 9, 58, 16, radius: 5, fill: background, stroke: isCheering ? green : accent, width: 1)
+        text(bubbleText, bx + 1, by - 1, size: 10, align: center, bold: true, font: mono, color: foreground)
+      }
+    }
+
+    // Bottom live telemetry strip (Text pills instead of Box so weight: 1 fills remaining width)
+    Row {
+      align: center
+      gap: 6
+      onTap: screen()
+      Text {
+        weight: 1
+        fontSize: 11
+        font: mono
+        maxLines: 1
+        spans: topAgent != null ? [
+          {text: topAgent.name, color: foreground},
+          {text: " ${fmtBytes(topAgent.rss)} · ☕${coffees}", color: muted}
+        ] : topBuild != null ? [
+          {text: topBuild.name, color: foreground},
+          {text: " ${round(topBuild.cpu)}% · ☕${coffees}", color: muted}
+        ] : len(installedAgents) > 0 ? [
+          {text: "${len(installedAgents)} agents", color: foreground},
+          {text: " · ☕${coffees}", color: muted}
+        ] : [
+          {text: "tap buddy · mug for ☕", color: muted}
+        ]
+      }
+      if targetAgent != null {
+        Text {
+          text: "${targetAgent.bin} ↗"
+          fontSize: 10
+          font: mono
+          bold: true
+          color: hoodieColor
+          padding: [6, 2]
+          radius: 5 * corners
+          background: alpha(hoodieColor, 0.18)
+          border: 1
+          borderColor: alpha(hoodieColor, 0.45)
+          onTap: open(targetAgent.key)
+        }
+      }
+    }
+  }
+
+  screen {
+    title: "${petName} · dev desk"
+
+    Column {
+      scroll: true
+      padding: 16
+      gap: 14
+
+      // Wide Desk Stage Header
+      Box {
+        fill: width
+        height: 150
+        radius: 12 * corners
+        border: 1
+        borderColor: border
+        background: alpha(surface, 0.6)
+        clip: true
+
+        Canvas {
+          fill: true
+          let px = 5
+          let floorY = height - 10
+          let deskY = floorY - 10
+          let cx = floor(width / 2)
+
+          rect(0, 0, width, height, fill: isNight ? #0b1021 : #131b2e)
+          if isCoding || isBuilding || isCheering {
+            circle(cx - 70, deskY - 30, 62, fill: alpha(isCheering ? green : hoodieColor, 0.12))
+          }
+          rect(16, deskY, width - 32, 10, fill: #5c4033)
+          rect(16, deskY, width - 32, 3, fill: #7f5a48)
+
+          // Monitor (left)
+          let monX = cx - 105
+          sprite(monitorShell, monX, deskY - 10 * px, px, palette: {o: #11111b, s: #313244})
+          rect(monX + 2 * px, deskY - 8 * px, 10 * px, 5 * px, fill: #0d1117)
+          for r in range(5) {
+            let ll = 3 + floor(hash(floor(time * (isCoding ? 5 : 1)) + r, 7) * 6)
+            rect(monX + 3 * px, deskY - 8 * px + r * px, ll * px, px - 1, fill: r % 2 == 0 ? hoodieColor : green)
+          }
+
+          // Buddy (center)
+          let petX = cx - 28
+          let by = isCheering ? -abs(sin(time * 10)) * 12 : 0
+          sprite(petBody, petX, deskY - 13 * px + by, px, palette: {
+            o: #11111b, f: #e08a4b, c: #f5e6c8, w: #e08a4b, n: #1e1418, h: hoodieColor, s: hoodieShade
+          })
+          sprite(eyesOpen, petX, deskY - 13 * px + by, px, palette: {w: white, e: #11111b})
+          if isCoding || isBuilding {
+            sprite(glassesOverlay, petX, deskY - 13 * px + by, px, palette: {g: cyan})
+          }
+          let lOff = (isCoding || isBuilding) ? (sin(time * 24) > 0 ? -px : 0) : 0
+          let rOff = (isCoding || isBuilding) ? (sin(time * 24) < 0 ? -px : 0) : 0
+          sprite(pawSprite, petX + 2 * px, deskY - 3 * px + lOff, px, palette: {o: #11111b, c: #f5e6c8})
+          sprite(pawSprite, petX + 8 * px, deskY - 3 * px + rOff, px, palette: {o: #11111b, c: #f5e6c8})
+
+          // Mug & PC Tower (right, cleanly spaced)
+          sprite(mugSprite, cx + 52, deskY - 5 * px, px, palette: {o: #11111b, m: #eae2d6, c: #6f4e37})
+          sprite(towerSprite, cx + 86, deskY - 10 * px, px, palette: {o: #11111b, t: #292d3e, l: green, p: hoodieColor, b: #1b1e2b})
+        }
+      }
+
+      // Pet Care & Mood Controls (concise labels so nothing truncates)
+      Column {
+        gap: 6
+        Row {
+          gap: 8
+          Button {
+            text: "☕ coffee"
+            weight: 1
+            onTap: {
+              coffees = coffees + 1
+              coffeeUntil = gt + 8.0
+              awakeUntil = gt + 60
+              bubbleText = "wired!"
+              haptic("medium")
+            }
+          }
+          Button {
+            text: "🐾 pet"
+            weight: 1
+            onTap: {
+              pats = pats + 1
+              loveUntil = gt + 3.0
+              awakeUntil = gt + 45
+              bubbleText = "lgtm!"
+              haptic("light")
+            }
+          }
+          Button {
+            text: "🎉 ship"
+            color: green
+            weight: 1
+            onTap: {
+              cheerUntil = gt + 4.0
+              awakeUntil = gt + 45
+              bubbleText = "shipped!"
+              haptic("strong")
+            }
+          }
+        }
+        Text {
+          text: "☕ ${coffees} coffees · 🐾 ${pats} pats · ${gitInfo.commitsToday ?? 0} commits today"
+          style: small
+          font: mono
+          color: muted
+          align: center
+        }
+      }
+
+      // Coding Agents Launcher & Quick Prompt
+      Column {
+        gap: 8
+        padding: 12
+        radius: 10 * corners
+        background: surface
+        border: 1
+        borderColor: border
+
+        Text { text: "coding agents"; style: muted }
+        if len(installedAgents) == 0 {
+          Row {
+            align: center
+            Text { text: "no coding agents installed"; style: small; weight: 1 }
+            Button { text: "install"; onTap: launcher("agents") }
+          }
+        } else {
+          Flow {
+            gap: 8
+            for a in installedAgents key a.bin {
+              Row {
+                align: center
+                gap: 6
+                padding: [10, 6]
+                radius: 8 * corners
+                background: (targetAgent != null && a.bin == targetAgent.bin) ? alpha(hoodieColor, 0.2) : background
+                border: 1
+                borderColor: (targetAgent != null && a.bin == targetAgent.bin) ? hoodieColor : border
+                onTap: { pickedAgentBin = a.bin; haptic("light") }
+                Image { src: a.icon; size: 18 }
+                Text { text: a.name; fontSize: 12; color: (targetAgent != null && a.bin == targetAgent.bin) ? hoodieColor : foreground }
+              }
+            }
+          }
+          if targetAgent != null {
+            Row {
+              gap: 8
+              align: center
+              Input {
+                weight: 1
+                clear: true
+                placeholder: "ask ${targetAgent.name}…"
+                onSubmit: ask(value, targetAgent.bin)
+              }
+              Button { text: "open"; onTap: open(targetAgent.key) }
+            }
+          }
+        }
+      }
+
+      // Live Agent & Dev Processes
+      Column {
+        gap: 8
+        padding: 12
+        radius: 10 * corners
+        background: surface
+        border: 1
+        borderColor: border
+
+        Row {
+          align: center
+          Text { text: "live dev activity"; style: muted; weight: 1 }
+          Text { text: "agent ${round(agentCpu)}% · dev ${round(devCpu)}%"; style: small; font: mono; color: statusColor }
+        }
+
+        if len(activeAgents) == 0 && len(activeBuilds) == 0 {
+          Text { text: "desk is quiet — no active agents or builds right now"; style: small; color: muted }
+        } else {
+          for p in activeAgents key p.pid {
+            Row {
+              align: center
+              gap: 8
+              Text { text: "◆"; color: accent; fontSize: 10 }
+              Text { text: p.name; font: mono; bold: true; weight: 1 }
+              Text { text: "${p.cpu}%"; font: mono; color: accent; width: 52; align: end }
+              Text { text: fmtBytes(p.rss); font: mono; color: muted; width: 62; align: end }
+            }
+          }
+          for b in activeBuilds key b.pid {
+            Row {
+              align: center
+              gap: 8
+              Text { text: "▸"; color: cyan; fontSize: 10 }
+              Text { text: b.name; font: mono; weight: 1 }
+              Text { text: "${b.cpu}%"; font: mono; color: cyan; width: 52; align: end }
+              Text { text: fmtBytes(b.rss); font: mono; color: muted; width: 62; align: end }
+            }
+          }
+        }
+
+        Row {
+          gap: 8
+          Button { text: "btop"; weight: 1; onTap: terminal("btop") }
+          Button { text: "new shell"; weight: 1; onTap: terminal("") }
+        }
+      }
+
+      // Git Activity Card
+      Column {
+        gap: 6
+        padding: 12
+        radius: 10 * corners
+        background: surface
+        border: 1
+        borderColor: border
+
+        Row {
+          align: center
+          Text { text: "git pulse"; style: muted; weight: 1 }
+          Text { text: "${gitInfo.commitsToday ?? 0} today"; style: small; font: mono; color: green }
+        }
+        if (gitInfo.lastCommitAt ?? 0) > 0 {
+          Text {
+            spans: [{text: gitInfo.repo ?? "", bold: true, color: accent}, " · ", fmtAgo(gitInfo.lastCommitAt, now)]
+            style: small
+          }
+          Text { text: gitInfo.msg ?? ""; style: small; color: muted; maxLines: 2 }
+        } else {
+          Text { text: "no local git repos found yet"; style: small; color: muted }
+        }
+      }
+
+      // Buddy Customization (Flow chips for hoodie colors so nothing truncates)
+      Column {
+        gap: 8
+        padding: 12
+        radius: 10 * corners
+        background: surface
+        border: 1
+        borderColor: border
+
+        Text { text: "customize buddy"; style: muted }
+        Row {
+          gap: 6
+          for n in ["BYTE", "KODA", "NIX", "FERN"] key n {
+            Button {
+              text: n
+              color: petName == n ? accent : muted
+              weight: 1
+              onTap: petName = n
+            }
+          }
+        }
+        Flow {
+          gap: 8
+          for c in [
+            {key: "accent", col: accent},
+            {key: "green", col: green},
+            {key: "cyan", col: cyan},
+            {key: "magenta", col: magenta},
+            {key: "orange", col: orange}
+          ] key c.key {
+            Row {
+              align: center
+              gap: 6
+              padding: [10, 6]
+              radius: 8 * corners
+              background: hoodieKey == c.key ? alpha(c.col, 0.22) : background
+              border: 1
+              borderColor: hoodieKey == c.key ? c.col : border
+              onTap: { hoodieKey = c.key; haptic("light") }
+              Text { text: "●"; fontSize: 10; color: c.col }
+              Text { text: c.key; fontSize: 12; color: hoodieKey == c.key ? c.col : foreground }
+            }
+          }
+        }
+      }
+    }
+  }
+}

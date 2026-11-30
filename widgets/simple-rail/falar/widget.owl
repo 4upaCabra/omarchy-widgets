@@ -3,8 +3,8 @@ widget "falar" {
   minSize: 6x5
   meta {
     owl: 12
-    description: "Prancha de comunicação: toque nas figuras para montar a frase e dê play para ouvir."
-    version: "2.4"
+    description: "Prancha de comunicação: toque nas figuras, monte a frase e dê play. Voz feminina do Google Tradutor (envia a frase ao Google, precisa de internet); masculina (espeak-ng) funciona offline."
+    version: "2.4.1"
     license: "MIT"
     category: "productivity"
   }

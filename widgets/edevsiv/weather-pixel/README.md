@@ -24,4 +24,6 @@ The pictures above show the tile and the full screen, captured with `owl-check` 
 
 Source and documentation: https://github.com/edevsiv/Weather-pixel
 
+Based on simonschubert/today (MIT) by Simon Schubert: data sources, translations and screen layout.
+
 Licensed under the MIT license.

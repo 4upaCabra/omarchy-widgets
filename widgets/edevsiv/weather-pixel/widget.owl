@@ -2,12 +2,12 @@ widget "Weather-pixel" {
   page: 1
   order: 1
   size: 4x3
-  minSize: 2x2
+  minSize: 4x3
   requires { pacman: [] }
   padding: 8
   // Pixel-art weather icons animate from time; keep the frame rate low.
-  fps: 10
-  meta { description: "Pixel weather tile: current conditions, 24h/3-day forecasts, sun and moon. / Tile de clima pixel: condição atual, previsões de 24 h/3 dias, sol e lua."; version: "1.12"; license: "MIT"; category: "world"; owl: 27 }
+  fps: 4
+  meta { description: "Pixel weather tile: current conditions, 24h/3-day forecasts, sun and moon. / Tile de clima pixel: condição atual, previsões de 24 h/3 dias, sol e lua."; version: "1.13"; license: "MIT"; category: "world"; owl: 27 }
 
   // What it says, in the phone's language where it has a set. wttr names the sky and the moon in English, and
   // its own Indonesian misses newer conditions, so other languages name them from wttr's codes.
@@ -786,7 +786,7 @@ widget "Weather-pixel" {
           Text { text: fmtTime(now, "EEE"); font: pixelFont; fontSize: 10; style: label; color: alpha(foreground, 0.75); maxLines: 1 }
           Text { text: "${tempNow}°"; font: pixelFont; fontSize: 22; style: title; color: cyan; maxLines: 1 }
           Text { text: desc; font: pixelFont; fontSize: 10; style: small; color: foreground; maxLines: 2 }
-          Text { text: "↑${days[0].hi}°  ↓${days[0].lo}°"; font: pixelFont; fontSize: 8; style: small; color: alpha(foreground, 0.75); maxLines: 1 }
+          Text { text: "↑${days[0].hi}° ↓${days[0].lo}°"; font: pixelFont; fontSize: 7; style: small; color: alpha(foreground, 0.75); maxLines: 1 }
         }
         // Center: pixel weather icon.
         Column {
@@ -805,7 +805,7 @@ widget "Weather-pixel" {
           Column { gap: 0; align: end; Text { text: str.humidity; font: pixelFont; fontSize: 7; style: label; color: alpha(foreground, 0.75); maxLines: 1 } Text { text: "${humidity}%"; font: pixelFont; fontSize: 8; style: small; maxLines: 1 } }
           Column { gap: 0; align: end; Text { text: str.pressure; font: pixelFont; fontSize: 7; style: label; color: alpha(foreground, 0.75); maxLines: 1 } Text { text: pressure; font: pixelFont; fontSize: 8; style: small; maxLines: 1 } }
           Column { gap: 0; align: end; Text { text: str.visibility; font: pixelFont; fontSize: 7; style: label; color: alpha(foreground, 0.75); maxLines: 1 } Text { text: visibility; font: pixelFont; fontSize: 8; style: small; maxLines: 1 } }
-          Row { gap: 4; justify: end; Text { text: "↑ ${sun[0]}"; font: pixelFont; fontSize: 8; style: small; color: yellow; maxLines: 1 } Text { text: "↓ ${sun[1]}"; font: pixelFont; fontSize: 8; style: small; color: orange; maxLines: 1 } }
+          Column { gap: 0; align: end; Text { text: "↑ ${sun[0]}"; font: pixelFont; fontSize: 8; style: small; color: yellow; maxLines: 1 } Text { text: "↓ ${sun[1]}"; font: pixelFont; fontSize: 8; style: small; color: orange; maxLines: 1 } }
         }
       }
       // Second row: feels-like and rain chance, to use the lower band.

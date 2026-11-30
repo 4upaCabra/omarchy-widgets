@@ -1,11 +1,11 @@
 face "music notification" {
   padding: 0
-  fps: md.playing == true ? (m.saver ? 12 : 24) : 1
+  fps: md.playing == true && hasMedia ? (m.saver ? 0 : 8) : 0
 
   meta {
     owl: 25
     description: "Full-screen media player, volume & output controls, and interactive notification manager with inline reply, snooze, and app filters"
-    version: "1.0"
+    version: "1.0.1"
     license: "MIT"
     category: "productivity"
   }

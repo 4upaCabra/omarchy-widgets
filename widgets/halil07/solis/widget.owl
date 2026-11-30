@@ -1,11 +1,11 @@
 widget "solis" {
   size: 6x4
-  minSize: 3x2
+  minSize: 5x3
 
   meta {
     owl: 18
-    description: "Solar cycle and shadow-length dial powered by NOAA astronomical sun position"
-    version: "1.0"
+    description: "Solar cycle and shadow-length dial from NOAA sun-position maths, located by the phone's location once you allow it, else by IP via geojs.io"
+    version: "1.0.1"
     license: "MIT"
     category: "world"
   }
@@ -325,62 +325,64 @@ widget "solis" {
         let s1Ly = clamp(s1Py - 5, 62, 102)
         let s2Ly = clamp(max(s2Py + 3, s1Ly + 29), 91, 134)
 
-        for p, i in milestones {
-          let th = pThetas[i]
-          let px = cx + R * sin(rad(th))
-          let py = cy - R * cos(rad(th))
-          let isActP = i == activeIdx
-          let isNextP = i == nextIdx
-          let dCol = dotCols[i]
-          let nameCol = isActP ? #ffffff : isNextP ? alpha(#f8fafc, 0.92) : alpha(#cbd5e1, 0.76)
-          let timeCol = isActP ? alpha(#f8fafc, 0.90) : alpha(#94a3b8, 0.78)
+        if ready {
+          for p, i in milestones {
+            let th = pThetas[i]
+            let px = cx + R * sin(rad(th))
+            let py = cy - R * cos(rad(th))
+            let isActP = i == activeIdx
+            let isNextP = i == nextIdx
+            let dCol = dotCols[i]
+            let nameCol = isActP ? #ffffff : isNextP ? alpha(#f8fafc, 0.92) : alpha(#cbd5e1, 0.76)
+            let timeCol = isActP ? alpha(#f8fafc, 0.90) : alpha(#94a3b8, 0.78)
 
-          if isActP {
-            circle(px, py, 6.2, fill: alpha(dCol, 0.28))
-          }
-          circle(px, py, isActP ? 3.8 : 3.0, fill: isActP ? #ffffff : dCol)
-          circle(px, py, isActP ? 2.2 : 1.5, fill: isActP ? dCol : #0b1120)
+            if isActP {
+              circle(px, py, 6.2, fill: alpha(dCol, 0.28))
+            }
+            circle(px, py, isActP ? 3.8 : 3.0, fill: isActP ? #ffffff : dCol)
+            circle(px, py, isActP ? 2.2 : 1.5, fill: isActP ? dCol : #0b1120)
 
-          let timeDeg = "${p.hm} (${p.degStr})"
-          if i == 0 {
-            let lx = px - 16
-            let ly = py + 3
-            text(p.name,  lx, ly - 6, size: 10.2, align: end, font: sans, fontWeight: isActP ? 700 : 500, color: nameCol)
-            text(timeDeg, lx, ly + 7, size: 9.4,  align: end, font: sans, color: timeCol)
-          } else if i == 1 {
-            let lx = px - 16
-            let ly = py - 1
-            text(p.name,  lx, ly - 6, size: 10.5, align: end, font: sans, fontWeight: isActP ? 700 : 500, color: nameCol)
-            text(timeDeg, lx, ly + 7, size: 9.4,  align: end, font: sans, color: timeCol)
-          } else if i == 2 {
-            let lx = px - 15
-            text(p.name,  lx, s2Ly - 6, size: 10.0, align: end, font: sans, fontWeight: isActP ? 700 : 500, color: nameCol)
-            text(timeDeg, lx, s2Ly + 7, size: 9.2,  align: end, font: sans, color: timeCol)
-          } else if i == 3 {
-            let lx = px - 15
-            text(p.name,  lx, s1Ly - 6, size: 10.0, align: end, font: sans, fontWeight: isActP ? 700 : 500, color: nameCol)
-            text(timeDeg, lx, s1Ly + 7, size: 9.2,  align: end, font: sans, color: timeCol)
-          } else if i == 4 {
-            text(p.name,  px, py - 34, size: 10.6, align: center, font: sans, fontWeight: isActP ? 700 : 500, color: nameCol)
-            text(timeDeg, px, py - 21, size: 9.4,  align: center, font: sans, color: timeCol)
-          } else if i == 5 {
-            let lx = px + 15
-            text(p.name,  lx, s1Ly - 6, size: 10.0, align: start, font: sans, fontWeight: isActP ? 700 : 500, color: nameCol)
-            text(timeDeg, lx, s1Ly + 7, size: 9.2,  align: start, font: sans, color: timeCol)
-          } else if i == 6 {
-            let lx = px + 15
-            text(p.name,  lx, s2Ly - 6, size: 10.0, align: start, font: sans, fontWeight: isActP ? 700 : 500, color: nameCol)
-            text(timeDeg, lx, s2Ly + 7, size: 9.2,  align: start, font: sans, color: timeCol)
-          } else if i == 7 {
-            let lx = px + 16
-            let ly = py - 1
-            text(p.name,  lx, ly - 6, size: 10.5, align: start, font: sans, fontWeight: isActP ? 700 : 500, color: nameCol)
-            text(timeDeg, lx, ly + 7, size: 9.4,  align: start, font: sans, color: timeCol)
-          } else {
-            let lx = px + 16
-            let ly = py + 3
-            text(p.name,  lx, ly - 6, size: 10.2, align: start, font: sans, fontWeight: isActP ? 700 : 500, color: nameCol)
-            text(timeDeg, lx, ly + 7, size: 9.4,  align: start, font: sans, color: timeCol)
+            let timeDeg = "${p.hm} (${p.degStr})"
+            if i == 0 {
+              let lx = px - 16
+              let ly = py + 3
+              text(p.name,  lx, ly - 6, size: 10.2, align: end, font: sans, fontWeight: isActP ? 700 : 500, color: nameCol)
+              text(timeDeg, lx, ly + 7, size: 9.4,  align: end, font: sans, color: timeCol)
+            } else if i == 1 {
+              let lx = px - 16
+              let ly = py - 1
+              text(p.name,  lx, ly - 6, size: 10.5, align: end, font: sans, fontWeight: isActP ? 700 : 500, color: nameCol)
+              text(timeDeg, lx, ly + 7, size: 9.4,  align: end, font: sans, color: timeCol)
+            } else if i == 2 {
+              let lx = px - 15
+              text(p.name,  lx, s2Ly - 6, size: 10.0, align: end, font: sans, fontWeight: isActP ? 700 : 500, color: nameCol)
+              text(timeDeg, lx, s2Ly + 7, size: 9.2,  align: end, font: sans, color: timeCol)
+            } else if i == 3 {
+              let lx = px - 15
+              text(p.name,  lx, s1Ly - 6, size: 10.0, align: end, font: sans, fontWeight: isActP ? 700 : 500, color: nameCol)
+              text(timeDeg, lx, s1Ly + 7, size: 9.2,  align: end, font: sans, color: timeCol)
+            } else if i == 4 {
+              text(p.name,  px, py - 34, size: 10.6, align: center, font: sans, fontWeight: isActP ? 700 : 500, color: nameCol)
+              text(timeDeg, px, py - 21, size: 9.4,  align: center, font: sans, color: timeCol)
+            } else if i == 5 {
+              let lx = px + 15
+              text(p.name,  lx, s1Ly - 6, size: 10.0, align: start, font: sans, fontWeight: isActP ? 700 : 500, color: nameCol)
+              text(timeDeg, lx, s1Ly + 7, size: 9.2,  align: start, font: sans, color: timeCol)
+            } else if i == 6 {
+              let lx = px + 15
+              text(p.name,  lx, s2Ly - 6, size: 10.0, align: start, font: sans, fontWeight: isActP ? 700 : 500, color: nameCol)
+              text(timeDeg, lx, s2Ly + 7, size: 9.2,  align: start, font: sans, color: timeCol)
+            } else if i == 7 {
+              let lx = px + 16
+              let ly = py - 1
+              text(p.name,  lx, ly - 6, size: 10.5, align: start, font: sans, fontWeight: isActP ? 700 : 500, color: nameCol)
+              text(timeDeg, lx, ly + 7, size: 9.4,  align: start, font: sans, color: timeCol)
+            } else {
+              let lx = px + 16
+              let ly = py + 3
+              text(p.name,  lx, ly - 6, size: 10.2, align: start, font: sans, fontWeight: isActP ? 700 : 500, color: nameCol)
+              text(timeDeg, lx, ly + 7, size: 9.4,  align: start, font: sans, color: timeCol)
+            }
           }
         }
 
@@ -402,21 +404,23 @@ widget "solis" {
         let orbX = cx + R * sin(rad(curTheta))
         let orbY = cy - R * cos(rad(curTheta))
 
-        if isDay {
-          circle(orbX, orbY, 16, fill: alpha(#fbbf24, 0.16))
-          for k in range(8) {
-            let ra = rad(k * 45)
-            let sx = sin(ra)
-            let cy2 = cos(ra)
-            line(orbX + 9.0 * sx, orbY - 9.0 * cy2, orbX + 12.2 * sx, orbY - 12.2 * cy2, stroke: alpha(#fde68a, 0.90), width: 1.4, cap: round)
+        if ready {
+          if isDay {
+            circle(orbX, orbY, 16, fill: alpha(#fbbf24, 0.16))
+            for k in range(8) {
+              let ra = rad(k * 45)
+              let sx = sin(ra)
+              let cy2 = cos(ra)
+              line(orbX + 9.0 * sx, orbY - 9.0 * cy2, orbX + 12.2 * sx, orbY - 12.2 * cy2, stroke: alpha(#fde68a, 0.90), width: 1.4, cap: round)
+            }
+            circle(orbX, orbY, 6.4, fill: #fbbf24)
+            circle(orbX, orbY, 3.5, fill: #fef9c3)
+          } else {
+            circle(orbX, orbY, 14, fill: alpha(#818cf8, 0.07))
+            circle(orbX, orbY, 10, fill: alpha(#818cf8, 0.10))
+            circle(orbX, orbY, 6.6, fill: #e2e8f0)
+            circle(orbX + 3.1, orbY - 1.5, 5.5, fill: #0c1222)
           }
-          circle(orbX, orbY, 6.4, fill: #fbbf24)
-          circle(orbX, orbY, 3.5, fill: #fef9c3)
-        } else {
-          circle(orbX, orbY, 14, fill: alpha(#818cf8, 0.07))
-          circle(orbX, orbY, 10, fill: alpha(#818cf8, 0.10))
-          circle(orbX, orbY, 6.6, fill: #e2e8f0)
-          circle(orbX + 3.1, orbY - 1.5, 5.5, fill: #0c1222)
         }
 
         // Current solar elevation angle beside the orbiting icon

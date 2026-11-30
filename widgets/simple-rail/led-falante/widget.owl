@@ -1,0 +1,131 @@
+widget "led falante" {
+  meta { owl: 19; description: "Painel de LED estilo relógio digital: digite letras, números, palavras ou frases; aparece em LED e fala em voz alta"; version: "1.0"; license: "MIT"; category: "fun" }
+  size: 6x6
+  minSize: 4x5
+  padding: 0
+
+  state txt = "A 80" persist
+  state cor = 0 persist
+  let cores = ["#ff3b30", "#30d158", "#ffb000", "#40c8ff", "#ffffff"]
+  let led = cores[cor % len(cores)]
+
+  // Fonte 5x7 de LEDs, como a dos painéis e relógios digitais.
+  let fonte = {
+    "A": [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
+    "B": ["####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."],
+    "C": [".###.", "#...#", "#....", "#....", "#....", "#...#", ".###."],
+    "D": ["####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####."],
+    "E": ["#####", "#....", "#....", "####.", "#....", "#....", "#####"],
+    "F": ["#####", "#....", "#....", "####.", "#....", "#....", "#...."],
+    "G": [".###.", "#...#", "#....", "#.###", "#...#", "#...#", ".####"],
+    "H": ["#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
+    "I": [".###.", "..#..", "..#..", "..#..", "..#..", "..#..", ".###."],
+    "J": ["..###", "...#.", "...#.", "...#.", "...#.", "#..#.", ".##.."],
+    "K": ["#...#", "#..#.", "#.#..", "##...", "#.#..", "#..#.", "#...#"],
+    "L": ["#....", "#....", "#....", "#....", "#....", "#....", "#####"],
+    "M": ["#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#"],
+    "N": ["#...#", "#...#", "##..#", "#.#.#", "#..##", "#...#", "#...#"],
+    "O": [".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
+    "P": ["####.", "#...#", "#...#", "####.", "#....", "#....", "#...."],
+    "Q": [".###.", "#...#", "#...#", "#...#", "#.#.#", "#..#.", ".##.#"],
+    "R": ["####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#"],
+    "S": [".####", "#....", "#....", ".###.", "....#", "....#", "####."],
+    "T": ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
+    "U": ["#...#", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
+    "V": ["#...#", "#...#", "#...#", "#...#", "#...#", ".#.#.", "..#.."],
+    "W": ["#...#", "#...#", "#...#", "#.#.#", "#.#.#", "#.#.#", ".#.#."],
+    "X": ["#...#", "#...#", ".#.#.", "..#..", ".#.#.", "#...#", "#...#"],
+    "Y": ["#...#", "#...#", ".#.#.", "..#..", "..#..", "..#..", "..#.."],
+    "Z": ["#####", "....#", "...#.", "..#..", ".#...", "#....", "#####"],
+    "Ç": [".###.", "#...#", "#....", "#....", "#...#", ".###.", "..#.."],
+    "0": [".###.", "#...#", "#..##", "#.#.#", "##..#", "#...#", ".###."],
+    "1": ["..#..", ".##..", "..#..", "..#..", "..#..", "..#..", ".###."],
+    "2": [".###.", "#...#", "....#", "...#.", "..#..", ".#...", "#####"],
+    "3": ["#####", "...#.", "..#..", "...#.", "....#", "#...#", ".###."],
+    "4": ["...#.", "..##.", ".#.#.", "#..#.", "#####", "...#.", "...#."],
+    "5": ["#####", "#....", "####.", "....#", "....#", "#...#", ".###."],
+    "6": ["..##.", ".#...", "#....", "####.", "#...#", "#...#", ".###."],
+    "7": ["#####", "....#", "...#.", "..#..", ".#...", ".#...", ".#..."],
+    "8": [".###.", "#...#", "#...#", ".###.", "#...#", "#...#", ".###."],
+    "9": [".###.", "#...#", "#...#", ".####", "....#", "...#.", ".##.."],
+    " ": [".....", ".....", ".....", ".....", ".....", ".....", "....."],
+    ".": [".....", ".....", ".....", ".....", ".....", ".##..", ".##.."],
+    ",": [".....", ".....", ".....", ".....", ".##..", "..#..", ".#..."],
+    "!": ["..#..", "..#..", "..#..", "..#..", "..#..", ".....", "..#.."],
+    "?": [".###.", "#...#", "....#", "...#.", "..#..", ".....", "..#.."],
+    ":": [".....", ".##..", ".##..", ".....", ".##..", ".##..", "....."],
+    "-": [".....", ".....", ".....", "#####", ".....", ".....", "....."],
+    "+": [".....", "..#..", "..#..", "#####", "..#..", "..#..", "....."],
+    "=": [".....", ".....", "#####", ".....", "#####", ".....", "....."],
+    "/": [".....", "....#", "...#.", "..#..", ".#...", "#....", "....."],
+    "%": ["##...", "##..#", "...#.", "..#..", ".#...", "#..##", "...##"]
+  }
+  let desconhecido = ["#####", "#...#", "#...#", "#...#", "#...#", "#...#", "#####"]
+
+  // Tira os acentos para desenhar (a voz continua lendo o texto original).
+  let semAcento = replace(replace(replace(replace(replace(upper(txt), "[ÁÀÂÃÄ]", "A"), "[ÉÈÊË]", "E"), "[ÍÌÎÏ]", "I"), "[ÓÒÔÕÖ]", "O"), "[ÚÙÛÜ]", "U")
+  let letras = matchAll(semAcento, ".")
+  let linhas = range(7).map(r => join(letras.map(c => get(fonte, c, desconhecido)[r]), "."))
+  let textCols = max(len(letras) * 6 - 1, 0)
+
+  let dito = trim(txt)
+  let tts = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=pt-BR&q="
+
+  component Tecla(rotulo, larga = false) {
+    Box { fill: width; height: 34; align: center; radius: 6 * corners; background: "#0d0d0d"; border: 1; borderColor: alpha(led, 0.35)
+      Text { text: rotulo; align: center; fontSize: 15; bold: true; font: mono; color: led }
+    }
+  }
+
+  Column { gap: 6; fill: true; padding: 8; background: "#000000"
+
+    // O painel de LEDs. Texto curto fica grande, como num relógio; texto
+    // comprido fica menor e rola da direita para a esquerda.
+    Box { fill: width; weight: 1; radius: 8 * corners; clip: true; background: "#000000"
+      onTap: { haptic(); cor = (cor + 1) % len(cores) }
+      Canvas { fill: true
+        let pGrande = floor(min(height / 9, width / (textCols + 2)))
+        let p = max(pGrande, floor(height / 12), 3)
+        let cols = floor(width / p)
+        let rows = floor(height / p)
+        let rola = textCols + 2 > cols
+        let volta = cols + textCols + 4
+        let passo = rola ? floor(time * 10) % volta : 0
+        let x = rola ? (cols - passo) * p : floor((cols - textCols) / 2) * p
+        let y = floor((rows - 7) / 2) * p
+        rect(0, 0, width, height, fill: "#000000")
+        rect(0, 0, cols * p, rows * p, fill: alpha(led, 0.10))
+        if len(letras) > 0 {
+          sprite(linhas, x, y, p, fill: alpha(led, 0.35))
+          sprite(linhas, x, y, p, fill: led)
+        }
+        for i in range(cols + 1) { line(i * p, 0, i * p, height, stroke: "#000000", width: max(1, p * 0.28)) }
+        for j in range(rows + 1) { line(0, j * p, width, j * p, stroke: "#000000", width: max(1, p * 0.28)) }
+      }
+    }
+
+    // Campo para digitar palavras e frases; Enter ou 🔊 fala tudo.
+    Row { gap: 6
+      Input { text: txt; placeholder: "digite: a, 80, uma frase…"; weight: 1; color: led; onChange: txt = value
+        onSubmit: { haptic(); if dito != "" { sound(tts + enc(dito)) } } }
+      Box { onTap: { haptic(); if dito != "" { sound(tts + enc(dito)) } }
+        Text { text: "🔊"; fontSize: 18; align: center; size: 38; radius: 19; background: "#0d0d0d"; border: 1; borderColor: led }
+      }
+    }
+
+    // Alfabeto e números: tocar mostra no LED e fala a tecla.
+    Grid { columns: 10; gap: 4; fill: width
+      for k in ["A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z","Ç","?","!","."] key k {
+        Box { onTap: { haptic(); txt = txt + k; sound(tts + enc(lower(k))) }; Tecla { rotulo: k } }
+      }
+      for k in ["1","2","3","4","5","6","7","8","9","0"] key k {
+        Box { onTap: { haptic(); txt = txt + k; sound(tts + enc(k)) }; Tecla { rotulo: k } }
+      }
+    }
+    Row { gap: 4
+      Box { weight: 3; onTap: { haptic(); txt = txt + " " }; Tecla { rotulo: "espaço" } }
+      Box { weight: 1; onTap: { haptic(); txt = sub(txt, 0, max(len(txt) - 1, 0)) }; Tecla { rotulo: "⌫" } }
+      Box { weight: 1; onTap: { haptic(); txt = "" }; Tecla { rotulo: "🗑" } }
+    }
+  }
+}

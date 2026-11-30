@@ -1,0 +1,102 @@
+widget "agent face" {
+  page: 1
+  order: 99
+  size: 1x1
+  minSize: 1x1
+
+  meta {
+    owl: 10
+    description: "Rosto ASCII em pixel art dos agentes em execução, com olhinhos para cada subagent"
+    version: "1.0"
+    license: "MIT"
+    category: "productivity"
+  }
+
+  requires { pacman: ["python"] }
+
+  // O serviço local do OpenCode publica as sessões em execução; cada sessão
+  // ativa com parentID é um subagent, sem parentID é o agente principal.
+  source ag = cmd("""
+    python3 - <<'PY'
+    import base64, json, urllib.request
+    from pathlib import Path
+    try:
+        cfg = json.loads(Path.home().joinpath('.local/state/opencode/service.json').read_text())
+        base = str(cfg['url']).rstrip('/')
+        auth = 'Basic ' + base64.b64encode(('opencode:' + cfg['password']).encode()).decode()
+        def get(path):
+            req = urllib.request.Request(base + path, headers={'Authorization': auth, 'Accept': 'application/json'})
+            with urllib.request.urlopen(req, timeout=3) as r:
+                return json.load(r)
+        active = get('/api/session/active').get('data') or {}
+        main = subs = 0
+        for sid in active:
+            try:
+                info = get('/api/session/' + sid).get('data') or {}
+            except Exception:
+                continue
+            if info.get('parentID'):
+                subs += 1
+            else:
+                main += 1
+        print(json.dumps({'main': main, 'subs': subs}))
+    except Exception:
+        print(json.dumps({'main': 0, 'subs': 0}))
+    PY
+  """) every 5s json
+
+  let a = ag ?? {}
+  let main = num(a.main ?? 0)
+  let subs = num(a.subs ?? 0)
+  let busy = main + subs > 0
+
+  Canvas {
+    fill: true
+
+    // Um humor por situação, sempre em ASCII curto (3 glifos), agora desenhado
+    // como pixel art com uma fonte de 3x5 pixels por caractere.
+    let mood = !busy ? "-_-"
+      : subs >= 5 ? "T.T"
+      : subs >= 3 ? "*_*"
+      : subs >= 2 ? "+_+"
+      : subs >= 1 ? "=_="
+      : "^_^"
+
+    let dash = ["...", "...", "xxx", "...", "..."]
+    let under = ["...", "...", "...", "...", "xxx"]
+    let caret = [".x.", "x.x", "...", "...", "..."]
+    let equal = ["...", "xxx", "...", "xxx", "..."]
+    let tee = ["xxx", ".x.", ".x.", ".x.", ".x."]
+    let dot = ["...", "...", "...", "...", ".x."]
+    let plus = ["...", ".x.", "xxx", ".x.", "..."]
+    let star = ["x.x", ".x.", "xxx", ".x.", "x.x"]
+
+    let px = min(width / 14, height / 8)
+    let x0 = (width - 11 * px) / 2
+    let y0 = (height - 5 * px) / 2
+    let faceColor = busy ? foreground : muted
+
+    for i in range(3) {
+      let ch = sub(mood, i, i + 1)
+      let gx = x0 + i * 4 * px
+      if ch == "-" { sprite(dash, gx, y0, px, palette: {x: faceColor}) }
+      else if ch == "_" { sprite(under, gx, y0, px, palette: {x: faceColor}) }
+      else if ch == "^" { sprite(caret, gx, y0, px, palette: {x: faceColor}) }
+      else if ch == "=" { sprite(equal, gx, y0, px, palette: {x: faceColor}) }
+      else if ch == "T" { sprite(tee, gx, y0, px, palette: {x: faceColor}) }
+      else if ch == "." { sprite(dot, gx, y0, px, palette: {x: faceColor}) }
+      else if ch == "+" { sprite(plus, gx, y0, px, palette: {x: faceColor}) }
+      else if ch == "*" { sprite(star, gx, y0, px, palette: {x: faceColor}) }
+    }
+
+    let eyePx = px * 0.55
+    let ring = min(width, height) * 0.60
+    for i in range(subs) {
+      let ang = i * 2 * pi / max(subs, 1) + 0.6
+      let rr = ring * (0.9 + 0.1 * sin(i * 2.3))
+      let ex = clamp(width / 2 + cos(ang) * rr, 2 * eyePx, width - 2 * eyePx)
+      let ey = clamp(height / 2 + sin(ang) * rr, 2 * eyePx, height - 2 * eyePx)
+      sprite(["xxx", "x.x", "xxx"], ex, ey, eyePx, palette: {x: accent})
+    }
+  }
+}

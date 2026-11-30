@@ -4,7 +4,7 @@ face "islamic" {
   meta {
     owl: 13
     description: "Islamic home screen face with multi-tab prayer times, prayer habit tracker, verse of the day, hadith of the day, weather, notifications, pinnable apps, and full localization"
-    version: "1.4"
+    version: "1.5"
     license: "MIT"
     category: "productivity"
   }
@@ -23,7 +23,7 @@ face "islamic" {
   state showNotif = true persist
   state showApps = true persist
   state showPinIcon = true persist
-  state showSearchIcon = false persist
+  state showSearchIcon = true persist
   state showAppNames = true persist
   state azkarNotif = true persist
 
@@ -196,7 +196,6 @@ face "islamic" {
     cachedPrayerKey = prayerCfgKey
     if liveZone != null { cachedZone = liveZone }
     lastPrayerRefreshAt = now ?? 0
-    run("mkdir -p ~/.local/share/omalauncher && printf '%s' ${sh(toJson({key: prayerCfgKey, updatedAt: now ?? 0, zone: liveZone ?? cachedZone, days: liveCompact30}))} > ~/.local/share/omalauncher/islamic-prayers-30d.json.tmp && mv ~/.local/share/omalauncher/islamic-prayers-30d.json.tmp ~/.local/share/omalauncher/islamic-prayers-30d.json")
   }
 
   // Offline astronomical solar & prayer time calculator for the selected city (fallback for next 30 days if uncached)
@@ -1025,7 +1024,7 @@ face "islamic" {
   let dockApps = len(pinnedAppObjs) >= 6
     ? pinnedAppObjs.take(6)
     : flatten([pinnedAppObjs, unpinnedTopApps.take(6 - len(pinnedAppObjs))])
-  let filteredPickerApps = appSearchQuery == "" ? allApps : rank(allApps, appSearchQuery)
+  let filteredPickerApps = appSearchQuery == "" ? allApps.take(24) : rank(allApps, appSearchQuery)
 
   // Responsive layout & keyboard detection (screenInset > 100 means soft keyboard is open)
   let wide = (tileWidth ?? 0) > (tileHeight ?? 1)
@@ -1438,7 +1437,7 @@ face "islamic" {
                   maxLines: 1
                 }
                 Text {
-                  text: isCached30Ready ? "✓ ${tr.cachedBadge}" : "⚡ ${tr.cachedBadge}"
+                  text: "${isCached30Ready ? "✓" : "⚡"}${len(placeName) + (city == "auto" ? len(countryName) : 0) > 16 ? "" : " " + tr.cachedBadge}"
                   fontSize: 9
                   bold: true
                   color: isCached30Ready ? green : accent
@@ -1789,7 +1788,7 @@ face "islamic" {
                 maxLines: 1
               }
               Text {
-                text: "${tr.tapHint} · CSV DB"
+                text: tr.tapHint
                 fontSize: 10
                 color: muted
                 maxLines: 1

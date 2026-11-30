@@ -2,10 +2,8 @@ widget "pihole" {
   // Pi-hole v6 monitor, a port of the "Pi-hole Monitor" Plasma plasmoid: a tile that resizes, and a full
   // view with every stat, the admin panel, a hold-to-reboot and the settings. Data comes from the bridge
   // below, a small Python script run in Linux; the password stays in a file only Linux reads.
-  meta { owl: 23; description: "Pi-hole v6 monitor: blocked and queries today, % blocked, clients, system stats, top domains, pause blocking, updates, admin panel and reboot"; version: "1.0"; license: "MIT"; category: "home" }
+  meta { owl: 23; description: "Pi-hole v6 monitor: blocked and queries today, % blocked, clients, system stats, top domains, pause blocking, updates, admin panel and reboot"; version: "1.0.1"; license: "MIT"; category: "home" }
   requires { pacman: ["python", "openssh"] }
-  page: 1
-  order: 5
   size: 3x2
   minSize: 2x1
 
@@ -22,10 +20,10 @@ widget "pihole" {
   state pubkey = null
   state blockOut = null   // the answer to the last pause or resume
 
-  let widgetVersion = "1.0"   // keep equal to meta's version
+  let widgetVersion = "1.0.1"  // keep equal to meta's version
 
   // The Pi-hole bridge, run with python3 -c: logs in with the saved password, polls /api/padd and
-  // prints one JSON line per poll; it reuses its session after a restart and closes it when stopped.
+  // prints one JSON line per poll; it reuses its session after a restart and keeps it when stopped.
   // With --blocking on|off|SECONDS it resumes or pauses blocking instead, on the same session.
   let bridge = """
 import fcntl, json, os, signal, ssl, sys, time, urllib.error, urllib.request
@@ -38,7 +36,7 @@ import fcntl, json, os, signal, ssl, sys, time, urllib.error, urllib.request
 
 PWFILE = os.path.expanduser("~/.config/pihole-face/password")
 SIDFILE = os.path.expanduser("~/.config/pihole-face/session")  # reused after a restart, so no seat leaks
-LOGINS = os.path.expanduser("~/.config/pihole-face/logins")  # shared with DNS Invaders
+LOGINS = os.path.expanduser("~/.config/pihole-face/logins")
 MAXLOGINS, WINDOW = 3, 1800  # Pi-hole frees an idle seat after 30 min, so this caps our seats at 3
 
 
@@ -240,7 +238,7 @@ def close_session():
 
 
 def bye(*_):
-    close_session()
+    save_sid()  # keep the session: a restarted bridge reuses it instead of logging in again
     sys.exit(0)
 
 
@@ -645,7 +643,7 @@ while True:
                 onLongPress: {
                   haptic("strong")
                   rebootOut = "sending reboot…"
-                  rebootOut = run("ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new ${sh(user)}@${sh(host)} sudo /sbin/reboot 2>&1 && echo 'reboot command sent'")
+                  rebootOut = run("ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new -- ${sh(user)}@${sh(host)} sudo /sbin/reboot 2>&1 && echo 'reboot command sent'")
                 }
               }
             }

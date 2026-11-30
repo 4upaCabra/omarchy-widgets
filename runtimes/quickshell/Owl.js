@@ -1334,6 +1334,8 @@ function gradient(radial, a, coords) {
 // A pattern as the jar's java.util.regex reads it, where JavaScript's differs: flags written at its start, (?i),
 // (?s), (?m) or several, (?iu), which JavaScript takes beside the pattern. u (Unicode case) and d and U have
 // nothing to switch here. `all` is the same pattern for matchAll, which goes on from match to match.
+// Java matches code points and knows \p{L}; JavaScript only with its u flag, so an emoji is one match, not two
+// halves. u is stricter about escapes than Java (\- or \' outside a class), so a pattern it refuses goes without.
 var regexCache = {}
 function regex(p, all) {
   var key = (all ? "g" : "-") + p
@@ -1344,7 +1346,9 @@ function regex(p, all) {
     source = p.slice(m[0].length)
     ;["i", "m", "s"].forEach(function(f) { if (m[1].indexOf(f) >= 0) flags += f })
   }
-  return regexCache[key] = new RegExp(source, flags)
+  var re
+  try { re = new RegExp(source, flags + "u") } catch (e) { re = new RegExp(source, flags) }
+  return regexCache[key] = re
 }
 
 function groups(m) {
@@ -2334,7 +2338,7 @@ var BUILTINS = {
     var m
     while (out.length < 1000 && (m = re.exec(s)) !== null) {
       out.push(groups(m))
-      if (m[0] === "") re.lastIndex++
+      if (m[0] === "") re.lastIndex += re.unicode && s.codePointAt(re.lastIndex) > 0xFFFF ? 2 : 1
     }
     return out
   }),

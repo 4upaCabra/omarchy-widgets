@@ -1,0 +1,2559 @@
+app "mahjong" {
+  meta {
+    owl: 27
+    description: "16-bit pixel-art Mahjong Solitaire with 2-slot tray, skills and anonymous League rankings (only random editable nickname and score, zero personal data)"
+    version: "2.1"
+    license: "MIT"
+    category: "games"
+  }
+
+  // Network calls use the built-in http/post and android sources: no shell packages needed.
+  requires { pacman: [] }
+
+  strings {
+    en {
+      tagline: "16-BIT JRPG EDITION  •  VITA TRAY"
+      trophies: p => "🏆 ${p} PTS"
+      record: "RECORD"
+      bronzeLeague: "Bronze League"
+      silverLeague: "Silver League"
+      goldLeague: "Gold League"
+      jadeLeague: "Jade League"
+      masterLeague: "Master League"
+      bronze: "Bronze"
+      silver: "Silver"
+      gold: "Gold"
+      jade: "Jade"
+      master: "Master"
+      chooseBoard: "CHOOSE A BOARD"
+      layoutLotus: "LOTUS"
+      layoutPagoda: "PAGODA"
+      layoutDragon: "DRAGON"
+      layoutFortress: "FORTRESS"
+      diffEasy: "EASY"
+      diffClassic: "CLASSIC"
+      diffHard: "HARD"
+      diffMaster: "MASTER"
+      tileCount: (n, p) => "${n} tiles  •  ${p} pairs"
+      best: "BEST"
+      play: "▶  PLAY"
+      leagueCup: "🏆 LEAGUE"
+      season: p => "SEASON • ${p}+ PTS"
+      noPlayers: "NO PLAYERS IN THIS LEAGUE YET"
+      reachLeague: (p, l) => "Reach ${p}+ pts to enter ${l}!"
+      myRecords: "My Records"
+      leagueShort: "LEAGUE"
+      you: "YOU"
+      privacy: "Privacy: random nickname + points only (no personal data)"
+      editHint: "Tap your name or avatar to change"
+      nickname: "Your nickname..."
+      noWins: "NO WINS YET"
+      noWinsHint: "Clear a board to record your best score!"
+      scorePts: p => "${p} PTS"
+      recordRow: (l, t, c) => "${l}  •  ${t}  •  COMBO x${c}"
+      reserve: "RESERVE"
+      tapToStore: "TAP TO"
+      store: "STORE"
+      returnTile: "RETURN"
+      upTo2: "UP TO 2"
+      returned: "RETURNED"
+      blocked: "BLOCKED"
+      magicPairBonus: "+1 MAGIC PAIR!"
+      shuffleBonus: "+1 SHUFFLE!"
+      scoreGain: (g, c) => c > 1 ? "+${g} x${c}!" : "+${g}"
+      noPairsShuffle: "NO PAIRS! TAP TO SHUFFLE"
+      noPairsReturn: "NO PAIRS! RETURN FROM RESERVE"
+      shuffled: "SHUFFLED!"
+      noPairs: "NO PAIRS!"
+      pairCount: n => "${n} pairs"
+      combo: c => "COMBO x${c}!"
+      progress: (n, c, t) => "${n} • ${c}/${t}"
+      undo: "UNDO"
+      undone: "UNDONE!"
+      shuffle: "SHUFFLE"
+      hint: "HINT"
+      magic: "MAGIC"
+      magicBonus: "MAGIC +150!"
+      free: "FREE"
+      victory: "★ VICTORY! ★"
+      newRecord: "NEW BOARD RECORD!"
+      boardComplete: (n, t) => "${n} COMPLETE  •  +${t} 🏆"
+      winTime: t => "TIME ${t}"
+      maxCombo: c => "MAX COMBO x${c}"
+    }
+    pt {
+      tagline: "16-BIT JRPG EDITION  •  BANDEJA VITA"
+      trophies: p => "🏆 ${p} PTS"
+      record: "RECORDE"
+      bronzeLeague: "Liga de Bronze"
+      silverLeague: "Liga de Prata"
+      goldLeague: "Liga de Ouro"
+      jadeLeague: "Liga de Jade"
+      masterLeague: "Liga Mestre"
+      bronze: "Bronze"
+      silver: "Prata"
+      gold: "Ouro"
+      jade: "Jade"
+      master: "Mestre"
+      chooseBoard: "ESCOLHA O TABULEIRO"
+      layoutLotus: "LOTUS"
+      layoutPagoda: "PAGODA"
+      layoutDragon: "DRAGÃO"
+      layoutFortress: "FORTALEZA"
+      diffEasy: "FÁCIL"
+      diffClassic: "CLÁSSICO"
+      diffHard: "DIFÍCIL"
+      diffMaster: "MESTRE"
+      tileCount: (n, p) => "${n} peças  •  ${p} pares"
+      best: "MELHOR"
+      play: "▶  JOGAR"
+      leagueCup: "🏆 LIGA"
+      season: p => "TEMPORADA • ${p}+ PTS"
+      noPlayers: "NENHUM JOGADOR NESTA LIGA AINDA"
+      reachLeague: (p, l) => "Alcance ${p}+ pts para estrear a ${l}!"
+      myRecords: "Meus Recordes"
+      leagueShort: "LIGA"
+      you: "VOCÊ"
+      privacy: "Privacidade: apelido aleatório + pontos apenas (sem dados pessoais)"
+      editHint: "Toque no nome ou avatar p/ trocar"
+      nickname: "Seu apelido..."
+      noWins: "NENHUMA VITÓRIA AINDA"
+      noWinsHint: "Complete um tabuleiro para registrar seu recorde!"
+      scorePts: p => "${p} PTS"
+      recordRow: (l, t, c) => "${l}  •  ${t}  •  COMBO x${c}"
+      reserve: "RESERVA"
+      tapToStore: "TOQUE P/"
+      store: "GUARDE"
+      returnTile: "DEVOLVER"
+      upTo2: "ATÉ 2"
+      returned: "DEVOLVIDA"
+      blocked: "BLOQUEADA"
+      magicPairBonus: "+1 PAR MÁGICO!"
+      shuffleBonus: "+1 MISTURAR!"
+      scoreGain: (g, c) => c > 1 ? "+${g} x${c}!" : "+${g}"
+      noPairsShuffle: "SEM PARES! TOQUE PARA MISTURAR"
+      noPairsReturn: "SEM PARES! DEVOLVA DA RESERVA"
+      shuffled: "REORDENADO!"
+      noPairs: "SEM PARES!"
+      pairCount: n => "${n} pares"
+      combo: c => "COMBO x${c}!"
+      progress: (n, c, t) => "${n} • ${c}/${t}"
+      undo: "VOLTAR"
+      undone: "VOLTOU!"
+      shuffle: "MISTURAR"
+      hint: "DICA"
+      magic: "MAGIA"
+      magicBonus: "MAGIA +150!"
+      free: "LIVRES"
+      victory: "★ VITÓRIA! ★"
+      newRecord: "NOVO RECORDE NO TABULEIRO!"
+      boardComplete: (n, t) => "${n} COMPLETO  •  +${t} 🏆"
+      winTime: t => "TEMPO ${t}"
+      maxCombo: c => "MAX COMBO x${c}"
+    }
+  }
+
+  title: ""
+  statusBar: false
+  edge: true
+  back: mode != "title"
+  onBack: {
+    mode = "title"
+    selId = -1
+    hintIds = []
+  }
+
+  source modes = android.modes
+  source remoteRank = http("https://pixel-mahjong-rank.pixel-mahjong.workers.dev/rank") every 2m json
+  fps: mode == "play" && (len(fx) > 0 || len(pops) > 0 || len(hintIds) > 0) ? 60 : (modes.saver ? 10 : 24)
+
+  // 16-bit pixel-art app icon: a jade mahjong tile with a red dragon.
+  icon: """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" shape-rendering="crispEdges">
+    <rect width="256" height="256" rx="56" fill="#102922"/>
+    <clipPath id="tile"><rect width="256" height="256" rx="56"/></clipPath>
+    <g clip-path="url(#tile)">
+      <rect x="66" y="52" width="144" height="176" rx="14" fill="#0a1a15"/>
+      <rect x="52" y="36" width="144" height="176" rx="12" fill="#1d6b50"/>
+      <rect x="52" y="36" width="128" height="160" rx="10" fill="#faf3e0"/>
+      <rect x="108" y="58" width="16" height="114" fill="#ad2238"/>
+      <rect x="110" y="60" width="8" height="110" fill="#e03e52"/>
+      <rect x="76" y="84" width="80" height="16" fill="#ad2238"/>
+      <rect x="78" y="86" width="76" height="8" fill="#e03e52"/>
+      <rect x="76" y="124" width="80" height="16" fill="#ad2238"/>
+      <rect x="78" y="126" width="76" height="8" fill="#e03e52"/>
+      <rect x="76" y="84" width="16" height="56" fill="#ad2238"/>
+      <rect x="78" y="86" width="8" height="50" fill="#e03e52"/>
+      <rect x="140" y="84" width="16" height="56" fill="#ad2238"/>
+      <rect x="142" y="86" width="8" height="50" fill="#e03e52"/>
+      <rect x="68" y="52" width="10" height="10" fill="#ffd966"/>
+      <rect x="154" y="52" width="10" height="10" fill="#ffd966"/>
+      <rect x="68" y="168" width="10" height="10" fill="#ffd966"/>
+      <rect x="154" y="168" width="10" height="10" fill="#ffd966"/>
+    </g>
+  </svg>"""
+
+  // Game mode: "title", "play", "rank", "win"
+  state mode = "title"
+  state rankTab = "liga" // "liga" or "recordes"
+  state viewLeague = 1   // 0..4 browsable league podium
+  state layoutIdx = 0
+  state tiles = []
+  state tray = [] // Up to 2 tile IDs stored in the Vita-style reserve tray
+  state selId = -1
+  state hintIds = []
+  state undoStack = []
+  state showFree = false
+
+  // Scoring & stats
+  state score = 0
+  state combo = 0
+  state maxCombo = 0
+  state lastMatchT = -10
+  state elapsed = 0
+  state pairsCleared = 0
+  state totalPairs = 18
+  state newRecord = false
+
+  // Skills
+  state undoLeft = 5
+  state shufLeft = 3
+  state hintLeft = 4
+  state zapLeft = 1
+
+  // Visual effects
+  state fx = []
+  state pops = []
+  state animT = 0
+
+  // Persistent rankings, trophies, anonymous profile & best scores
+  state rankings = [] persist
+  state bestByLayout = [0, 0, 0, 0] persist
+  state gamesWon = 0 persist
+  state trophies = 0 persist
+  state playerId = "p" + str(random(10000000, 99999999)) persist
+  state playerName = ["JadeFox", "LotusOwl", "RubyCat", "ZenFrog", "PixelKoi", "GoldDog"][random(6)] + str(random(10, 99)) persist
+  state playerAv = random(6) persist
+  state editingName = false
+  state globalCache = [] persist
+  state postRes = null
+
+  on remoteRank first {
+    if remoteRank.players != null {
+      globalCache = remoteRank.players
+    }
+  }
+  on postRes {
+    if postRes.ok && postRes.out.players != null {
+      globalCache = postRes.out.players
+    }
+  }
+
+  // Effective trophies (includes bonus from prior wins so existing progress counts!)
+  let myTrophies = max(trophies, gamesWon * 24 + floor((bestByLayout[0] ?? 0) / 400))
+
+  let W = screenWidth ?? 400
+  let H = screenHeight ?? 800
+  let TOP = max(screenTop ?? 0, 12)
+  let BOT = screenInset ?? 0
+
+  // 5 Global Leagues (100% real anonymous players from Cloudflare Worker)
+  let LEAGUES = [
+    {name: str.bronzeLeague, short: str.bronze, minT: 0, maxT: 19, accent: #e0985c},
+    {name: str.silverLeague, short: str.silver, minT: 20, maxT: 49, accent: #dce6f5},
+    {name: str.goldLeague, short: str.gold, minT: 50, maxT: 99, accent: #ffd966},
+    {name: str.jadeLeague, short: str.jade, minT: 100, maxT: 179, accent: #5ef2a8},
+    {name: str.masterLeague, short: str.master, minT: 180, maxT: 999999, accent: #ff7a8a}
+  ]
+
+  let myLeagueIdx = myTrophies >= 180 ? 4 : (myTrophies >= 100 ? 3 : (myTrophies >= 50 ? 2 : (myTrophies >= 20 ? 1 : 0)))
+  let shownLeague = LEAGUES[clamp(viewLeague, 0, 4)]
+  let isLeagueLocked = viewLeague > myLeagueIdx
+  let liveGlobal = (remoteRank.players ?? globalCache) ?? []
+  let hasMeGlobal = any(liveGlobal, p => p.id == playerId)
+  let mergedGlobal = hasMeGlobal
+    ? liveGlobal.map(p => p.id == playerId ? {id: p.id, name: playerName, av: playerAv, pts: max(p.pts, myTrophies), me: true} : merge(p, {me: false}))
+    : (myTrophies > 0 ? liveGlobal.map(p => merge(p, {me: false})) + [{id: playerId, name: playerName, av: playerAv, pts: myTrophies, me: true}] : liveGlobal.map(p => merge(p, {me: false})))
+  let leagueRoster = mergedGlobal.filter(p => p.pts >= shownLeague.minT && p.pts <= shownLeague.maxT).sortBy(p => -p.pts)
+  let myGlobalSorted = mergedGlobal.sortBy(p => -p.pts)
+  let myRankPos = max(1, indexOf(myGlobalSorted.map(p => p.me ? 1 : 0), 1) + 1)
+
+  // 4 Layouts
+  let LAYOUTS = [
+    {
+      name: str.layoutLotus,
+      diff: str.diffEasy,
+      cols: 12,
+      rows: 12,
+      pos: [
+        [2,0,0],[4,0,0],[6,0,0],[8,0,0],
+        [2,2,0],[4,2,0],[6,2,0],[8,2,0],
+        [2,4,0],[4,4,0],[6,4,0],[8,4,0],
+        [2,6,0],[4,6,0],[6,6,0],[8,6,0],
+        [2,8,0],[4,8,0],[6,8,0],[8,8,0],
+        [2,10,0],[4,10,0],[6,10,0],[8,10,0],
+        [3,2,1],[5,2,1],[7,2,1],
+        [3,4,1],[5,4,1],[7,4,1],
+        [3,6,1],[5,6,1],[7,6,1],
+        [3,8,1],[5,8,1],[7,8,1]
+      ]
+    },
+    {
+      name: str.layoutPagoda,
+      diff: str.diffClassic,
+      cols: 12,
+      rows: 12,
+      pos: [
+        [0,0,0],[2,0,0],[4,0,0],[6,0,0],[8,0,0],[10,0,0],
+        [0,2,0],[2,2,0],[4,2,0],[6,2,0],[8,2,0],[10,2,0],
+        [0,4,0],[2,4,0],[4,4,0],[6,4,0],[8,4,0],[10,4,0],
+        [0,6,0],[2,6,0],[4,6,0],[6,6,0],[8,6,0],[10,6,0],
+        [0,8,0],[2,8,0],[4,8,0],[6,8,0],[8,8,0],[10,8,0],
+        [0,10,0],[2,10,0],[4,10,0],[6,10,0],[8,10,0],[10,10,0],
+        [2,2,1],[4,2,1],[6,2,1],[8,2,1],
+        [2,4,1],[4,4,1],[6,4,1],[8,4,1],
+        [2,6,1],[4,6,1],[6,6,1],[8,6,1],
+        [2,8,1],[4,8,1],[6,8,1],[8,8,1],
+        [4,4,2],[6,4,2],[4,6,2],[6,6,2]
+      ]
+    },
+    {
+      name: str.layoutDragon,
+      diff: str.diffHard,
+      cols: 12,
+      rows: 14,
+      pos: [
+        [0,0,0],[2,0,0],[4,0,0],[6,0,0],[8,0,0],[10,0,0],
+        [0,2,0],[2,2,0],[4,2,0],[6,2,0],[8,2,0],[10,2,0],
+        [0,4,0],[2,4,0],[4,4,0],[6,4,0],[8,4,0],[10,4,0],
+        [0,6,0],[2,6,0],[4,6,0],[6,6,0],[8,6,0],[10,6,0],
+        [0,8,0],[2,8,0],[4,8,0],[6,8,0],[8,8,0],[10,8,0],
+        [0,10,0],[2,10,0],[4,10,0],[6,10,0],[8,10,0],[10,10,0],
+        [0,12,0],[2,12,0],[4,12,0],[6,12,0],[8,12,0],[10,12,0],
+        [2,2,1],[4,2,1],[6,2,1],[8,2,1],
+        [2,4,1],[4,4,1],[6,4,1],[8,4,1],
+        [2,6,1],[4,6,1],[6,6,1],[8,6,1],
+        [2,8,1],[4,8,1],[6,8,1],[8,8,1],
+        [2,10,1],[4,10,1],[6,10,1],[8,10,1],
+        [4,3,2],[6,3,2],[4,5,2],[6,5,2],[4,7,2],[6,7,2],[4,9,2],[6,9,2],
+        [5,5,3],[5,7,3]
+      ]
+    },
+    {
+      name: str.layoutFortress,
+      diff: str.diffMaster,
+      cols: 12,
+      rows: 16,
+      pos: [
+        [0,0,0],[2,0,0],[4,0,0],[6,0,0],[8,0,0],[10,0,0],
+        [0,2,0],[2,2,0],[4,2,0],[6,2,0],[8,2,0],[10,2,0],
+        [0,4,0],[2,4,0],[4,4,0],[6,4,0],[8,4,0],[10,4,0],
+        [0,6,0],[2,6,0],[4,6,0],[6,6,0],[8,6,0],[10,6,0],
+        [0,8,0],[2,8,0],[4,8,0],[6,8,0],[8,8,0],[10,8,0],
+        [0,10,0],[2,10,0],[4,10,0],[6,10,0],[8,10,0],[10,10,0],
+        [0,12,0],[2,12,0],[4,12,0],[6,12,0],[8,12,0],[10,12,0],
+        [0,14,0],[2,14,0],[4,14,0],[6,14,0],[8,14,0],[10,14,0],
+        [2,2,1],[4,2,1],[6,2,1],[8,2,1],
+        [2,4,1],[4,4,1],[6,4,1],[8,4,1],
+        [2,6,1],[4,6,1],[6,6,1],[8,6,1],
+        [2,8,1],[4,8,1],[6,8,1],[8,8,1],
+        [2,10,1],[4,10,1],[6,10,1],[8,10,1],
+        [2,12,1],[4,12,1],[6,12,1],[8,12,1],
+        [4,3,2],[6,3,2],[4,5,2],[6,5,2],[4,7,2],[6,7,2],[4,9,2],[6,9,2],[4,11,2],[6,11,2],
+        [5,6,3],[5,8,3]
+      ]
+    }
+  ]
+
+  let curLayout = LAYOUTS[clamp(layoutIdx, 0, 3)]
+
+  // Exact fixed heights for top HUD, 2-slot reserve tray, and bottom skills bar
+  let hudTotalH = TOP + 58
+  let trayTotalH = 78
+  let barTotalH = BOT + 82
+  let boardAreaH = max(220, H - hudTotalH - trayTotalH - barTotalH)
+  let boardW = W - 28
+  let boardH = boardAreaH - 24
+  let cellW = min(boardW / curLayout.cols, boardH / (curLayout.rows * 1.24))
+  let cellH = cellW * 1.24
+  let tileW = cellW * 2 - 2
+  let tileH = cellH * 2 - 2
+  let originX = (W - curLayout.cols * cellW) / 2
+  let originY = (boardAreaH - curLayout.rows * cellH) / 2
+  let layerDX = -3.5
+  let layerDY = -4.5
+
+  // Tray slot geometry
+  let slotW = 48
+  let slotH = 58
+  let slotGap = 12
+  let trayBoxW = slotW * 2 + slotGap + 24
+  let trayBoxH = slotH + 16
+  let trayBoxX = (W - trayBoxW) / 2
+  let trayBoxY = (trayTotalH - trayBoxH) / 2
+
+  // 16-bit JRPG Color Ramps (Chrono Trigger / FF6 / Pokemon GBA style smooth shading!)
+  let PAL = {
+    a: #ffa3ad, // red highlight
+    r: #e03c52, // vibrant red
+    R: #a81e36, // crimson shadow
+    q: #5e1122, // deep ruby outline
+    e: #b4f29c, // green highlight
+    g: #44b872, // vibrant emerald
+    G: #1e7849, // bamboo shadow
+    d: #0f3d28, // deep forest outline
+    c: #a3e2ff, // blue highlight
+    b: #458fe6, // vibrant sapphire
+    B: #214e9c, // cobalt shadow
+    n: #122854, // deep navy outline
+    w: #fffef5, // specular shine
+    y: #ffe885, // bright gold
+    Y: #d99429, // imperial gold
+    o: #8c4d18, // warm ochre/wood
+    K: #22263b, // soft JRPG ink
+    k: #4c5375, // AA mid-ink
+    s: #a4aec7, // silver mid
+    S: #e3eaf7, // silver highlight
+    u: #636c87, // silver shadow
+    m: #ebb37c, // warm fur/skin hi
+    M: #bd733e, // warm fur/bronze
+    t: #733d1f, // wood/fur shadow
+    T: #3d1d0f  // dark wood outline
+  }
+
+  let PAL_DIM = {
+    a: #bd838a,
+    r: #9c404d,
+    R: #752a38,
+    q: #471c26,
+    e: #8ab37c,
+    g: #3c8258,
+    G: #23573c,
+    d: #163325,
+    c: #7ea8bd,
+    b: #3e6b9e,
+    B: #264375,
+    n: #192947,
+    w: #d4cebe,
+    y: #bfb073,
+    Y: #997030,
+    o: #694120,
+    K: #33374a,
+    k: #545970,
+    s: #7c8394,
+    S: #aeb4c2,
+    u: #52586b,
+    m: #ad8966,
+    M: #8a5c3c,
+    t: #573624,
+    T: #331e14
+  }
+
+  // 24 Smooth 16-bit JRPG (16x20) Mahjong Tile Sprites with shading & anti-aliased edges!
+  let SPRITES = [
+    // 0: 1 Dot (Ornate 16-bit Lotus Medallion)
+    [
+      "................",
+      ".....nBBBBn.....",
+      "...nBbcwwcbBn...",
+      "..nBcwyYYywcbn..",
+      ".nBcwYraarYwcBn.",
+      ".BcwYrarrrRYwcB.",
+      "nBcYrrarwrRrYcBn",
+      "BcwYrrawwwRrYwcB",
+      "BcwYrrarwrRrYwcB",
+      "nBcYrRRRRRRrYcBn",
+      ".BcwYRqRRqRYwcB.",
+      ".nBcwYRqqRYwcBn.",
+      "..nBcwyYYywcbn..",
+      "...nBbcwwcbBn...",
+      ".....nBBBBn.....",
+      "......nnnn......",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    // 1: 2 Dots (Shaded Emerald & Sapphire Pearls)
+    [
+      "................",
+      ".....dGGGGd.....",
+      "....dGgeegGd....",
+      "...dGgewwegGd...",
+      "...dGggeggGd....",
+      "...dGggggGGd....",
+      "....dGGGGGd.....",
+      ".....ddddd......",
+      "................",
+      ".....nBBBBn.....",
+      "....nBbccbBn....",
+      "...nBbcwwcbBn...",
+      "...nBbbcbBBn....",
+      "...nBbbbbBBn....",
+      "....nBBBBBn.....",
+      ".....nnnnn......",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    // 2: 3 Dots (Diagonal Shaded Orbs)
+    [
+      "................",
+      "..nBBBn.........",
+      ".nBbcwBn........",
+      ".nBbbbBn........",
+      "..nBBBn.........",
+      "......qRRRq.....",
+      ".....qRrawRq....",
+      ".....qRrrrRq....",
+      ".....qRRRRRq....",
+      "......qqqqq.....",
+      ".........dGGGd..",
+      "........dGgewGd.",
+      "........dGgggGd.",
+      ".........dGGGd..",
+      "..........ddd...",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    // 3: 4 Dots (Symmetrical 16-bit Orbs)
+    [
+      "................",
+      "................",
+      "..nBBBn..dGGGd..",
+      ".nBbcwBndGgewGd.",
+      ".nBbbbBndGgggGd.",
+      "..nBBBn..dGGGd..",
+      "................",
+      "................",
+      "................",
+      "..dGGGd..nBBBn..",
+      ".dGgewGdnBbcwBn.",
+      ".dGgggGdnBbbbBn.",
+      "..dGGGd..nBBBn..",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    // 4: 5 Dots (4 Corners + Ruby Center)
+    [
+      "................",
+      "..nBBBn..dGGGd..",
+      ".nBbcwBndGgewGd.",
+      ".nBbbbBndGgggGd.",
+      "..nBBBn..dGGGd..",
+      ".....qRRRq......",
+      "....qRrawRq.....",
+      "....qRrrrRq.....",
+      ".....qRRRq......",
+      "..dGGGd..nBBBn..",
+      ".dGgewGdnBbcwBn.",
+      ".dGgggGdnBbbbBn.",
+      "..dGGGd..nBBBn..",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    // 5: 6 Dots (2 Emerald + 4 Ruby Pearls)
+    [
+      "................",
+      "..dGGGd..dGGGd..",
+      ".dGgewGddGgewGd.",
+      ".dGgggGddGgggGd.",
+      "..dGGGd..dGGGd..",
+      "................",
+      "..qRRRq..qRRRq..",
+      ".qRrawRqqRrawRq.",
+      ".qRrrrRqqRrrrRq.",
+      "..qRRRq..qRRRq..",
+      "................",
+      "..qRRRq..qRRRq..",
+      ".qRrawRqqRrawRq.",
+      ".qRrrrRqqRrrrRq.",
+      "..qRRRq..qRRRq..",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    // 6: 1 Bamboo (16-bit Chrono Trigger style Jade Peacock / Phoenix!)
+    [
+      "................",
+      "......dGGd......",
+      ".....dGeegGd....",
+      "....dGgeKegGd...",
+      "..oYyGggggGd....",
+      "...ooGggqrrRq...",
+      "....dGgqrarrRq..",
+      "...dGggqrrrrRq..",
+      "...dGegqRRRRd...",
+      "..dGgeggGGRGd...",
+      "..dGggggggGGd...",
+      "...dGGGGGGGd....",
+      "....dGdGdGd.....",
+      ".....oY.oY......",
+      "....oYy.oYy.....",
+      "...oo...oo......",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    // 7: 2 Bamboos (Shaded Segmented Stalks)
+    [
+      "................",
+      ".....nBBBBn.....",
+      "......bcBB......",
+      "......bbBB......",
+      ".....nBbcBn.....",
+      "......bbBB......",
+      ".....nBBBBn.....",
+      "................",
+      ".....dGGGGd.....",
+      "......geGG......",
+      "......ggGG......",
+      ".....dGgeGd.....",
+      "......ggGG......",
+      ".....dGGGGd.....",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    // 8: 3 Bamboos
+    [
+      "................",
+      ".....nBBBBn.....",
+      "......bcBB......",
+      ".....nBbcBn.....",
+      "......bbBB......",
+      ".....nBBBBn.....",
+      "................",
+      "..dGGGd..dGGGd..",
+      "...geG....geG...",
+      "..dGgGd..dGgGd..",
+      "...ggG....ggG...",
+      "..dGGGd..dGGGd..",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    // 9: 4 Bamboos
+    [
+      "................",
+      "..nBBBn..dGGGd..",
+      "...bcB....geG...",
+      "..nBbBn..dGgGd..",
+      "...bbB....ggG...",
+      "..nBBBn..dGGGd..",
+      "................",
+      "..dGGGd..nBBBn..",
+      "...geG....bcB...",
+      "..dGgGd..nBbBn..",
+      "...ggG....bbB...",
+      "..dGGGd..nBBBn..",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    // 10: 5 Bamboos
+    [
+      "................",
+      "..dGGGd..nBBBn..",
+      "...geG....bcB...",
+      "..dGgGd..nBbBn..",
+      "..dGGGd..nBBBn..",
+      ".....qRRRq......",
+      "......raR.......",
+      ".....qRrRq......",
+      ".....qRRRq......",
+      "..nBBBn..dGGGd..",
+      "...bcB....geG...",
+      "..nBbBn..dGgGd..",
+      "..nBBBn..dGGGd..",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    // 11: 6 Bamboos
+    [
+      "................",
+      ".dGGd.dGGd.dGGd.",
+      "..ge...ge...ge..",
+      ".dGg..dGg..dGg..",
+      "..gg...gg...gg..",
+      ".dGGd.dGGd.dGGd.",
+      "................",
+      ".nBBn.nBBn.nBBn.",
+      "..bc...bc...bc..",
+      ".nBb..nBb..nBb..",
+      "..bb...bb...bb..",
+      ".nBBn.nBBn.nBBn.",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    // 12: 1 Character (Shaded Calligraphy)
+    [
+      "................",
+      "................",
+      "..kKKKKKKKKKKk..",
+      "..KKKKKKKKKKKK..",
+      "................",
+      "..qrrrrrrrrrrq..",
+      "..qRRRRRRRRRRq..",
+      ".......rR.......",
+      "....qrrrrrrq....",
+      "....qR.rR.Rq....",
+      "....qR.rR.Rq....",
+      "....qR....Rq....",
+      "....qR...rRq....",
+      "....qR..qRRq....",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    // 13: 2 Characters
+    [
+      "................",
+      "....kKKKKKKk....",
+      "................",
+      "..kKKKKKKKKKKk..",
+      "................",
+      "..qrrrrrrrrrrq..",
+      "..qRRRRRRRRRRq..",
+      ".......rR.......",
+      "....qrrrrrrq....",
+      "....qR.rR.Rq....",
+      "....qR.rR.Rq....",
+      "....qR....Rq....",
+      "....qR...rRq....",
+      "....qR..qRRq....",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    // 14: 3 Characters
+    [
+      "................",
+      "....kKKKKKKk....",
+      ".....kKKKKk.....",
+      "..kKKKKKKKKKKk..",
+      "................",
+      "..qrrrrrrrrrrq..",
+      "..qRRRRRRRRRRq..",
+      ".......rR.......",
+      "....qrrrrrrq....",
+      "....qR.rR.Rq....",
+      "....qR.rR.Rq....",
+      "....qR....Rq....",
+      "....qR...rRq....",
+      "....qR..qRRq....",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    // 15: 4 Characters
+    [
+      "................",
+      "..kKKKKKKKKKKk..",
+      "..KK.kK..Kk.KK..",
+      "..kKKKKKKKKKKk..",
+      "................",
+      "..qrrrrrrrrrrq..",
+      "..qRRRRRRRRRRq..",
+      ".......rR.......",
+      "....qrrrrrrq....",
+      "....qR.rR.Rq....",
+      "....qR.rR.Rq....",
+      "....qR....Rq....",
+      "....qR...rRq....",
+      "....qR..qRRq....",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    // 16: 5 Characters
+    [
+      "................",
+      "..kKKKKKKKKKKk..",
+      ".....KK..KK.....",
+      "..kKKKKKKKKKKk..",
+      "................",
+      "..qrrrrrrrrrrq..",
+      "..qRRRRRRRRRRq..",
+      ".......rR.......",
+      "....qrrrrrrq....",
+      "....qR.rR.Rq....",
+      "....qR.rR.Rq....",
+      "....qR....Rq....",
+      "....qR...rRq....",
+      "....qR..qRRq....",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    // 17: East Wind (Ornate JRPG Ink Calligraphy)
+    [
+      "................",
+      ".......KK.......",
+      "..kKKKKKKKKKKk..",
+      ".......KK.......",
+      "...kKKKKKKKKk...",
+      "...KK..KK..KK...",
+      "...kKKKKKKKKk...",
+      "...KK..KK..KK...",
+      "...kKKKKKKKKk...",
+      ".......KK.......",
+      ".....kK.KK.Kk...",
+      "...kKK..KK..KKk.",
+      "..KK....KK....KK",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    // 18: South Wind
+    [
+      "................",
+      ".......KK.......",
+      "..kKKKKKKKKKKk..",
+      ".......KK.......",
+      "..kKKKKKKKKKKk..",
+      "..KK.kK..Kk.KK..",
+      "..KK.KKKKKK.KK..",
+      "..KK...KK...KK..",
+      "..KK.KKKKKK.KK..",
+      "..KK...KK...KK..",
+      "..KK...KK..kKK..",
+      "..KK.......KK...",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    // 19: West Wind
+    [
+      "................",
+      "..kKKKKKKKKKKk..",
+      ".....KK..KK.....",
+      "..kKKKKKKKKKKk..",
+      "..KK.KK..KK.KK..",
+      "..KK.KK..KK.KK..",
+      "..KKkK....KkKK..",
+      "..KK........KK..",
+      "..kKKKKKKKKKKk..",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    // 20: North Wind
+    [
+      "................",
+      ".....KK..KK.....",
+      ".....KK..KK.....",
+      "..kKKKK..KKKKk..",
+      ".....KK..KK.....",
+      ".....KK..KK.....",
+      "..kKKKK..KK.....",
+      ".....KK..KK.....",
+      "....kKK..KK..k..",
+      "..kKK....KKKKKk.",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    // 21: Red Dragon (Imperial Ruby Emblem)
+    [
+      "................",
+      "......qrrq......",
+      "......qraq......",
+      "..qrrrrrrrrrrq..",
+      "..qraRrrrrRraq..",
+      "..qRrR.rR.RrRq..",
+      "..qRrR.rR.RrRq..",
+      "..qRRRRRRRRRRq..",
+      "......qrrq......",
+      "......qRRq......",
+      "......qRRq......",
+      "......qRRq......",
+      "......qRRq......",
+      ".......qq.......",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    // 22: Green Dragon (Jade Emblem)
+    [
+      "................",
+      "..dGGd....dGGd..",
+      "...dgeG..Gegd...",
+      "..dGggggggggGd..",
+      ".....dGegGd.....",
+      "..dGggggggggGd..",
+      "....dGg..gGd....",
+      "..dGggggggggGd..",
+      "....dGG..GGd....",
+      "...dGG....GGgd..",
+      "..dGG......dGGd.",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    // 23: White Dragon (Sapphire & Imperial Gold Frame)
+    [
+      "................",
+      "..nBBBBBBBBBBn..",
+      ".nBbyYYYYYYybBn.",
+      ".nBbBBBBBBBBbBn.",
+      ".nBbB......BbBn.",
+      ".nBbB..yY..BbBn.",
+      ".nBbB.ywwY.BbBn.",
+      ".nBbB..YY..BbBn.",
+      ".nBbB......BbBn.",
+      ".nBbBBBBBBBBbBn.",
+      ".nBbyYYYYYYybBn.",
+      "..nBBBBBBBBBBn..",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ]
+  ]
+
+  // 16-bit JRPG League Mascot Statue Sprite (16x18) — styled after the Mahjong tile mascot!
+  let STATUE = [
+    "....KKKKKKKK....",
+    "...KSSSSSSSSK...",
+    "..KSSwwwwwwSSK..",
+    ".KSSsSSSSSSsSSK.",
+    ".KKKKKKKKKKKKKK.",
+    "..KSSwwwwwwSSK..",
+    "..KSwwKwwKwwSK..",
+    "..KSwwwwwwwwSK..",
+    "..KSwwsKKswwSK..",
+    "..KSSsSSSSsSSK..",
+    "...KKKKKKKKKK...",
+    "....KSSssSSK....",
+    "...KSSsSSsSSK...",
+    "..KKKKKKKKKKKK..",
+    ".KSSssyyyyssSSK.",
+    ".KSuuuYYYYuuuSK.",
+    "KKKKKKKKKKKKKKKK",
+    "uuuuuuuuuuuuuuuu"
+  ]
+
+  let STATUE_PALS = [
+    // 0: Bronze
+    {K: #3d1d0f, S: #e0985c, w: #ffd2a6, s: #b06635, u: #6e3819, y: #ffe885, Y: #c97f24},
+    // 1: Silver (Prata)
+    {K: #252c40, S: #dce6f5, w: #ffffff, s: #9ba8c2, u: #5d6882, y: #8ef2c0, Y: #38a875},
+    // 2: Gold (Ouro)
+    {K: #4a280a, S: #ffe066, w: #fff9cc, s: #d99429, u: #8c4d18, y: #ff8c9a, Y: #c8323c},
+    // 3: Jade
+    {K: #0f3826, S: #6df2ae, w: #d6ffea, s: #2da66b, u: #176140, y: #ffe885, Y: #d99429},
+    // 4: Master (Crimson & Gold)
+    {K: #3d0f1a, S: #ff6b7d, w: #ffd1d6, s: #c4273e, u: #6e1222, y: #ffe885, Y: #d99429}
+  ]
+
+  let STATUE_LOCKED = {K: #17120e, S: #4f4134, w: #695848, s: #3b3026, u: #241c16, y: #3b3026, Y: #241c16}
+
+  let PADLOCK = [
+    "..YYYY..",
+    ".Yy..yY.",
+    ".Y....Y.",
+    "oYYYYYYo",
+    "oYyyyyYo",
+    "oYyKKyYo",
+    "oYyKKyYo",
+    "oYYYYYYo",
+    ".oooooo."
+  ]
+
+  // 16-bit JRPG Pixel Avatars (10x10) for Leaderboard
+  let AVATARS = [
+    // 0: Shiba Inu (Player!)
+    [
+      ".mm....mm.",
+      "mMMmmmmMMm",
+      "mMMMMMMMMm",
+      "MMKwwwwKMM",
+      "MMwwKKwwMM",
+      ".MwwwwwwM.",
+      "..gggggg..",
+      ".gegggggg.",
+      "..GGGGGG..",
+      ".........."
+    ],
+    // 1: Cat Mage
+    [
+      ".KK....KK.",
+      "KnnKKKKnnK",
+      "KbbbbbbbbK",
+      "KbyKbbKybK",
+      "KbbbbbbbbK",
+      ".KbaaaabK.",
+      "..KYYYYK..",
+      ".KyyyyyyK.",
+      "..KKKKKK..",
+      ".........."
+    ],
+    // 2: Adventurer
+    [
+      "..tttttt..",
+      ".tTTTTTTt.",
+      ".tmmmmmmt.",
+      ".tmKmmKmt.",
+      ".tmmmmmmt.",
+      "..tmaamt..",
+      "..rrrrrr..",
+      ".raarrrrr.",
+      "..RRRRRR..",
+      ".........."
+    ],
+    // 3: Knight
+    [
+      "..SSSSSS..",
+      ".SwwwwwwS.",
+      ".SsKKKKsS.",
+      ".SsKccKsS.",
+      ".SssssssS.",
+      "..SYYYYs..",
+      ".SbbbbbbS.",
+      ".SbcbbbbS.",
+      "..BBBBBB..",
+      ".........."
+    ],
+    // 4: Husky / Wolf
+    [
+      ".uu....uu.",
+      "uSSuuuuSSu",
+      "uSSwwwwSSu",
+      "uSwKwwKwSu",
+      "uSwwKKwwSu",
+      ".uwwwwwwu.",
+      "..gggggg..",
+      ".gegggggg.",
+      "..GGGGGG..",
+      ".........."
+    ],
+    // 5: Panda
+    [
+      ".KK....KK.",
+      "KKwwwwwwKK",
+      ".wwwwwwww.",
+      ".wKKwwKKw.",
+      ".wwwKKwww.",
+      "..wwwwww..",
+      "..rrrrrr..",
+      ".ryrrrrry.",
+      "..RRRRRR..",
+      ".........."
+    ]
+  ]
+
+  // 16-bit Reward Chest / Gift Box (10x10)
+  let CHEST = [
+    "..yy..yy..",
+    ".yYyyyyYy.",
+    "qrrrrrrrrq",
+    "qrrryyrrrq",
+    "qyyyyyyyyq",
+    "qRRryyRRRq",
+    "qRRryyRRRq",
+    "qRRryyRRRq",
+    ".qqqqqqqq.",
+    ".........."
+  ]
+
+  let CHEST_PALS = [
+    // #1: Crimson & Gold
+    {q: #5e1122, r: #e03c52, R: #a81e36, y: #ffe885, Y: #d99429},
+    // #2: Gold & Ruby
+    {q: #733d1f, r: #ffd966, R: #d99429, y: #ff7a8a, Y: #c8323c},
+    // #3: Sapphire & Silver
+    {q: #122854, r: #57a6ff, R: #22539e, y: #e3eaf7, Y: #9ba8c2},
+    // #4+: Jade Box
+    {q: #11402b, r: #66d9a0, R: #2a8c5c, y: #b4f29c, Y: #44b872}
+  ]
+
+  // Compute alive tiles on the board and tiles stored in the reserve tray
+  let aliveTiles = tiles.filter(t => t.alive)
+  let trayTiles = tray.map(id => tiles.find(t => t.id == id)).filter(t => t != null)
+
+  let freeIds = aliveTiles.filter(a =>
+    !any(aliveTiles, b => b.id != a.id && b.z > a.z && abs(b.gx - a.gx) < 2 && abs(b.gy - a.gy) < 2) &&
+    (
+      !any(aliveTiles, b => b.id != a.id && b.z == a.z && b.gx == a.gx - 2 && abs(b.gy - a.gy) < 2) ||
+      !any(aliveTiles, b => b.id != a.id && b.z == a.z && b.gx == a.gx + 2 && abs(b.gy - a.gy) < 2)
+    )
+  ).map(a => a.id)
+
+  let freeTiles = aliveTiles.filter(t => any(freeIds, id => id == t.id))
+  let boardPairs = floor(sum(freeTiles.map(a => count(freeTiles, b => b.id != a.id && b.kind == a.kind))) / 2)
+  let trayMatches = count(freeTiles, a => any(trayTiles, tr => tr.kind == a.kind))
+  let availPairs = boardPairs + trayMatches
+  let drawTiles = aliveTiles.sortBy(t => t.z * 10000 + t.gy * 100 + t.gx)
+
+  // Frame animation loop
+  every frame {
+    animT = animT + dt
+    if mode == "play" {
+      elapsed = elapsed + dt
+      if combo > 0 && elapsed - lastMatchT > 5.5 {
+        combo = 0
+      }
+    }
+    if len(fx) > 0 {
+      fx = fx.map(p => merge(p, {x: p.x + p.vx * dt, y: p.y + p.vy * dt, vy: p.vy + 180 * dt, t: p.t + dt})).filter(p => p.t < 0.65)
+    }
+    if len(pops) > 0 {
+      pops = pops.map(p => merge(p, {y: p.y - 36 * dt, t: p.t + dt})).filter(p => p.t < 1.1)
+    }
+  }
+
+  // Root container
+  Box {
+    fill: true
+
+    // Smooth 16-bit JRPG felt tapestry Shader background (Chrono Trigger / SNES feel)
+    Shader {
+      fill: true
+      fallback: #14332a
+      code: """
+        half4 main(float2 p) {
+          float2 uv = p / size;
+          // Fine 2px silky SNES dither weave
+          float2 bp = floor(p / 2.0);
+          float weave = mod(bp.x + bp.y, 2.0) * 0.014;
+          float2 c = uv - float2(0.5, 0.42);
+          float vig = 1.0 - dot(c, c) * 0.85;
+          half3 base = half3(0.075, 0.225, 0.175) + half3(weave);
+          half3 glow = half3(0.03, 0.05, 0.02) * max(0.0, 1.0 - length(c) * 1.6);
+          half3 col = base * clamp(vig + 0.18, 0.42, 1.15) + glow;
+          return half4(col, 1.0);
+        }
+      """
+    }
+
+    // ==================== TITLE SCREEN ====================
+    if mode == "title" {
+      Column {
+        fill: true
+        padding: [18, TOP + 14, 18, BOT + 16]
+        align: center
+        gap: 12
+
+        // Ornate 16-bit RPG Title Banner
+        Box {
+          fill: width
+          padding: [16, 14]
+          background: #0b1e18
+          border: 2
+          borderColor: #e5a93c
+          radius: 4
+          Column {
+            fill: width
+            align: center
+            gap: 4
+            Text { text: "PIXEL MAHJONG"; font: mono; fontSize: 26; bold: true; color: #ffe885; letterSpacing: 2; align: center }
+            Text { text: str.tagline; font: mono; fontSize: 10; color: #7ecba1; letterSpacing: 1; align: center }
+          }
+        }
+
+        // 16-bit Shaded Mahjong Tile Showcase Canvas (5 iconic smooth 16x20 tiles!)
+        Canvas {
+          fill: width
+          height: 96
+          let showcaseKinds = [0, 6, 21, 17, 22]
+          let stw = 52
+          let sth = 66
+          let gapX = 9
+          let totalW = 5 * stw + 4 * gapX
+          let sx0 = (width - totalW) / 2
+          for idx in range(5) {
+            let k = showcaseKinds[idx]
+            let bob = (idx == 2 ? -6 : (idx == 1 || idx == 3 ? -2 : 2))
+            let tx = sx0 + idx * (stw + gapX)
+            let ty = 16 + bob
+            rect(tx + 5, ty + 6, stw, sth, fill: alpha(#05100d, 0.52), radius: 5)
+            rect(tx + 3, ty + 4, stw, sth, fill: #124534, radius: 5)
+            rect(tx + 2, ty + 2, stw, sth, fill: #23785a, radius: 5)
+            rect(tx, ty, stw, sth, fill: #faf3e0, radius: 4)
+            rect(tx + 2, ty + 1, stw - 4, 2, fill: #fffef5, radius: 1)
+            rect(tx, ty, stw, sth, stroke: idx == 2 ? #ffe885 : #9e8f72, width: idx == 2 ? 2 : 1, radius: 4)
+            let px = min((stw - 8) / 16, (sth - 8) / 20)
+            sprite(SPRITES[k], tx + (stw - px * 16) / 2, ty + (sth - px * 20) / 2 + 5, px, palette: PAL)
+          }
+        }
+
+        // Stats & League Pill strip
+        Row {
+          fill: width
+          gap: 10
+          Box {
+            weight: 1
+            padding: [10, 8]
+            background: alpha(#0a1c17, 0.92)
+            border: 1
+            borderColor: #267a4c
+            radius: 4
+            onTap: {
+              haptic("light")
+              viewLeague = myLeagueIdx
+              rankTab = "liga"
+              mode = "rank"
+              if myTrophies > 0 {
+                postRes = post("https://pixel-mahjong-rank.pixel-mahjong.workers.dev/score", {id: playerId, name: playerName, av: playerAv, pts: myTrophies})
+              }
+            }
+            Column {
+              fill: width
+              align: center
+              gap: 2
+              Text { text: LEAGUES[myLeagueIdx].name; font: mono; fontSize: 10; bold: true; color: LEAGUES[myLeagueIdx].accent; align: center }
+              Text { text: str.trophies(myTrophies); font: mono; fontSize: 16; bold: true; color: #fffdf5; align: center }
+            }
+          }
+          Box {
+            weight: 1
+            padding: [10, 8]
+            background: alpha(#0a1c17, 0.92)
+            border: 1
+            borderColor: #e5a93c
+            radius: 4
+            Column {
+              fill: width
+              align: center
+              gap: 2
+              Text { text: str.record; font: mono; fontSize: 10; color: #ffd966; align: center }
+              Text { text: "${len(rankings) > 0 ? rankings[0].score : 0}"; font: mono; fontSize: 16; bold: true; color: #ffd966; align: center }
+            }
+          }
+        }
+
+        Text { text: str.chooseBoard; font: mono; fontSize: 11; bold: true; color: #dfd0ae; letterSpacing: 1; align: center }
+
+        // 4 Board layout cards
+        Column {
+          fill: width
+          gap: 8
+          for i in range(4) {
+            let lay = LAYOUTS[i]
+            let bestS = bestByLayout[i] ?? 0
+            Row {
+              fill: width
+              padding: [14, 10]
+              background: i == layoutIdx ? #1a4a3a : alpha(#0b1e18, 0.92)
+              border: i == layoutIdx ? 2 : 1
+              borderColor: i == layoutIdx ? #ffe885 : #267a4c
+              radius: 4
+              align: center
+              onTap: {
+                haptic("light")
+                layoutIdx = i
+              }
+
+              Column {
+                weight: 1
+                gap: 2
+                Row {
+                  gap: 8
+                  align: center
+                  Text { text: lay.name; font: mono; fontSize: 15; bold: true; color: #fffdf5 }
+                  Text {
+                    text: lay.diff
+                    font: mono
+                    fontSize: 10
+                    bold: true
+                    color: i == 0 ? #49b675 : (i == 1 ? #5390e8 : (i == 2 ? #e5a93c : #ef5350))
+                  }
+                }
+                Text { text: str.tileCount(len(lay.pos), floor(len(lay.pos) / 2)); font: mono; fontSize: 11; color: #9bc4b0 }
+              }
+
+              Column {
+                width: 72
+                align: end
+                Text { text: str.best; font: mono; fontSize: 9; color: #7ecba1; align: end }
+                Text { text: bestS > 0 ? "${bestS}" : "---"; font: mono; fontSize: 14; bold: true; color: #ffd966; align: end }
+              }
+            }
+          }
+        }
+
+        Spacer { weight: 1 }
+
+        // Action buttons
+        Row {
+          fill: width
+          gap: 12
+
+          // Play button
+          Box {
+            weight: 2
+            padding: [14, 14]
+            background: #c8323c
+            border: 2
+            borderColor: #ffe885
+            radius: 4
+            align: center
+            onTap: {
+              haptic("medium")
+              let lay = LAYOUTS[clamp(layoutIdx, 0, 3)]
+              let n = len(lay.pos)
+              let half = floor(n / 2)
+              let rawKinds = range(half).map(k => k % 24)
+              let deck = shuffle(rawKinds + rawKinds)
+              tiles = range(n).map(idx => {
+                id: idx,
+                gx: lay.pos[idx][0],
+                gy: lay.pos[idx][1],
+                z: lay.pos[idx][2],
+                kind: deck[idx],
+                alive: true
+              })
+              tray = []
+              selId = -1
+              hintIds = []
+              undoStack = []
+              showFree = false
+              score = 0
+              combo = 0
+              maxCombo = 0
+              lastMatchT = -10
+              elapsed = 0
+              pairsCleared = 0
+              totalPairs = half
+              newRecord = false
+              undoLeft = 5
+              shufLeft = 3
+              hintLeft = 4
+              zapLeft = 1
+              fx = []
+              pops = []
+              mode = "play"
+            }
+            Text { text: str.play; font: mono; fontSize: 16; bold: true; color: #fffdf5; letterSpacing: 1; align: center }
+          }
+
+          // League & Rankings button
+          Box {
+            weight: 1
+            padding: [10, 14]
+            background: #12362b
+            border: 2
+            borderColor: #e5a93c
+            radius: 4
+            align: center
+            onTap: {
+              haptic("light")
+              viewLeague = myLeagueIdx
+              rankTab = "liga"
+              mode = "rank"
+              if myTrophies > 0 {
+                postRes = post("https://pixel-mahjong-rank.pixel-mahjong.workers.dev/score", {id: playerId, name: playerName, av: playerAv, pts: myTrophies})
+              }
+            }
+            Text { text: str.leagueCup; font: mono; fontSize: 14; bold: true; color: #ffe885; align: center }
+          }
+        }
+      }
+    }
+
+    // ==================== LEAGUE ARENA & RANKINGS SCREEN ====================
+    if mode == "rank" {
+      Column {
+        fill: true
+        gap: 0
+
+        // Top League Header Bar
+        Row {
+          fill: width
+          padding: [14, TOP + 8, 14, 8]
+          background: #103329
+          border: 1
+          borderColor: #24634e
+          align: center
+          gap: 10
+
+          Box {
+            width: 38
+            height: 38
+            background: #8c4d18
+            border: 2
+            borderColor: #e0985c
+            radius: 19
+            align: center
+            onTap: {
+              haptic("light")
+              mode = "title"
+            }
+            Text { text: "←"; font: mono; fontSize: 18; bold: true; color: #fffdf5; align: center }
+          }
+
+          Text {
+            text: rankTab == "liga" ? shownLeague.name : str.myRecords
+            font: mono
+            fontSize: 18
+            bold: true
+            color: #fffef5
+            weight: 1
+            align: center
+          }
+
+          // Toggle between Liga Arena and Personal Top 10 Records
+          Box {
+            width: 78
+            height: 34
+            background: #1b4d3c
+            border: 1
+            borderColor: #e5a93c
+            radius: 17
+            align: center
+            onTap: {
+              haptic("light")
+              rankTab = rankTab == "liga" ? "recordes" : "liga"
+            }
+            Text { text: rankTab == "liga" ? "TOP 10" : str.leagueShort; font: mono; fontSize: 10; bold: true; color: #ffe885; align: center }
+          }
+        }
+
+        if rankTab == "liga" {
+          // HERO PODIUM STAGE CANVAS (Spotlight curtains + 3 sculpted 16-bit League Statues + < > arrows!)
+          Canvas {
+            fill: width
+            height: 205
+            onTap: {
+              if x < W * 0.28 && viewLeague > 0 {
+                haptic("light")
+                viewLeague = viewLeague - 1
+              } else if x > W * 0.72 && viewLeague < 4 {
+                haptic("light")
+                viewLeague = viewLeague + 1
+              }
+            }
+
+            // Warm theater curtain backdrop & golden spotlight
+            rect(0, 0, width, height, fill: linear(0, 0, 0, height, [#4a1812, #7a2618, #3d140e]))
+            // Spotlight cone in center
+            circle(width / 2, 70, 115, fill: radial(width / 2, 70, 115, [alpha(#ffd966, 0.42), alpha(#e06d2b, 0.12), transparent]))
+            // Wooden stage floor
+            rect(0, height - 42, width, 42, fill: linear(0, height - 42, 0, height, [#a8642d, #6e3c18]))
+            rect(0, height - 42, width, 3, fill: #e0985c)
+
+            // Season timer pill at top center
+            let pillW = 148
+            rect((width - pillW) / 2, 8, pillW, 22, fill: #0d2b22, radius: 11)
+            rect((width - pillW) / 2, 8, pillW, 22, stroke: #388c6c, width: 1.5, radius: 11)
+            text(str.season(shownLeague.minT), width / 2, 19, size: 10, bold: true, font: mono, align: center, color: #ffe885)
+
+            // Left Statue (previous league)
+            if viewLeague > 0 {
+              let lIdx = viewLeague - 1
+              let lLocked = lIdx > myLeagueIdx
+              let px = 4.2
+              sprite(STATUE, width * 0.16 - px * 8, 72, px, palette: lLocked ? STATUE_LOCKED : STATUE_PALS[lIdx])
+              if lLocked {
+                sprite(PADLOCK, width * 0.16 - 14, 118, 3.5, palette: PAL)
+              }
+            }
+
+            // Right Statue (next league)
+            if viewLeague < 4 {
+              let rIdx = viewLeague + 1
+              let rLocked = rIdx > myLeagueIdx
+              let px = 4.2
+              sprite(STATUE, width * 0.84 - px * 8, 72, px, palette: rLocked ? STATUE_LOCKED : STATUE_PALS[rIdx])
+              if rLocked {
+                sprite(PADLOCK, width * 0.84 - 14, 118, 3.5, palette: PAL)
+              }
+            }
+
+            // Center Featured Statue (larger & glowing!)
+            let cPx = 6.2
+            let cX = width / 2 - cPx * 8
+            let cY = 46
+            sprite(STATUE, cX, cY, cPx, palette: isLeagueLocked ? STATUE_LOCKED : STATUE_PALS[viewLeague])
+            if isLeagueLocked {
+              sprite(PADLOCK, width / 2 - 18, 114, 4.5, palette: PAL)
+            }
+
+            // Left & Right Navigation Arrows
+            if viewLeague > 0 {
+              text("‹", 20, height / 2 + 8, size: 34, bold: true, font: mono, align: center, color: #ffe885)
+            }
+            if viewLeague < 4 {
+              text("›", width - 20, height / 2 + 8, size: 34, bold: true, font: mono, align: center, color: #ffe885)
+            }
+
+            // Wooden League Name Plaque at bottom center of stage
+            let plW = 152
+            rect((width - plW) / 2, height - 30, plW, 26, fill: #5e3116, radius: 13)
+            rect((width - plW) / 2, height - 30, plW, 26, stroke: #e5a93c, width: 1.5, radius: 13)
+            text(shownLeague.short, width / 2, height - 17, size: 13, bold: true, font: mono, align: center, color: #fffef5)
+          }
+
+          // PARCHMENT LEADERBOARD ROWS (100% real anonymous global players)
+          Column {
+            weight: 1
+            fill: width
+            scroll: true
+            padding: [12, 10, 12, 10]
+            gap: 8
+
+            if len(leagueRoster) == 0 {
+              Box {
+                fill: width
+                padding: [20, 32]
+                background: alpha(#0b1e18, 0.88)
+                border: 1
+                borderColor: #267a4c
+                radius: 6
+                align: center
+                Column {
+                  fill: width
+                  align: center
+                  gap: 6
+                  Text { text: str.noPlayers; font: mono; fontSize: 13; bold: true; color: #ffe885; align: center }
+                  Text { text: str.reachLeague(shownLeague.minT, shownLeague.name); font: mono; fontSize: 10; color: #9bc4b0; align: center }
+                }
+              }
+            } else {
+              for p, idx in leagueRoster {
+                let rowBg = p.me ? #d8e6f2 : (idx == 0 ? #fff6d1 : (idx == 1 ? #e6eef7 : (idx == 2 ? #f5e6d3 : #faf3e0)))
+                let rowBorder = p.me ? #458fe6 : (idx == 0 ? #e5a93c : (idx == 1 ? #8fa4bf : (idx == 2 ? #c78b52 : #cfc2a5)))
+                let medalBg = idx == 0 ? #f0b835 : (idx == 1 ? #9bb0c9 : (idx == 2 ? #cc8449 : transparent))
+                let chestIdx = min(3, idx)
+
+                Row {
+                  fill: width
+                  padding: [10, 8]
+                  background: rowBg
+                  border: p.me || idx < 3 ? 2 : 1
+                  borderColor: rowBorder
+                  radius: 8
+                  align: center
+                  gap: 10
+
+                  // Rank Number / Medal Circle
+                  Box {
+                    width: 30
+                    height: 30
+                    background: medalBg
+                    border: idx < 3 ? 1 : 0
+                    borderColor: #fffef5
+                    radius: 15
+                    align: center
+                    Text {
+                      text: "${idx + 1}"
+                      font: mono
+                      fontSize: 14
+                      bold: true
+                      color: idx < 3 ? #3d210a : #5c4938
+                      align: center
+                    }
+                  }
+
+                  // 16-bit Pixel-Art Avatar Frame
+                  Canvas {
+                    width: 42
+                    height: 42
+                    rect(0, 0, 42, 42, fill: idx == 0 ? #ffe885 : (p.me ? #44b872 : #267a4c), radius: 6)
+                    rect(3, 3, 36, 36, fill: #1b3b30, radius: 4)
+                    sprite(AVATARS[clamp(p.av ?? 0, 0, 5)], 6, 6, 3, palette: PAL)
+                  }
+
+                  // Player Name + Badge
+                  Column {
+                    weight: 1
+                    gap: 3
+                    Text {
+                      text: p.name
+                      font: mono
+                      fontSize: 14
+                      bold: true
+                      color: p.me ? #1e7849 : (idx == 0 ? #2a7846 : #3b2a1d)
+                    }
+                    Row {
+                      gap: 6
+                      align: center
+                      Text { text: p.me ? str.you : "GLOBAL"; font: mono; fontSize: 9; bold: true; color: #fffef5; background: p.me ? #1e7849 : #6b8558; padding: [6, 2]; radius: 3 }
+                    }
+                  }
+
+                  // Trophy Score Pill
+                  Box {
+                    width: 54
+                    height: 28
+                    background: p.me ? #3c4d73 : #e8dec5
+                    border: 1
+                    borderColor: p.me ? #6d84b5 : #c7b897
+                    radius: 5
+                    align: center
+                    Text {
+                      text: "${p.pts}"
+                      font: mono
+                      fontSize: 13
+                      bold: true
+                      color: p.me ? #fffef5 : #5c3a1d
+                      align: center
+                    }
+                  }
+
+                  // 16-bit Pixel-Art Reward Chest
+                  Canvas {
+                    width: 34
+                    height: 34
+                    sprite(CHEST, 2, 2, 3, palette: CHEST_PALS[chestIdx])
+                  }
+                }
+              }
+            }
+          }
+
+          // STICKY BOTTOM PLAYER BAR (tap avatar to change, tap name to edit!)
+          Column {
+            fill: width
+            background: #223d39
+            border: 2
+            borderColor: #ffe885
+            padding: [12, 8, 12, BOT + 8]
+            gap: 6
+
+            Row {
+              fill: width
+              align: center
+              gap: 10
+
+              Box {
+                width: 28
+                height: 28
+                background: #f0b835
+                radius: 14
+                align: center
+                Text { text: "${myRankPos}"; font: mono; fontSize: 13; bold: true; color: #3d210a; align: center }
+              }
+
+              // Tap avatar to cycle through all 6 16-bit JRPG avatars
+              Box {
+                width: 38
+                height: 38
+                onTap: {
+                  haptic("light")
+                  let nextAv = (playerAv + 1) % 6
+                  playerAv = nextAv
+                  if myTrophies > 0 {
+                    postRes = post("https://pixel-mahjong-rank.pixel-mahjong.workers.dev/score", {id: playerId, name: playerName, av: nextAv, pts: myTrophies})
+                  }
+                }
+                Canvas {
+                  width: 38
+                  height: 38
+                  rect(0, 0, 38, 38, fill: #ffe885, radius: 6)
+                  rect(3, 3, 32, 32, fill: #1b3b30, radius: 4)
+                  sprite(AVATARS[playerAv], 4, 4, 3, palette: PAL)
+                }
+              }
+
+              if editingName {
+                Input {
+                  weight: 1
+                  text: playerName
+                  placeholder: str.nickname
+                  focus: true
+                  onSubmit: {
+                    let clean = take(trim(value), 14)
+                    if len(clean) > 0 {
+                      playerName = clean
+                      if myTrophies > 0 {
+                        postRes = post("https://pixel-mahjong-rank.pixel-mahjong.workers.dev/score", {id: playerId, name: clean, av: playerAv, pts: myTrophies})
+                      }
+                    }
+                    editingName = false
+                  }
+                }
+              } else {
+                Column {
+                  weight: 1
+                  gap: 2
+                  onTap: {
+                    haptic("light")
+                    editingName = true
+                  }
+                  Text { text: "${playerName} ✎"; font: mono; fontSize: 13; bold: true; color: #6df2ae }
+                  Text { text: str.editHint; font: mono; fontSize: 9; color: #dce6f5 }
+                }
+              }
+
+              Box {
+                width: 72
+                height: 30
+                background: #1a2d47
+                border: 1
+                borderColor: #ffe885
+                radius: 6
+                align: center
+                Text { text: "🏆 ${myTrophies}"; font: mono; fontSize: 12; bold: true; color: #ffe885; align: center }
+              }
+            }
+
+            Text { text: str.privacy; font: mono; fontSize: 8; color: #9bc4b0; align: center }
+          }
+        } else {
+          // PERSONAL TOP 10 HIGH SCORES TAB
+          Column {
+            weight: 1
+            fill: width
+            padding: [16, 12, 16, BOT + 16]
+            gap: 10
+
+            // Best per layout summary
+            Row {
+              fill: width
+              gap: 6
+              for i in range(4) {
+                Box {
+                  weight: 1
+                  padding: [6, 8]
+                  background: alpha(#0b1e18, 0.92)
+                  border: 1
+                  borderColor: #267a4c
+                  radius: 4
+                  Column {
+                    fill: width
+                    align: center
+                    gap: 2
+                    Text { text: LAYOUTS[i].name; font: mono; fontSize: 9; color: #7ecba1; align: center }
+                    Text { text: "${bestByLayout[i] ?? 0}"; font: mono; fontSize: 13; bold: true; color: #ffd966; align: center }
+                  }
+                }
+              }
+            }
+
+            Column {
+              weight: 1
+              fill: width
+              scroll: true
+              gap: 8
+
+              if len(rankings) == 0 {
+                Box {
+                  fill: width
+                  padding: [20, 40]
+                  background: alpha(#0b1e18, 0.85)
+                  border: 1
+                  borderColor: #267a4c
+                  radius: 4
+                  align: center
+                  Column {
+                    fill: width
+                    align: center
+                    gap: 6
+                    Text { text: str.noWins; font: mono; fontSize: 14; bold: true; color: #dfd0ae; align: center }
+                    Text { text: str.noWinsHint; font: mono; fontSize: 11; color: #7ecba1; align: center }
+                  }
+                }
+              } else {
+                for r, idx in rankings {
+                  Row {
+                    fill: width
+                    padding: [12, 10]
+                    background: idx == 0 ? #fff6d1 : #faf3e0
+                    border: idx == 0 ? 2 : 1
+                    borderColor: idx == 0 ? #e5a93c : #c7b897
+                    radius: 6
+                    align: center
+                    gap: 10
+
+                    Text {
+                      text: "#${idx + 1}"
+                      font: mono
+                      fontSize: 16
+                      bold: true
+                      width: 34
+                      color: idx == 0 ? #b87414 : #5c4938
+                    }
+
+                    Column {
+                      weight: 1
+                      gap: 2
+                      Text { text: str.scorePts(r.score); font: mono; fontSize: 15; bold: true; color: #2b1d12 }
+                      Text { text: str.recordRow(r.layout, fmtTime(r.time, "m:ss", "UTC"), r.combo); font: mono; fontSize: 10; color: #5c4938 }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // ==================== PLAY SCREEN ====================
+    if mode == "play" {
+      Column {
+        fill: true
+        gap: 0
+
+        // 1) TOP HUD BAR (fixed height, zero overlap)
+        Row {
+          fill: width
+          height: hudTotalH
+          padding: [12, TOP + 4, 12, 6]
+          background: alpha(#091a15, 0.96)
+          border: 1
+          borderColor: #267a4c
+          align: center
+          gap: 10
+
+          // Back button
+          Box {
+            width: 38
+            height: 38
+            background: #14382d
+            border: 1
+            borderColor: #267a4c
+            radius: 4
+            align: center
+            onTap: {
+              haptic("light")
+              mode = "title"
+              selId = -1
+              hintIds = []
+            }
+            Text { text: "◀"; font: mono; fontSize: 15; bold: true; color: #fffdf5; align: center }
+          }
+
+          // Score & Combo
+          Column {
+            weight: 1
+            gap: 2
+            Text { text: str.scorePts(score); font: mono; fontSize: 16; bold: true; color: #ffe885 }
+            Text {
+              text: combo > 1 ? str.combo(combo) : str.progress(curLayout.name, pairsCleared, totalPairs)
+              font: mono
+              fontSize: 11
+              bold: combo > 1
+              color: combo > 1 ? #ff7a8a : #7ecba1
+            }
+          }
+
+          // Timer & available pairs
+          Column {
+            width: 96
+            align: end
+            gap: 2
+            Text { text: fmtTime(floor(elapsed), "m:ss", "UTC"); font: mono; fontSize: 15; bold: true; color: #fffdf5; align: end }
+            Text {
+              text: availPairs == 0 && len(tray) >= 2 ? str.noPairs : str.pairCount(availPairs)
+              font: mono
+              fontSize: 10
+              bold: availPairs == 0 && len(tray) >= 2
+              color: availPairs == 0 && len(tray) >= 2 ? #ff7a8a : #9bc4b0
+              align: end
+            }
+          }
+        }
+
+        // 2) VITA-STYLE 2-SLOT RESERVE TRAY (wooden 16-bit dock)
+        Canvas {
+          fill: width
+          height: trayTotalH
+          onTap: {
+            let hitIdx = range(len(tray)).find(sIdx =>
+              x >= trayBoxX + 12 + sIdx * (slotW + slotGap) - 4 &&
+              x <= trayBoxX + 12 + sIdx * (slotW + slotGap) + slotW + 4 &&
+              y >= trayBoxY + 4 && y <= trayBoxY + 12 + slotH
+            )
+            if hitIdx != null {
+              let tid = tray[hitIdx]
+              haptic("light")
+              tray = remove(tray, hitIdx)
+              tiles = tiles.map(t => t.id == tid ? merge(t, {alive: true}) : t)
+              selId = -1
+              hintIds = []
+              pops = pops + [{x: W / 2, y: 24, s: str.returned, c: #9bc4b0, t: 0}]
+            }
+          }
+
+          // Wooden tray shadow & beveled frame
+          rect(trayBoxX + 4, trayBoxY + 5, trayBoxW, trayBoxH, fill: alpha(#040d0a, 0.55), radius: 6)
+          rect(trayBoxX - 2, trayBoxY - 2, trayBoxW + 4, trayBoxH + 4, fill: #8c5228, radius: 6)
+          rect(trayBoxX, trayBoxY, trayBoxW, trayBoxH, fill: #3d2010, radius: 5)
+          rect(trayBoxX, trayBoxY, trayBoxW, trayBoxH, stroke: #bd7a42, width: 2, radius: 5)
+          // Gold corner pins
+          rect(trayBoxX + 4, trayBoxY + 4, 3, 3, fill: #ffe885)
+          rect(trayBoxX + trayBoxW - 7, trayBoxY + 4, 3, 3, fill: #ffe885)
+          rect(trayBoxX + 4, trayBoxY + trayBoxH - 7, 3, 3, fill: #ffe885)
+          rect(trayBoxX + trayBoxW - 7, trayBoxY + trayBoxH - 7, 3, 3, fill: #ffe885)
+
+          // Side labels
+          text(str.reserve, trayBoxX - 10, trayTotalH / 2 - 6, size: 10, bold: true, font: mono, align: end, color: #ffe885)
+          text("${len(tray)}/2", trayBoxX - 10, trayTotalH / 2 + 8, size: 11, bold: true, font: mono, align: end, color: len(tray) >= 2 ? #ff7a8a : #9bc4b0)
+          text(len(tray) > 0 ? str.tapToStore : str.store, trayBoxX + trayBoxW + 10, trayTotalH / 2 - 6, size: 9, font: mono, align: start, color: #9bc4b0)
+          text(len(tray) > 0 ? str.returnTile : str.upTo2, trayBoxX + trayBoxW + 10, trayTotalH / 2 + 7, size: 9, font: mono, align: start, color: #7ecba1)
+
+          // Draw 2 slots
+          for sIdx in range(2) {
+            let sx = trayBoxX + 12 + sIdx * (slotW + slotGap)
+            let sy = trayBoxY + 8
+            rect(sx, sy, slotW, slotH, fill: #26130a, radius: 4)
+            rect(sx, sy, slotW, slotH, stroke: #5e351c, width: 1, radius: 4)
+
+            if sIdx < len(tray) {
+              let t = tiles.find(item => item.id == tray[sIdx])
+              if t != null {
+                let isHint = any(hintIds, id => id == t.id)
+                rect(sx + 2, sy + 3, slotW - 4, slotH - 4, fill: #16523e, radius: 4)
+                rect(sx, sy, slotW - 4, slotH - 4, fill: #faf3e0, radius: 4)
+                rect(sx + 2, sy + 1, slotW - 8, 2, fill: #fffef5, radius: 1)
+                let bCol = isHint ? (floor(animT * 6) % 2 == 0 ? #53e8ff : #ffe885) : #e5a93c
+                rect(sx, sy, slotW - 4, slotH - 4, stroke: bCol, width: isHint ? 2.5 : 1.5, radius: 4)
+                let px = min((slotW - 10) / 16, (slotH - 10) / 20)
+                sprite(SPRITES[t.kind], sx + (slotW - 4 - px * 16) / 2, sy + (slotH - 4 - px * 20) / 2 + 1, px, palette: PAL)
+              }
+            } else {
+              text("+", sx + slotW / 2, sy + slotH / 2, size: 14, font: mono, align: center, color: #5e351c)
+            }
+          }
+        }
+
+        // 3) PLAYABLE BOARD AREA (fills exact middle space)
+        Box {
+          weight: 1
+          fill: width
+
+          // Interactive Mahjong Board Canvas
+          Canvas {
+            fill: true
+            onTap: {
+              let hit = reverse(drawTiles).find(t =>
+                x >= originX + t.gx * cellW + t.z * layerDX - 2 &&
+                x <= originX + t.gx * cellW + t.z * layerDX + tileW + 4 &&
+                y >= originY + t.gy * cellH + t.z * layerDY - 2 &&
+                y <= originY + t.gy * cellH + t.z * layerDY + tileH + 5
+              )
+
+              if hit != null {
+                let isFree = any(freeIds, id => id == hit.id)
+                if !isFree {
+                  haptic("light")
+                  pops = pops + [{x: x, y: y - 10, s: str.blocked, c: #ff7a8a, t: 0}]
+                } else {
+                  let trayMatch = trayTiles.find(tr => tr.kind == hit.kind)
+                  let selTile = selId != -1 && selId != hit.id ? tiles.find(t => t.id == selId) : null
+
+                  if trayMatch != null {
+                    // MATCH WITH TRAY TILE!
+                    let newCombo = (elapsed - lastMatchT <= 5.5) ? min(8, combo + 1) : 1
+                    let gained = 100 * newCombo + hit.z * 25 + 25
+                    let prevScore = score
+                    let prevCombo = combo
+
+                    undoStack = undoStack + [{type: "match", aId: trayMatch.id, bId: hit.id, fromTray: true, prevScore: prevScore, prevCombo: prevCombo}]
+                    tray = tray.filter(id => id != trayMatch.id)
+                    tiles = tiles.map(t => t.id == hit.id ? merge(t, {alive: false}) : t)
+                    selId = -1
+                    hintIds = []
+                    score = score + gained
+                    combo = newCombo
+                    maxCombo = max(maxCombo, newCombo)
+                    lastMatchT = elapsed
+                    pairsCleared = pairsCleared + 1
+
+                    if newCombo == 5 {
+                      zapLeft = zapLeft + 1
+                      pops = pops + [{x: W / 2, y: 24, s: str.magicPairBonus, c: #ffe885, t: 0}]
+                    } else if newCombo == 4 {
+                      shufLeft = shufLeft + 1
+                      pops = pops + [{x: W / 2, y: 24, s: str.shuffleBonus, c: #7ecba1, t: 0}]
+                    }
+
+                    haptic(newCombo >= 3 ? "strong" : "medium")
+
+                    let bx = originX + hit.gx * cellW + hit.z * layerDX + tileW / 2
+                    let by = originY + hit.gy * cellH + hit.z * layerDY + tileH / 2
+                    let burst = range(8).map(j => ({
+                      x: bx,
+                      y: by,
+                      vx: cos(rad(j * 45 + random() * 20)) * (55 + random() * 75),
+                      vy: sin(rad(j * 45 + random() * 20)) * (55 + random() * 75) - 40,
+                      c: j % 2 == 0 ? #ffe885 : #7ecba1,
+                      t: 0
+                    }))
+                    fx = drop(fx + burst, max(0, len(fx) + len(burst) - 40))
+                    pops = pops + [{x: bx, y: by - 12, s: str.scoreGain(gained, newCombo), c: newCombo > 1 ? #ffe885 : #fffdf5, t: 0}]
+
+                    if pairsCleared >= totalPairs {
+                      let timeBonus = max(0, floor((300 - elapsed) * 5))
+                      let skillBonus = (undoLeft + shufLeft + hintLeft + zapLeft * 2) * 150
+                      let finalScore = score + timeBonus + skillBonus
+                      let winTrophies = 12 + layoutIdx * 8
+                      score = finalScore
+                      gamesWon = gamesWon + 1
+                      let newTrophies = myTrophies + winTrophies
+                      trophies = newTrophies
+                      postRes = post("https://pixel-mahjong-rank.pixel-mahjong.workers.dev/score", {id: playerId, name: playerName, av: playerAv, pts: newTrophies})
+                      let prevBest = bestByLayout[layoutIdx] ?? 0
+                      newRecord = finalScore > prevBest
+                      bestByLayout = set(range(4).map(k => bestByLayout[k] ?? 0), layoutIdx, max(prevBest, finalScore))
+                      let entry = {score: finalScore, layout: curLayout.name, time: floor(elapsed), combo: max(1, maxCombo), pairs: totalPairs}
+                      rankings = take((rankings + [entry]).sortBy(r => -r.score), 10)
+                      mode = "win"
+                    }
+                  } else if selTile != null && selTile.alive && selTile.kind == hit.kind {
+                    // Classic board-to-board match
+                    let newCombo = (elapsed - lastMatchT <= 5.5) ? min(8, combo + 1) : 1
+                    let gained = 100 * newCombo + (hit.z + selTile.z) * 25
+                    let prevScore = score
+                    let prevCombo = combo
+
+                    undoStack = undoStack + [{type: "match", aId: selTile.id, bId: hit.id, fromTray: false, prevScore: prevScore, prevCombo: prevCombo}]
+                    tiles = tiles.map(t => (t.id == selTile.id || t.id == hit.id) ? merge(t, {alive: false}) : t)
+                    selId = -1
+                    hintIds = []
+                    score = score + gained
+                    combo = newCombo
+                    maxCombo = max(maxCombo, newCombo)
+                    lastMatchT = elapsed
+                    pairsCleared = pairsCleared + 1
+
+                    if newCombo == 5 {
+                      zapLeft = zapLeft + 1
+                      pops = pops + [{x: W / 2, y: 24, s: str.magicPairBonus, c: #ffe885, t: 0}]
+                    } else if newCombo == 4 {
+                      shufLeft = shufLeft + 1
+                      pops = pops + [{x: W / 2, y: 24, s: str.shuffleBonus, c: #7ecba1, t: 0}]
+                    }
+
+                    haptic(newCombo >= 3 ? "strong" : "medium")
+
+                    let ax = originX + selTile.gx * cellW + selTile.z * layerDX + tileW / 2
+                    let ay = originY + selTile.gy * cellH + selTile.z * layerDY + tileH / 2
+                    let bx = originX + hit.gx * cellW + hit.z * layerDX + tileW / 2
+                    let by = originY + hit.gy * cellH + hit.z * layerDY + tileH / 2
+                    let burst = range(8).map(j => ({
+                      x: j < 4 ? ax : bx,
+                      y: j < 4 ? ay : by,
+                      vx: cos(rad(j * 45 + random() * 20)) * (50 + random() * 70),
+                      vy: sin(rad(j * 45 + random() * 20)) * (50 + random() * 70) - 40,
+                      c: j % 2 == 0 ? #ffe885 : #7ecba1,
+                      t: 0
+                    }))
+                    fx = drop(fx + burst, max(0, len(fx) + len(burst) - 40))
+                    pops = pops + [{x: bx, y: by - 12, s: str.scoreGain(gained, newCombo), c: newCombo > 1 ? #ffe885 : #fffdf5, t: 0}]
+
+                    if pairsCleared >= totalPairs {
+                      let timeBonus = max(0, floor((300 - elapsed) * 5))
+                      let skillBonus = (undoLeft + shufLeft + hintLeft + zapLeft * 2) * 150
+                      let finalScore = score + timeBonus + skillBonus
+                      let winTrophies = 12 + layoutIdx * 8
+                      score = finalScore
+                      gamesWon = gamesWon + 1
+                      let newTrophies = myTrophies + winTrophies
+                      trophies = newTrophies
+                      postRes = post("https://pixel-mahjong-rank.pixel-mahjong.workers.dev/score", {id: playerId, name: playerName, av: playerAv, pts: newTrophies})
+                      let prevBest = bestByLayout[layoutIdx] ?? 0
+                      newRecord = finalScore > prevBest
+                      bestByLayout = set(range(4).map(k => bestByLayout[k] ?? 0), layoutIdx, max(prevBest, finalScore))
+                      let entry = {score: finalScore, layout: curLayout.name, time: floor(elapsed), combo: max(1, maxCombo), pairs: totalPairs}
+                      rankings = take((rankings + [entry]).sortBy(r => -r.score), 10)
+                      mode = "win"
+                    }
+                  } else if len(tray) < 2 {
+                    // Store tile in the 2-slot reserve tray (frees tile underneath!)
+                    haptic("light")
+                    undoStack = undoStack + [{type: "dock", id: hit.id, prevScore: score, prevCombo: combo}]
+                    tray = tray + [hit.id]
+                    tiles = tiles.map(t => t.id == hit.id ? merge(t, {alive: false}) : t)
+                    selId = -1
+                    hintIds = []
+                  } else {
+                    haptic("light")
+                    selId = selId == hit.id ? -1 : hit.id
+                  }
+                }
+              } else {
+                selId = -1
+              }
+            }
+
+            // Subtle double frame around the felt table
+            rect(8, 4, width - 16, height - 10, stroke: #1f5c45, width: 2, radius: 5)
+            rect(12, 8, width - 24, height - 18, stroke: alpha(#e5a93c, 0.25), width: 1, radius: 4)
+
+            // Draw each 16-bit Mahjong tile back-to-front
+            for t in drawTiles {
+              let isSel = t.id == selId
+              let isHint = any(hintIds, id => id == t.id)
+              let isFree = any(freeIds, id => id == t.id)
+              let matchesTray = isFree && any(trayTiles, tr => tr.kind == t.kind)
+              let lift = isSel ? -5 : 0
+              let tx = originX + t.gx * cellW + t.z * layerDX
+              let ty = originY + t.gy * cellH + t.z * layerDY + lift
+
+              // Soft drop shadow
+              rect(tx + 5, ty + 6, tileW, tileH, fill: alpha(#05100d, 0.48), radius: 5)
+
+              // 3D Beveled Jade-teal tile body (smooth 16-bit shading)
+              rect(tx + 3, ty + 4, tileW, tileH, fill: isSel ? #945d0e : #114534, radius: 5)
+              rect(tx + 2, ty + 2, tileW, tileH, fill: isSel ? #cf9123 : #217357, radius: 5)
+
+              // Smooth warm ivory face
+              let faceCol = isSel ? #fff8db : (showFree && !isFree ? #b3a78e : (isFree ? #faf3e0 : #d6cab0))
+              rect(tx, ty, tileW, tileH, fill: faceCol, radius: 4)
+
+              // Soft pearl top-left bevel highlight + bottom inner shadow
+              rect(tx + 2, ty + 1, tileW - 4, 2, fill: isFree ? #fffef5 : #e6dcc4, radius: 1)
+              rect(tx + 2, ty + tileH - 3, tileW - 4, 2, fill: isFree ? #e8dbc0 : #c2b599, radius: 1)
+
+              // Border
+              let bCol = isSel ? #ffe885 : (isHint ? (floor(animT * 6) % 2 == 0 ? #53e8ff : #ffe885) : (matchesTray && showFree ? #ffe885 : (showFree && isFree ? #49b675 : #998a6e)))
+              let bW = isSel || isHint ? 2.5 : (matchesTray && showFree ? 2 : 1)
+              rect(tx, ty, tileW, tileH, stroke: bCol, width: bW, radius: 4)
+
+              // Smooth 16x20 JRPG sprite centered on tile face
+              let px = min((tileW - 7) / 16, (tileH - 7) / 20)
+              let sx = tx + (tileW - px * 16) / 2
+              let sy = ty + (tileH - px * 20) / 2 + 5
+              sprite(SPRITES[t.kind], sx, sy, px, palette: isFree ? PAL : PAL_DIM)
+            }
+
+            // Draw pixel particles
+            for p in fx {
+              rect(p.x - 3, p.y - 3, 6, 6, fill: p.c, radius: 1)
+            }
+
+            // Draw floating score popups
+            for p in pops {
+              text(p.s, p.x, p.y, size: 13, bold: true, font: mono, align: center, color: p.c)
+            }
+          }
+
+          // Deadlock banner
+          if availPairs == 0 && len(tray) >= 2 && pairsCleared < totalPairs {
+            Box {
+              align: top
+              padding: [16, 12]
+              Box {
+                padding: [14, 10]
+                background: #b13e53
+                border: 2
+                borderColor: #ffe885
+                radius: 5
+                onTap: {
+                  if shufLeft > 0 {
+                    haptic("medium")
+                    let aliveKinds = shuffle(aliveTiles.map(t => t.kind))
+                    let idxMap = aliveTiles.map(t => t.id)
+                    tiles = tiles.map(t => indexOf(idxMap, t.id) >= 0 ? merge(t, {kind: aliveKinds[indexOf(idxMap, t.id)]}) : t)
+                    shufLeft = shufLeft - 1
+                    selId = -1
+                    hintIds = []
+                    pops = pops + [{x: W / 2, y: boardAreaH / 2, s: str.shuffled, c: #ffe885, t: 0}]
+                  }
+                }
+                Text {
+                  text: shufLeft > 0 ? str.noPairsShuffle : str.noPairsReturn
+                  font: mono
+                  fontSize: 11
+                  bold: true
+                  color: #fffdf5
+                  align: center
+                }
+              }
+            }
+          }
+        }
+
+        // 4) BOTTOM SKILLS BAR
+        Row {
+          fill: width
+          height: barTotalH
+          padding: [10, 8, 10, BOT + 10]
+          background: alpha(#091a15, 0.96)
+          border: 1
+          borderColor: #267a4c
+          gap: 6
+          align: center
+
+          // SKILL 1: UNDO (Voltar)
+          Box {
+            weight: 1
+            height: 60
+            background: undoLeft > 0 && len(undoStack) > 0 ? #163d31 : #0d1f1a
+            border: 1
+            borderColor: undoLeft > 0 && len(undoStack) > 0 ? #7ecba1 : #1f3d33
+            radius: 4
+            align: center
+            onTap: {
+              if undoLeft > 0 && len(undoStack) > 0 {
+                haptic("medium")
+                let lastMove = undoStack[-1]
+                undoStack = take(undoStack, len(undoStack) - 1)
+                if lastMove.type == "dock" {
+                  tray = tray.filter(id => id != lastMove.id)
+                  tiles = tiles.map(t => t.id == lastMove.id ? merge(t, {alive: true}) : t)
+                } else if lastMove.fromTray {
+                  if len(tray) < 2 {
+                    tray = tray + [lastMove.aId]
+                    tiles = tiles.map(t => t.id == lastMove.bId ? merge(t, {alive: true}) : t)
+                  } else {
+                    tiles = tiles.map(t => (t.id == lastMove.aId || t.id == lastMove.bId) ? merge(t, {alive: true}) : t)
+                  }
+                  score = lastMove.prevScore
+                  combo = lastMove.prevCombo
+                  pairsCleared = max(0, pairsCleared - 1)
+                } else {
+                  tiles = tiles.map(t => (t.id == lastMove.aId || t.id == lastMove.bId) ? merge(t, {alive: true}) : t)
+                  score = lastMove.prevScore
+                  combo = lastMove.prevCombo
+                  pairsCleared = max(0, pairsCleared - 1)
+                }
+                undoLeft = undoLeft - 1
+                selId = -1
+                hintIds = []
+                pops = pops + [{x: W / 2, y: boardAreaH - 30, s: str.undone, c: #7ecba1, t: 0}]
+              }
+            }
+            Column {
+              fill: width
+              align: center
+              gap: 2
+              Text { text: "↩"; font: mono; fontSize: 16; bold: true; color: undoLeft > 0 && len(undoStack) > 0 ? #fffdf5 : #4a6b5d; align: center }
+              Text { text: str.undo; font: mono; fontSize: 8; bold: true; color: undoLeft > 0 && len(undoStack) > 0 ? #7ecba1 : #4a6b5d; align: center }
+              Text { text: "${undoLeft}"; font: mono; fontSize: 11; bold: true; color: #ffe885; align: center }
+            }
+          }
+
+          // SKILL 2: SHUFFLE (Reordenar)
+          Box {
+            weight: 1
+            height: 60
+            background: shufLeft > 0 ? #163d31 : #0d1f1a
+            border: 1
+            borderColor: shufLeft > 0 ? #e5a93c : #1f3d33
+            radius: 4
+            align: center
+            onTap: {
+              if shufLeft > 0 && len(aliveTiles) > 0 {
+                haptic("medium")
+                let aliveKinds = shuffle(aliveTiles.map(t => t.kind))
+                let idxMap = aliveTiles.map(t => t.id)
+                tiles = tiles.map(t => indexOf(idxMap, t.id) >= 0 ? merge(t, {kind: aliveKinds[indexOf(idxMap, t.id)]}) : t)
+                shufLeft = shufLeft - 1
+                selId = -1
+                hintIds = []
+                pops = pops + [{x: W / 2, y: boardAreaH - 30, s: str.shuffled, c: #ffe885, t: 0}]
+              }
+            }
+            Column {
+              fill: width
+              align: center
+              gap: 2
+              Text { text: "⇄"; font: mono; fontSize: 16; bold: true; color: shufLeft > 0 ? #fffdf5 : #4a6b5d; align: center }
+              Text { text: str.shuffle; font: mono; fontSize: 8; bold: true; color: shufLeft > 0 ? #ffe885 : #4a6b5d; align: center }
+              Text { text: "${shufLeft}"; font: mono; fontSize: 11; bold: true; color: #ffe885; align: center }
+            }
+          }
+
+          // SKILL 3: HINT (Dica)
+          Box {
+            weight: 1
+            height: 60
+            background: hintLeft > 0 && availPairs > 0 ? #163d31 : #0d1f1a
+            border: 1
+            borderColor: hintLeft > 0 && availPairs > 0 ? #53e8ff : #1f3d33
+            radius: 4
+            align: center
+            onTap: {
+              if hintLeft > 0 && availPairs > 0 {
+                haptic("light")
+                let trayHit = freeTiles.find(a => any(trayTiles, tr => tr.kind == a.kind))
+                if trayHit != null {
+                  let tr = trayTiles.find(x => x.kind == trayHit.kind)
+                  hintIds = [tr.id, trayHit.id]
+                  hintLeft = hintLeft - 1
+                } else {
+                  let pairA = freeTiles.find(a => any(freeTiles, b => b.id != a.id && b.kind == a.kind))
+                  if pairA != null {
+                    let pairB = freeTiles.find(b => b.id != pairA.id && b.kind == pairA.kind)
+                    if pairB != null {
+                      hintIds = [pairA.id, pairB.id]
+                      hintLeft = hintLeft - 1
+                    }
+                  }
+                }
+              }
+            }
+            Column {
+              fill: width
+              align: center
+              gap: 2
+              Text { text: "★"; font: mono; fontSize: 16; bold: true; color: hintLeft > 0 && availPairs > 0 ? #53e8ff : #4a6b5d; align: center }
+              Text { text: str.hint; font: mono; fontSize: 8; bold: true; color: hintLeft > 0 && availPairs > 0 ? #53e8ff : #4a6b5d; align: center }
+              Text { text: "${hintLeft}"; font: mono; fontSize: 11; bold: true; color: #ffe885; align: center }
+            }
+          }
+
+          // SKILL 4: MAGIC PAIR (Par Mágico / Zap)
+          Box {
+            weight: 1
+            height: 60
+            background: zapLeft > 0 && availPairs > 0 ? #3b1c26 : #0d1f1a
+            border: 1
+            borderColor: zapLeft > 0 && availPairs > 0 ? #ef5350 : #1f3d33
+            radius: 4
+            align: center
+            onTap: {
+              if zapLeft > 0 && availPairs > 0 {
+                let trayHit = freeTiles.find(a => any(trayTiles, tr => tr.kind == a.kind))
+                if trayHit != null {
+                  let tr = trayTiles.find(x => x.kind == trayHit.kind)
+                  haptic("strong")
+                  undoStack = undoStack + [{type: "match", aId: tr.id, bId: trayHit.id, fromTray: true, prevScore: score, prevCombo: combo}]
+                  tray = tray.filter(id => id != tr.id)
+                  tiles = tiles.map(t => t.id == trayHit.id ? merge(t, {alive: false}) : t)
+                  score = score + 150
+                  pairsCleared = pairsCleared + 1
+                  zapLeft = zapLeft - 1
+                  selId = -1
+                  hintIds = []
+                  let bx = originX + trayHit.gx * cellW + trayHit.z * layerDX + tileW / 2
+                  let by = originY + trayHit.gy * cellH + trayHit.z * layerDY + tileH / 2
+                  pops = pops + [{x: bx, y: by - 10, s: str.magicBonus, c: #ffe885, t: 0}]
+                } else {
+                  let pairA = freeTiles.find(a => any(freeTiles, b => b.id != a.id && b.kind == a.kind))
+                  if pairA != null {
+                    let pairB = freeTiles.find(b => b.id != pairA.id && b.kind == pairA.kind)
+                    if pairB != null {
+                      haptic("strong")
+                      undoStack = undoStack + [{type: "match", aId: pairA.id, bId: pairB.id, fromTray: false, prevScore: score, prevCombo: combo}]
+                      tiles = tiles.map(t => (t.id == pairA.id || t.id == pairB.id) ? merge(t, {alive: false}) : t)
+                      score = score + 150
+                      pairsCleared = pairsCleared + 1
+                      zapLeft = zapLeft - 1
+                      selId = -1
+                      hintIds = []
+                      let bx = originX + pairB.gx * cellW + pairB.z * layerDX + tileW / 2
+                      let by = originY + pairB.gy * cellH + pairB.z * layerDY + tileH / 2
+                      pops = pops + [{x: bx, y: by - 10, s: str.magicBonus, c: #ffe885, t: 0}]
+                    }
+                  }
+                }
+                if pairsCleared >= totalPairs {
+                  let timeBonus = max(0, floor((300 - elapsed) * 5))
+                  let skillBonus = (undoLeft + shufLeft + hintLeft + zapLeft * 2) * 150
+                  let finalScore = score + timeBonus + skillBonus
+                  let winTrophies = 12 + layoutIdx * 8
+                  score = finalScore
+                  gamesWon = gamesWon + 1
+                  let newTrophies = myTrophies + winTrophies
+                  trophies = newTrophies
+                  postRes = post("https://pixel-mahjong-rank.pixel-mahjong.workers.dev/score", {id: playerId, name: playerName, av: playerAv, pts: newTrophies})
+                  let prevBest = bestByLayout[layoutIdx] ?? 0
+                  newRecord = finalScore > prevBest
+                  bestByLayout = set(range(4).map(k => bestByLayout[k] ?? 0), layoutIdx, max(prevBest, finalScore))
+                  let entry = {score: finalScore, layout: curLayout.name, time: floor(elapsed), combo: max(1, maxCombo), pairs: totalPairs}
+                  rankings = take((rankings + [entry]).sortBy(r => -r.score), 10)
+                  mode = "win"
+                }
+              }
+            }
+            Column {
+              fill: width
+              align: center
+              gap: 2
+              Text { text: "⚡"; font: mono; fontSize: 16; bold: true; color: zapLeft > 0 && availPairs > 0 ? #ffe885 : #4a6b5d; align: center }
+              Text { text: str.magic; font: mono; fontSize: 8; bold: true; color: zapLeft > 0 && availPairs > 0 ? #ff7a8a : #4a6b5d; align: center }
+              Text { text: "${zapLeft}"; font: mono; fontSize: 11; bold: true; color: #ffe885; align: center }
+            }
+          }
+
+          // SKILL 5: FREE VIEW (Destacar Livres)
+          Box {
+            weight: 1
+            height: 60
+            background: showFree ? #234f3e : #0d1f1a
+            border: 1
+            borderColor: showFree ? #49b675 : #1f3d33
+            radius: 4
+            align: center
+            onTap: {
+              haptic("light")
+              showFree = !showFree
+            }
+            Column {
+              fill: width
+              align: center
+              gap: 2
+              Text { text: "◉"; font: mono; fontSize: 16; bold: true; color: showFree ? #49b675 : #9bc4b0; align: center }
+              Text { text: str.free; font: mono; fontSize: 8; bold: true; color: showFree ? #49b675 : #9bc4b0; align: center }
+              Text { text: showFree ? "ON" : "OFF"; font: mono; fontSize: 11; bold: true; color: showFree ? #ffe885 : #4a6b5d; align: center }
+            }
+          }
+        }
+      }
+    }
+
+    // ==================== VICTORY SCREEN ====================
+    if mode == "win" {
+      Column {
+        fill: true
+        padding: [24, TOP + 40, 24, BOT + 24]
+        align: center
+        gap: 16
+
+        Box {
+          fill: width
+          padding: [20, 20]
+          background: #0b1e18
+          border: 2
+          borderColor: #ffe885
+          radius: 6
+          Column {
+            fill: width
+            align: center
+            gap: 8
+            Text { text: str.victory; font: mono; fontSize: 26; bold: true; color: #ffe885; letterSpacing: 2; align: center }
+            if newRecord {
+              Text { text: str.newRecord; font: mono; fontSize: 12; bold: true; color: #ff7a8a; align: center }
+            }
+            Text { text: str.boardComplete(curLayout.name, 12 + layoutIdx * 8); font: mono; fontSize: 12; color: #7ecba1; align: center }
+            Spacer { height: 6 }
+            Text { text: str.scorePts(score); font: mono; fontSize: 32; bold: true; color: #fffdf5; align: center }
+            Row {
+              gap: 18
+              Text { text: str.winTime(fmtTime(floor(elapsed), "m:ss", "UTC")); font: mono; fontSize: 12; color: #dfd0ae }
+              Text { text: str.maxCombo(max(1, maxCombo)); font: mono; fontSize: 12; color: #ffe885 }
+            }
+          }
+        }
+
+        Spacer { weight: 1 }
+
+        Row {
+          fill: width
+          gap: 12
+          Box {
+            weight: 1
+            padding: [14, 14]
+            background: #14382d
+            border: 2
+            borderColor: #e5a93c
+            radius: 4
+            align: center
+            onTap: {
+              haptic("light")
+              viewLeague = myLeagueIdx
+              rankTab = "liga"
+              mode = "rank"
+              if myTrophies > 0 {
+                postRes = post("https://pixel-mahjong-rank.pixel-mahjong.workers.dev/score", {id: playerId, name: playerName, av: playerAv, pts: myTrophies})
+              }
+            }
+            Text { text: str.leagueCup; font: mono; fontSize: 14; bold: true; color: #ffe885; align: center }
+          }
+          Box {
+            weight: 1
+            padding: [14, 14]
+            background: #c8323c
+            border: 2
+            borderColor: #ffe885
+            radius: 4
+            align: center
+            onTap: {
+              haptic("medium")
+              mode = "title"
+            }
+            Text { text: "MENU"; font: mono; fontSize: 14; bold: true; color: #fffdf5; align: center }
+          }
+        }
+      }
+    }
+  }
+}

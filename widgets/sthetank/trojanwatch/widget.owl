@@ -3,7 +3,7 @@
 widget "trojanwatch" {
   meta {
     description: "Jenks Trojans varsity football dashboard: live scores, playoff and district tracker, MaxPreps ratings, stats, standings, schedule, and local news"
-    version: "1.3"
+    version: "1.4"
     license: "MIT"
     category: "sport"
     owl: 19
@@ -1168,10 +1168,10 @@ widget "trojanwatch" {
               fill: width
               gap: 4
               for m in [
-                {k: "OFF PPG", v: jenksPpgStr, c: secondaryColor},
+                {k: "OFF PPG", v: jenksPpgStr, c: teamText},
                 {k: "DEF PPG", v: jenksPapgStr, c: foreground},
                 {k: "DIFF", v: diffStr, c: totalDiff >= 0 ? winColor : red},
-                {k: "RATING", v: jenksRankObj != null ? fixed(jenksRankObj.rating, 1) : "–", c: secondaryColor}
+                {k: "RATING", v: jenksRankObj != null ? fixed(jenksRankObj.rating, 1) : "–", c: teamText}
               ] {
                 Box {
                   weight: 1
@@ -1994,7 +1994,7 @@ widget "trojanwatch" {
                 fill: width
                 gap: 8
                 for m in [
-                  {k: "OFFENSE PPG", v: jenksPpgStr, sub: "${int(totalPf)} PF", c: secondaryColor},
+                  {k: "OFFENSE PPG", v: jenksPpgStr, sub: "${int(totalPf)} PF", c: teamText},
                   {k: "DEFENSE PPG", v: jenksPapgStr, sub: "${int(totalPa)} PA", c: foreground},
                   {k: "POINT DIFF", v: diffStr, sub: "${gamesPlayed} Games", c: totalDiff >= 0 ? winColor : red}
                 ] {
@@ -2020,8 +2020,8 @@ widget "trojanwatch" {
                   fill: width
                   gap: 8
                   for m in [
-                    {k: "OK RANK", v: "#${jenksRankObj.rank}", c: secondaryColor},
-                    {k: "MP RATING", v: fixed(jenksRankObj.rating, 1), c: secondaryColor},
+                    {k: "OK RANK", v: "#${jenksRankObj.rank}", c: teamText},
+                    {k: "MP RATING", v: fixed(jenksRankObj.rating, 1), c: teamText},
                     {k: "STRENGTH (SOS)", v: fixed(jenksRankObj.strength, 1), c: foreground}
                   ] {
                     Box {

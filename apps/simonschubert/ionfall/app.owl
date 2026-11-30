@@ -1,0 +1,1647 @@
+app "ionfall" {
+  meta { owl: 23; description: "A 3D real-time strategy game: build a base, mine ion crystals, keep the power up, train infantry and tanks, and destroy the enemy base"; version: "1.7.0"; license: "MIT"; category: "games" }
+  title: ""
+  statusBar: false
+  edge: true
+  fps: mode == "play" ? 60 : 10
+  icon: ICON
+
+  // ---- rules ------------------------------------------------------------------------------------------------
+  // Buildings: cost, health, power (+ makes, - uses), footprint radius, what must stand first, build tab (0 base,
+  // 1 defense), and a weapon for the two defenses. 0 is the Command Hub each side starts with, 9 the neutral derricks.
+  let BD = [
+    {n: "Command Hub", c: 3000, hp: 3500, pw: 10, r: 2.4, rq: [], cat: -1, w: -1},
+    {n: "Fusion Plant", c: 600, hp: 900, pw: 20, r: 1.5, rq: [], cat: 0, w: -1},
+    {n: "Ion Refinery", c: 1600, hp: 1600, pw: -6, r: 2.0, rq: [1], cat: 0, w: -1},
+    {n: "Barracks", c: 500, hp: 1000, pw: -4, r: 1.5, rq: [1], cat: 0, w: -1},
+    {n: "Vehicle Works", c: 2000, hp: 2200, pw: -8, r: 2.2, rq: [2], cat: 0, w: -1},
+    {n: "Tech Lab", c: 2500, hp: 1300, pw: -10, r: 1.5, rq: [4], cat: 0, w: -1},
+    {n: "Lance Uplink", c: 5000, hp: 2600, pw: -20, r: 2.0, rq: [5], cat: 0, w: -1},
+    {n: "Guard Tower", c: 600, hp: 800, pw: -2, r: 0.8, rq: [3], cat: 1, w: 6},
+    {n: "Lancer Turret", c: 1200, hp: 1100, pw: -6, r: 0.8, rq: [4], cat: 1, w: 7},
+    {n: "Ion Derrick", c: 1000, hp: 1200, pw: 0, r: 1.4, rq: [], cat: -1, w: -1}
+  ]
+  // Units: armor a (0 infantry, 1 light, 2 heavy), speed, weapon, squad size, sight, radius, needs, tab, turret,
+  // crushes infantry, repairs itself.
+  let UD = [
+    {n: "Rifle Squad", c: 300, hp: 330, a: 0, sp: 1.7, w: 0, sq: 3, si: 9, r: 0.55, rq: [3], cat: 2, tu: false, cr: false},
+    {n: "Rocket Squad", c: 500, hp: 260, a: 0, sp: 1.5, w: 1, sq: 2, si: 9.5, r: 0.5, rq: [3], cat: 2, tu: false, cr: false},
+    {n: "Engineer", c: 500, hp: 120, a: 0, sp: 1.8, w: -1, sq: 1, si: 7, r: 0.35, rq: [3], cat: 2, tu: false, cr: false},
+    {n: "Raider Buggy", c: 600, hp: 280, a: 1, sp: 4.2, w: 2, sq: 1, si: 11, r: 0.6, rq: [4], cat: 3, tu: true, cr: false},
+    {n: "Harvester", c: 1400, hp: 1100, a: 2, sp: 2.1, w: -1, sq: 1, si: 7, r: 0.8, rq: [4, 2], cat: 3, tu: false, cr: false},
+    {n: "Sabre Tank", c: 900, hp: 700, a: 2, sp: 2.5, w: 3, sq: 1, si: 10, r: 0.7, rq: [4], cat: 3, tu: true, cr: true},
+    {n: "Howitzer", c: 1300, hp: 320, a: 1, sp: 1.9, w: 5, sq: 1, si: 8, r: 0.75, rq: [4, 5], cat: 3, tu: false, cr: false},
+    {n: "Bulwark", c: 2400, hp: 2000, a: 2, sp: 1.6, w: 4, sq: 1, si: 10, r: 0.95, rq: [4, 5], cat: 3, tu: true, cr: true}
+  ]
+  let UTIP = ["Three riflemen. Good against infantry.", "Two rocket troopers. Good against vehicles.", "Captures enemy and neutral buildings.", "Fast scout with a machine gun.", "Mines crystals for the refinery.", "Main battle tank. Runs over infantry.", "Long-range shells. Needs someone to spot.", "Twin-cannon heavy tank. Repairs itself to half."]
+  // Weapons: range, damage, seconds between shots, damage against [infantry, light, heavy, structure], what it
+  // fires (0 bullets, 1 rockets, 2 shells, 3 artillery, 4 beam), minimum range, splash.
+  let WD = [
+    {r: 5.5, d: 15, f: 1.0, v: [1, 0.4, 0.2, 0.15], p: 0, mn: 0, n: 1},
+    {r: 7, d: 62, f: 2.6, v: [0.25, 1, 1, 0.55], p: 1, mn: 0, n: 1},
+    {r: 6.5, d: 10, f: 0.22, v: [1.1, 0.55, 0.18, 0.12], p: 0, mn: 0, n: 1},
+    {r: 7.5, d: 60, f: 1.8, v: [0.35, 0.9, 1, 0.75], p: 2, mn: 0, n: 1},
+    {r: 8, d: 82, f: 2.0, v: [0.4, 0.9, 1, 0.85], p: 2, mn: 0, n: 2},
+    {r: 16, d: 130, f: 5, v: [1, 0.9, 0.5, 1.1], p: 3, mn: 4, n: 1},
+    {r: 8.5, d: 14, f: 0.25, v: [1.1, 0.7, 0.3, 0.2], p: 0, mn: 0, n: 1},
+    {r: 9.5, d: 110, f: 2.4, v: [0.3, 1, 1.1, 0.6], p: 4, mn: 0, n: 1}
+  ]
+  let RATE = 80
+  let LANCE = 240
+  let CAP = 700
+  let HM = 25
+  let TABS = ["Base", "Defense", "Infantry", "Vehicles"]
+  let TABITEMS = [[1, 2, 3, 4, 5, 6], [7, 8], [0, 1, 2], [3, 4, 5, 6, 7]]
+  let DIFFS = [{n: "Easy", inc: 0.75, think: 1.4, first: 330, gap: 160, wave: 4, grow: 1, def: 2}, {n: "Normal", inc: 1, think: 0.8, first: 250, gap: 125, wave: 6, grow: 2, def: 4}, {n: "Hard", inc: 1.3, think: 0.5, first: 180, gap: 95, wave: 8, grow: 3, def: 7}]
+  let AIORDER = [1, 2, 3, 1, 4, 7, 2, 1, 8, 5, 1, 7, 8, 1, 6, 1, 8, 7, 1, 8]
+  let RANKS = ["", "Veteran", "Hardened", "Elite"]
+
+  // ---- the map: rocks, crystal fields and derricks, the same turned half round for each side -------------------
+  let RK0 = [[-3, 10, 1.8], [-11, 0, 1.6], [-21, -2, 1.4], [-7, -10, 1.5], [5, 13, 1.3], [-17, 22, 1.2], [-24, 12, 1.5]]
+  let ROCKS = RK0 + RK0.map(r => [-r[0], -r[1], r[2]])
+  let FIELDS = [[-6, 18, 9, 500], [6, -18, 9, 500], [-20, 6, 7, 500], [20, -6, 7, 500], [-12, -6, 7, 500], [12, 6, 7, 500], [0, 0, 11, 800]]
+  let ORE0 = flatten(FIELDS.map(f => range(f[2]).map(i => {x: f[0] + sqrt(i + 0.4) * 1.05 * cos(i * 2.4), z: f[1] + sqrt(i + 0.4) * 1.05 * sin(i * 2.4), a: f[3], m: f[3]})))
+  let HOME = [[-15, 16], [15, -16]]
+  let DERR = [[-18, -18], [18, 18]]
+  // where the enemy's scouts look: the middle, the crystal fields on the player's half, the player's start, a derrick
+  let SCWP = [[0, 0], [-12, -6], [-20, 6], [-15, 16], [-6, 18], [-18, -18], [6, 0]]
+
+  // ---- state --------------------------------------------------------------------------------------------------
+  state mode = "title"
+  state diff = 1 persist
+  state wins = 0 persist
+  state gt = 0
+  state U = []
+  state Bs = []
+  state ore = ORE0
+  state cr = [5000, 5000]
+  state PQ = []
+  state lance = [0, 0]
+  state FX = []
+  state SH = []
+  state STRK = []
+  state nid = 1
+  state VIS = []
+  state visT = 0
+  // fog of war on a 26 x 26 grid of 2-unit cells: what the player has ever seen, and sees now
+  state FOGE = []
+  state FOGV = []
+  state ai = {t: 0, next: 250, wave: 6, eng: 60, kb: [], mix: [0, 0, 0], hv: null, scT: 40, rdT: 140}
+  state stats = [{k: 0, l: 0, h: 0}, {k: 0, l: 0, h: 0}]
+  state sel = []
+  state tab = 0
+  state cmd = ""
+  state placing = -1
+  state gpx = 0
+  state gpz = 0
+  state msgs = []
+  state alertT = -99
+  state alertX = 0
+  state alertZ = 0
+  state cx = 0
+  state cz = 4
+  state zoom = 44
+  state yaw = 0
+  state fingers = []
+  state box = []
+  state endT = 0
+  state lowT = -99
+  state endAt = -1
+  // sounds, on unless turned off on the title or pause screen; when each kind last played, so a battle doesn't
+  // stack a hundred gunshots in one frame
+  state snd = true persist
+  state sndT = [-9, -9, -9, -9, -9]
+  // "still" is a moment of a battle drawn as in play, without the clock running: the store's pictures
+  let PLAY = mode == "play" || mode == "still"
+
+  // ---- camera, and turning a point on screen into a point on the ground ----------------------------------------
+  let SW = screenWidth ?? 400
+  let SHh = screenHeight ?? 800
+  let TOP = max(screenTop ?? 0, 8)
+  let INS = screenInset ?? 0
+  // the top bar, the tray and the map between them, in dp
+  let HT = PLAY ? TOP + 60 : 0
+  let HB = PLAY ? 250 + INS : 0
+  let CH = SHh - HT - HB
+  let PIT = 56
+  let FOV = 48
+  let TH = tan(rad(FOV / 2))
+  let EYE = [cx + zoom * cos(rad(PIT)) * sin(rad(yaw)), zoom * sin(rad(PIT)), cz + zoom * cos(rad(PIT)) * cos(rad(yaw))]
+  let CAM = {eye: EYE, look: [cx, 0, cz], fov: FOV, near: 1, far: 230}
+  let FW = norm([cx - EYE[0], -EYE[1], cz - EYE[2]])
+  let RT = norm(cross(FW, [0, 1, 0]))
+  let UPV = cross(RT, FW)
+  // a screen point [x, y] → the ground point [x, z] under it
+  let GROUND = s => [[(2 * s[0] / SW - 1) * TH * SW / CH, (1 - 2 * s[1] / CH) * TH]].map(q => [FW[0] + RT[0] * q[0] + UPV[0] * q[1], FW[1] + RT[1] * q[0] + UPV[1] * q[1], FW[2] + RT[2] * q[0] + UPV[2] * q[1]]).map(d => d[1] >= -0.01 ? [cx, cz] : [EYE[0] - d[0] * EYE[1] / d[1], EYE[2] - d[2] * EYE[1] / d[1]])[0]
+  let LIGHT = [-0.45, 1, 0.5]
+
+  // ---- models: boxes and prisms joined into one mesh per thing, in each side's colors ---------------------------
+  let TEAM = [#3b8ee6, #d5432c, #9c9584]
+  let TEAMD = [#24609e, #8e2a1a, #6a655a]
+  let DARK = #2a2e31
+  let STEEL = #7f878e
+  let CONC = #a79f8f
+  let SLAB = #7c766a
+  let HAZ = #d9b23a
+  let ION = #9d8cff
+  let GLASS = #9fd8ff
+  let CORN = [[-0.5, 0, -0.5], [0.5, 0, -0.5], [0.5, 0, 0.5], [-0.5, 0, 0.5], [-0.5, 1, -0.5], [0.5, 1, -0.5], [0.5, 1, 0.5], [-0.5, 1, 0.5]]
+  let BFACE = [[4, 7, 6, 5], [3, 2, 6, 7], [1, 0, 4, 5], [2, 1, 5, 6], [0, 3, 7, 4]]
+  // A part, its color last:
+  //   [x, y, z, w, h, d, c]                         a box, standing on y
+  //   [x, y, z, r, r2, h, sides, c]                 a prism, radius r at its foot and r2 on top
+  //   ["t", x, y, z, w, h, d, tw, td, dz, c]        a box tapering to tw x td on top, its top moved dz forward:
+  //                                                 sloped armor, roofs, and with dz alone a barrel raised at an angle
+  //   ["c", x, y, z, r, l, sides, c]                a round bar along z from z to z + l, its axis at height y: barrels
+  //   ["w", x, y, z, r, w, sides, c]                a round bar along x, w wide: wheels and drums
+  let PART = q => q[0] == "t"
+    ? {p: CORN.map(o => o[1] == 0 ? [q[1] + o[0] * q[4], q[2], q[3] + o[2] * q[6]] : [q[1] + o[0] * q[7], q[2] + q[5], q[3] + q[9] + o[2] * q[8]]), f: BFACE, c: [q[10], q[10], q[10], q[10], q[10]]}
+    : q[0] == "c"
+    ? {p: range(2 * q[6]).map(i => [q[1] + sin(2 * pi * (i % q[6]) / q[6]) * q[4], q[2] + cos(2 * pi * (i % q[6]) / q[6]) * q[4], q[3] + (i < q[6] ? 0 : q[5])]),
+       f: range(q[6]).map(i => [(i + 1) % q[6], i, q[6] + i, q[6] + (i + 1) % q[6]]) + [reverse(range(q[6])).map(i => q[6] + i), range(q[6])], c: range(q[6] + 2).map(i => q[7])}
+    : q[0] == "w"
+    ? {p: range(2 * q[6]).map(i => [q[1] + (i < q[6] ? -0.5 : 0.5) * q[5], q[2] + sin(2 * pi * (i % q[6]) / q[6]) * q[4], q[3] + cos(2 * pi * (i % q[6]) / q[6]) * q[4]]),
+       f: range(q[6]).map(i => [(i + 1) % q[6], i, q[6] + i, q[6] + (i + 1) % q[6]]) + [reverse(range(q[6])).map(i => q[6] + i), range(q[6])], c: range(q[6] + 2).map(i => q[7])}
+    : len(q) == 7
+    ? {p: CORN.map(o => [q[0] + o[0] * q[3], q[1] + o[1] * q[4], q[2] + o[2] * q[5]]), f: BFACE, c: [q[6], q[6], q[6], q[6], q[6]]}
+    : {p: range(q[6]).map(i => [q[0] + cos(2 * pi * i / q[6]) * q[3], q[1], q[2] + sin(2 * pi * i / q[6]) * q[3]]) + range(q[6]).map(i => [q[0] + cos(2 * pi * i / q[6]) * q[4], q[1] + q[5], q[2] + sin(2 * pi * i / q[6]) * q[4]]),
+       f: range(q[6]).map(i => [(i + 1) % q[6], i, q[6] + i, q[6] + (i + 1) % q[6]]) + [reverse(range(q[6])).map(i => q[6] + i)], c: range(q[6] + 1).map(i => q[7])}
+  // parts joined into one shape {p, f, c}, and into one mesh
+  let JPF = R => [scan(R, (a, r) => a + len(r.p), 0)].map(O => {p: flatten(R.map(r => r.p)), f: flatten(range(len(R)).map(i => R[i].f.map(f => f.map(j => j + O[i] - len(R[i].p))))), c: flatten(R.map(r => r.c))})[0]
+  let JOIN = R => [R].map(JPF).map(g => mesh(g.p, g.f, g.c))[0]
+  let SAND = #b19d72
+  let SKIN = #c99a74
+  let LAMP = #ffe7a8
+
+  let BDES = [
+    // hub: the command block with its tower, a crystal silo, a crane over the landing pad
+    [[0, 0, 0, 4.4, 0.18, 4.4, SLAB], [0, 0.18, -0.6, 2.8, 1.1, 2.2, 0], [0, 1.28, -0.6, 2.95, 0.24, 2.35, 1],
+     [0.1, 0.18, 0.52, 0.8, 0.62, 0.05, DARK], [0.1, 0.8, 0.53, 0.95, 0.08, 0.06, HAZ], [0, 1.0, 0.52, 2.5, 0.12, 0.04, GLASS], [-1.1, 0.4, 0.52, 0.35, 0.35, 0.04, 1],
+     [-0.55, 1.52, -1.0, 1.0, 0.68, 0.9, CONC], [-0.55, 1.88, -0.54, 0.84, 0.18, 0.04, GLASS], [-0.55, 2.2, -1.0, 1.12, 0.16, 1.02, 1],
+     [-0.9, 2.36, -1.2, 0.04, 0.6, 0.04, STEEL], [-0.9, 2.96, -1.2, 0.1, 0.1, 0.1, ION], [-0.3, 2.36, -1.1, 0.3, 0.06, 0.3, STEEL],
+     [1.76, 0.18, -1.25, 0.36, 0.36, 2.2, 8, STEEL], [1.76, 0.8, -1.25, 0.4, 0.4, 0.08, 8, 1], [1.76, 1.28, -1.25, 0.4, 0.4, 0.24, 8, 1],
+     [1.76, 2.38, -1.25, 0.22, 0.02, 0.5, 4, ION],
+     [-1.55, 0.18, 1.3, 0.2, 2.0, 0.2, HAZ], [-0.75, 2.08, 1.3, 1.9, 0.16, 0.2, HAZ], [-1.75, 2.08, 1.3, 0.3, 0.26, 0.3, DARK],
+     [0.05, 1.46, 1.3, 0.03, 0.62, 0.03, DARK], [0.05, 1.34, 1.3, 0.18, 0.12, 0.18, DARK],
+     [0.8, 0.18, 1.2, 1.7, 0.03, 1.3, HAZ], [0.8, 0.21, 1.2, 1.4, 0.03, 1.0, SLAB], [0.8, 0.24, 1.2, 0.5, 0.01, 0.12, HAZ], [0.8, 0.24, 1.2, 0.12, 0.01, 0.5, HAZ]],
+    // power: two cooling towers with steam-dark mouths, the reactor dome and its control room
+    [[0, 0, 0, 2.8, 0.15, 2.8, SLAB], [0, 0.15, 0, 2.4, 0.38, 2.4, 0], [0, 0.53, 0, 2.3, 0.08, 2.3, 1],
+     [-0.55, 0.61, -0.45, 0.52, 0.34, 0.85, 8, CONC], [-0.55, 1.46, -0.45, 0.34, 0.4, 0.5, 8, CONC], [-0.55, 1.96, -0.45, 0.34, 0.34, 0.01, 8, DARK],
+     [0.6, 0.61, 0.45, 0.44, 0.29, 0.7, 8, CONC], [0.6, 1.31, 0.45, 0.29, 0.33, 0.4, 8, CONC], [0.6, 1.71, 0.45, 0.29, 0.29, 0.01, 8, DARK],
+     [0.62, 0.61, -0.62, 0.36, 0.36, 0.18, 8, STEEL], [0.62, 0.79, -0.62, 0.3, 0.16, 0.18, 8, ION],
+     [-0.7, 0.61, 0.75, 0.6, 0.34, 0.45, 1], [-0.7, 0.77, 0.98, 0.48, 0.1, 0.03, GLASS], ["c", 0.05, 0.75, -0.55, 0.06, 0.5, 6, STEEL],
+     [1.1, 0.61, 1.0, 0.06, 0.5, 0.06, STEEL], [1.1, 1.1, 1.0, 0.06, 0.06, 0.06, LAMP]],
+    // refinery: a processing hall under a pitched roof, two banded crystal tanks, the hopper the harvesters tip into
+    [[0, 0, 0, 3.8, 0.15, 3.8, SLAB], [-0.4, 0.15, -0.7, 2.4, 1.15, 1.6, 0], ["t", -0.4, 1.3, -0.7, 2.55, 0.42, 1.75, 2.55, 0.35, 0, 1], [-0.4, 1.72, -0.7, 2.6, 0.04, 0.42, STEEL],
+     [-0.4, 0.88, 0.11, 2.0, 0.14, 0.02, GLASS], [-1.2, 0.15, 0.11, 0.5, 0.55, 0.02, DARK],
+     [1.3, 0.15, -0.8, 0.46, 0.46, 1.55, 8, CONC], [1.3, 1.7, -0.8, 0.46, 0.26, 0.2, 8, CONC], [1.3, 0.88, -0.8, 0.49, 0.49, 0.14, 8, 1],
+     [1.3, 1.9, -0.8, 0.1, 0.02, 0.28, 4, ION],
+     [1.3, 0.15, 0.4, 0.36, 0.36, 1.1, 8, CONC], [1.3, 1.25, 0.4, 0.36, 0.2, 0.15, 8, CONC], [1.3, 0.88, 0.4, 0.39, 0.39, 0.14, 8, 1],
+     [-0.3, 0.15, 1.15, 2.4, 0.04, 1.3, DARK], [-0.3, 0.19, 0.55, 2.4, 0.03, 0.14, HAZ], [-0.3, 0.19, 1.75, 2.4, 0.03, 0.14, HAZ],
+     ["t", -0.3, 0.15, 0.22, 0.4, 0.6, 0.4, 0.85, 0.6, 0, STEEL], [-0.3, 0.75, 0.22, 0.7, 0.01, 0.45, ION]],
+    // barracks: a long hut under a pitched roof, sandbags by the door, a flag
+    [[0, 0, 0, 2.8, 0.15, 2.8, SLAB], [0, 0.15, -0.2, 2.2, 0.72, 1.8, 0], ["t", 0, 0.87, -0.2, 2.34, 0.48, 1.98, 2.34, 0.22, 0, 1], [0, 1.35, -0.2, 2.38, 0.04, 0.28, STEEL],
+     [-0.3, 0.15, 0.71, 0.55, 0.52, 0.06, DARK], ["t", -0.3, 0.68, 0.82, 0.8, 0.05, 0.3, 0.8, 0.22, 0, STEEL],
+     [0.55, 0.42, 0.71, 0.4, 0.16, 0.04, GLASS], [-0.85, 0.42, 0.71, 0.3, 0.16, 0.04, GLASS],
+     [-0.75, 0.9, -0.65, 0.18, 0.62, 0.18, STEEL], [-0.75, 1.52, -0.65, 0.22, 0.06, 0.22, DARK],
+     [0.62, 0.15, 1.12, 0.62, 0.2, 0.2, SAND], [0.62, 0.35, 1.12, 0.46, 0.15, 0.18, SAND], [-1.0, 0.15, 1.12, 0.45, 0.2, 0.2, SAND],
+     [1.05, 0.15, 0.95, 0.06, 1.6, 0.06, STEEL], [0.83, 1.45, 0.95, 0.4, 0.26, 0.03, 0], [1.05, 1.75, 0.95, 0.09, 0.09, 0.09, LAMP]],
+    // vehicle works: a big shed under a pitched roof, its door framed in hazard stripes, exhaust stacks
+    [[0, 0, 0, 4.2, 0.15, 4.2, SLAB], [0, 0.15, -0.2, 3.2, 1.05, 3.0, 0], ["t", 0, 1.2, -0.2, 3.35, 0.55, 3.1, 1.7, 3.1, 0, 1],
+     [0, 1.75, -0.2, 0.36, 0.06, 2.7, GLASS], [0, 1.75, -1.62, 0.5, 0.1, 0.08, 1],
+     [0, 0.15, 1.3, 1.9, 1.0, 0.05, DARK], [0, 0.4, 1.33, 1.8, 0.04, 0.02, STEEL], [0, 0.65, 1.33, 1.8, 0.04, 0.02, STEEL], [0, 0.9, 1.33, 1.8, 0.04, 0.02, STEEL],
+     [0, 1.15, 1.31, 2.2, 0.14, 0.07, HAZ], [-1.03, 0.15, 1.31, 0.14, 1.0, 0.07, HAZ], [1.03, 0.15, 1.31, 0.14, 1.0, 0.07, HAZ],
+     [-1.35, 0.7, 1.31, 0.35, 0.14, 0.03, GLASS], [1.35, 0.7, 1.31, 0.35, 0.14, 0.03, GLASS],
+     [0, 0.15, 1.95, 1.9, 0.025, 1.0, DARK], [0, 0.175, 2.0, 1.9, 0.01, 0.1, HAZ],
+     [1.25, 1.2, -1.2, 0.16, 0.12, 0.9, 8, STEEL], [0.85, 1.2, -1.2, 0.13, 0.1, 0.75, 8, STEEL], ["t", -1.0, 1.32, -1.0, 0.55, 0.3, 0.6, 0.5, 0.55, 0, STEEL], [-1.0, 1.62, -1.0, 0.18, 0.18, 0.01, 8, DARK]],
+    // tech lab: a concrete block under a stepped glass dome, an ion spike on top
+    [[0, 0, 0, 2.8, 0.15, 2.8, SLAB], [0, 0.15, 0, 2.3, 0.75, 2.3, CONC], ["t", 0, 0.9, 0, 2.4, 0.12, 2.4, 2.2, 2.2, 0, 0],
+     [0, 0.45, 1.16, 1.7, 0.16, 0.03, GLASS], [0, 0.2, 1.16, 0.5, 0.42, 0.03, DARK],
+     [0, 1.02, 0, 0.95, 0.82, 0.28, 12, GLASS], [0, 1.3, 0, 0.82, 0.5, 0.22, 12, GLASS], [0, 1.52, 0, 0.5, 0.12, 0.08, 12, GLASS],
+     [0, 1.6, 0, 0.1, 0.02, 0.45, 6, ION],
+     [-0.82, 1.02, 0.82, 0.42, 0.26, 0.42, 1], [0.85, 1.02, 0.85, 0.05, 1.1, 0.05, STEEL], [0.85, 1.85, 0.85, 0.05, 0.22, 0.12, 8, STEEL], [0.85, 2.12, 0.85, 0.14, 0.14, 0.14, ION]],
+    // uplink: a dish on a pylon with the lance's emitter over it, four capacitors at the corners
+    [[0, 0, 0, 3.8, 0.15, 3.8, SLAB], [0, 0.15, 0, 2.8, 0.6, 2.8, 0], [0, 0.75, 0, 0.62, 0.42, 1.35, 8, CONC],
+     [0, 0.3, 1.31, 0.9, 0.3, 0.03, DARK],
+     [0, 2.1, 0, 0.42, 0.9, 0.3, 12, STEEL], [0, 2.4, 0, 0.9, 1.4, 0.28, 12, STEEL], [0, 2.68, 0, 1.18, 1.18, 0.01, 12, #535b61], [0, 2.69, 0, 0.6, 0.6, 0.01, 12, #475056],
+     [0, 2.7, 0, 0.1, 0.8, 0.1, STEEL], [0, 3.5, 0, 0.17, 0.17, 0.3, 6, ION],
+     [-1.1, 0.75, -1.1, 0.17, 0.12, 0.6, 6, 1], [1.1, 0.75, -1.1, 0.17, 0.12, 0.6, 6, 1], [-1.1, 0.75, 1.1, 0.17, 0.12, 0.6, 6, 1], [1.1, 0.75, 1.1, 0.17, 0.12, 0.6, 6, 1],
+     [-1.1, 1.35, -1.1, 0.09, 0.09, 0.12, 6, ION], [1.1, 1.35, -1.1, 0.09, 0.09, 0.12, 6, ION], [-1.1, 1.35, 1.1, 0.09, 0.09, 0.12, 6, ION], [1.1, 1.35, 1.1, 0.09, 0.09, 0.12, 6, ION]],
+    // guard tower (the head turns, below)
+    [[0, 0, 0, 0.58, 0.42, 0.16, 6, SLAB], [0, 0.16, 0, 0.36, 0.3, 1.44, 6, CONC], [0, 0.95, 0, 0.38, 0.37, 0.1, 6, 0], [0, 1.5, 0, 0.3, 0.42, 0.1, 6, CONC]],
+    // lancer turret
+    [[0, 0, 0, 0.72, 0.56, 0.5, 6, CONC], [0, 0.5, 0, 0.57, 0.5, 0.08, 6, 1]],
+    // derrick: a pumping tower over the well, two tanks, a hazard rail
+    [[0, 0, 0, 2.5, 0.3, 2.5, CONC], ["t", 0, 0.3, -0.1, 1.0, 2.3, 1.0, 0.32, 0.32, 0, STEEL], 
+     [0, 2.6, -0.1, 0.48, 0.12, 0.48, STEEL], [0, 2.72, -0.1, 0.16, 0.02, 0.4, 5, ION], [0, 0.3, 0.55, 0.4, 0.45, 0.3, 8, STEEL],
+     [0.75, 0.3, 0.75, 0.35, 0.35, 0.8, 8, 0], [-0.75, 0.3, 0.75, 0.35, 0.35, 0.8, 8, 0], [0.75, 1.1, 0.75, 0.3, 0.3, 0.06, 8, 1], [-0.75, 1.1, 0.75, 0.3, 0.3, 0.06, 8, 1], [0, 0.3, -0.95, 1.6, 0.2, 0.08, HAZ], [-0.9, 0.3, -0.6, 0.3, 0.35, 0.4, 1]]
+  ]
+  // what turns on top of the two defenses
+  let BTUR = [
+    [[0, 1.6, 0, 0.64, 0.46, 0.7, 0], [0, 2.06, 0, 0.7, 0.06, 0.76, 1], [0, 1.74, 0.36, 0.54, 0.12, 0.02, GLASS],
+     [0.12, 1.72, 0.6, 0.07, 0.07, 0.5, DARK], [-0.12, 1.72, 0.6, 0.07, 0.07, 0.5, DARK], [0.22, 2.12, -0.2, 0.03, 0.3, 0.03, STEEL]],
+    [[0, 0.58, 0, 0.6, 0.42, 0.8, 0], [0, 0.68, -0.47, 0.42, 0.26, 0.14, 1], [0, 0.75, 0.85, 0.12, 0.12, 0.9, STEEL],
+     [0, 0.68, 0.6, 0.26, 0.26, 0.08, ION], [0, 0.68, 0.9, 0.26, 0.26, 0.08, ION], [0, 0.71, 1.35, 0.2, 0.2, 0.1, ION]]
+  ]
+  // riflemen, rocket troopers and the engineer: legs, a torso broad at the shoulders, a head, a helmet, the kit.
+  // Parts of a model sit flush on each other: the scene cuts a model's faces wherever another face's plane passes
+  // through them (to draw it in the right order from any side), and overlapping or slanted parts multiplied the
+  // triangles a battle draws
+  let SOLDS = range(3).map(t => [[0, 0, 0, 0.17, 0.28, 0.1, DARK], [0, 0.28, 0, 0.26, 0.25, 0.13, t == 2 ? HAZ : 0], [0, 0.53, 0, 0.13, 0.1, 0.13, SKIN],
+      [0, 0.63, 0, 0.17, 0.07, 0.17, t == 2 ? HAZ : 1]]
+    + (t == 1 ? [[0.18, 0.43, 0, 0.1, 0.1, 0.62, STEEL]]
+      : t == 2 ? [[0, 0.3, -0.11, 0.16, 0.2, 0.08, STEEL]]
+      : [[0.1, 0.38, 0.2325, 0.04, 0.06, 0.335, DARK]]))
+  let UDES = SOLDS + [
+    // buggy: a chassis on four wheels, a hood, a seat under a roll bar, headlights
+    [[0, 0.18, 0, 0.56, 0.2, 1.1, 0], [0, 0.38, 0.32, 0.5, 0.06, 0.42, 1], [0, 0.38, -0.2, 0.5, 0.12, 0.42, DARK],
+     [0.22, 0.5, -0.05, 0.05, 0.25, 0.05, STEEL], [-0.22, 0.5, -0.05, 0.05, 0.25, 0.05, STEEL], [0, 0.75, -0.05, 0.5, 0.05, 0.05, STEEL],
+     [0.18, 0.28, 0.56, 0.1, 0.06, 0.02, LAMP], [-0.18, 0.28, 0.56, 0.1, 0.06, 0.02, LAMP], [0, 0.18, -0.58, 0.56, 0.12, 0.06, 1],
+     ["w", 0.36, 0.17, 0.36, 0.17, 0.12, 6, DARK], ["w", -0.36, 0.17, 0.36, 0.17, 0.12, 6, DARK], ["w", 0.36, 0.17, -0.36, 0.17, 0.12, 6, DARK], ["w", -0.36, 0.17, -0.36, 0.17, 0.12, 6, DARK]],
+    // harvester: tracks under fenders, a flared hopper heaped with crystals, the cab, a cutting drum across the front
+    [[0.5, 0, 0, 0.28, 0.34, 1.5, DARK], [-0.5, 0, 0, 0.28, 0.34, 1.5, DARK], [0.5, 0.34, 0, 0.28, 0.04, 1.5, 1], [-0.5, 0.34, 0, 0.28, 0.04, 1.5, 1],
+     [0, 0.18, 0, 0.72, 0.28, 1.5, DARK], ["t", 0, 0.46, -0.3, 0.82, 0.52, 0.8, 0.98, 0.92, 0, 0], ["t", 0, 0.98, -0.3, 0.8, 0.14, 0.72, 0.42, 0.3, 0, ION],
+     [0, 0.46, 0.45, 0.66, 0.38, 0.4, 0], [0, 0.64, 0.66, 0.55, 0.14, 0.02, GLASS], [0.3, 0.84, 0.35, 0.06, 0.4, 0.06, STEEL],
+     ["w", 0, 0.17, 0.86, 0.17, 1.0, 6, HAZ], [0.53, 0.12, 0.86, 0.06, 0.18, 0.14, DARK], [-0.53, 0.12, 0.86, 0.06, 0.18, 0.14, DARK]],
+    // tank: tracks under fenders, the hull with a dark front plate, the engine deck
+    [[0.42, 0, 0, 0.26, 0.3, 1.3, DARK], [-0.42, 0, 0, 0.26, 0.3, 1.3, DARK], [0.42, 0.3, 0, 0.26, 0.04, 1.3, 1], [-0.42, 0.3, 0, 0.26, 0.04, 1.3, 1],
+     [0, 0.12, 0, 0.58, 0.3, 1.2, 0], [0, 0.12, 0.62, 0.58, 0.22, 0.04, 1], [0, 0.42, -0.4, 0.42, 0.02, 0.3, 1]],
+    // howitzer: six wheels, a chassis, the cab, a long barrel raised at an angle, recoil spades
+    [[0, 0.2, 0, 0.72, 0.24, 1.3, 0], [0, 0.44, 0.48, 0.56, 0.24, 0.34, 1], [0, 0.56, 0.66, 0.45, 0.08, 0.02, GLASS],
+     ["w", 0.43, 0.16, 0.45, 0.16, 0.13, 6, DARK], ["w", -0.43, 0.16, 0.45, 0.16, 0.13, 6, DARK], ["w", 0.43, 0.16, 0, 0.16, 0.13, 6, DARK], ["w", -0.43, 0.16, 0, 0.16, 0.13, 6, DARK],
+     ["w", 0.43, 0.16, -0.45, 0.16, 0.13, 6, DARK], ["w", -0.43, 0.16, -0.45, 0.16, 0.13, 6, DARK],
+     [0, 0.44, -0.3, 0.4, 0.24, 0.4, STEEL], ["t", 0, 0.68, -0.28, 0.1, 0.5, 0.1, 0.1, 0.1, 1.0, STEEL], ["t", 0, 1.18, 0.72, 0.15, 0.1, 0.15, 0.15, 0.15, 0.19, DARK],
+     [0.28, 0.05, -0.72, 0.08, 0.24, 0.12, STEEL], [-0.28, 0.05, -0.72, 0.08, 0.24, 0.12, STEEL]],
+    // bulwark: wide tracks under fenders, a heavy hull with a front plate and headlights, a glowing power cell
+    [[0.58, 0, 0, 0.36, 0.4, 1.75, DARK], [-0.58, 0, 0, 0.36, 0.4, 1.75, DARK], [0.58, 0.4, 0, 0.36, 0.05, 1.75, 1], [-0.58, 0.4, 0, 0.36, 0.05, 1.75, 1],
+     [0, 0.15, 0, 0.8, 0.4, 1.65, 0], [0, 0.15, 0.845, 0.8, 0.3, 0.04, 1], [0, 0.55, -0.6, 0.5, 0.1, 0.3, ION], [0.25, 0.3, 0.885, 0.2, 0.08, 0.04, LAMP], [-0.25, 0.3, 0.885, 0.2, 0.08, 0.04, LAMP]]
+  ]
+  let UTUR = [
+    [], [], [],
+    [[0, 0.75, -0.05, 0.12, 0.1, 0.2, STEEL], [0, 0.78, 0.24, 0.054, 0.054, 0.38, DARK], [0, 0.78, -0.2, 0.04, 0.1, 0.04, DARK]],
+    [],
+    [[0, 0.42, -0.05, 0.46, 0.18, 0.56, 0], [0, 0.45, 0.255, 0.2, 0.12, 0.05, 1], [0.1, 0.6, -0.15, 0.14, 0.04, 0.14, 1],
+     [0, 0.47, 0.63, 0.07, 0.07, 0.7, STEEL], [0, 0.455, 1.03, 0.1, 0.1, 0.1, DARK]],
+    [],
+    [[0, 0.55, -0.1, 0.7, 0.28, 0.8, 0], [0, 0.83, -0.25, 0.36, 0.08, 0.3, 1], [-0.2, 0.83, 0.05, 0.16, 0.06, 0.16, GLASS],
+     [0, 0.6, 0.35, 0.5, 0.18, 0.1, 1], [0.14, 0.64, 0.825, 0.1, 0.1, 0.85, STEEL], [-0.14, 0.64, 0.825, 0.1, 0.1, 0.85, STEEL],
+     [0.14, 0.625, 1.31, 0.14, 0.14, 0.12, DARK], [-0.14, 0.625, 1.31, 0.14, 0.14, 0.12, DARK]]
+  ]
+  // Each model's shape is built once, as points, faces and colors in which 0 and 1 still stand for the side's
+  // color and its dark shade; each side's mesh then only paints those in. One let per side and per turning
+  // model: built in one evaluation they'd run past the step budget when a battle is first drawn from cold.
+  let PAINT = [0, 1, 2].map(s => c => c == 0 ? TEAM[s] : c == 1 ? TEAMD[s] : c)
+  let GB = BDES.map(P => [P.map(PART)].map(JPF)[0])
+  let GU = UDES.map(P => [P.map(PART)].map(JPF)[0])
+  let BM0 = GB.map(g => mesh(g.p, g.f, g.c.map(PAINT[0])))
+  let BM1 = GB.map(g => mesh(g.p, g.f, g.c.map(PAINT[1])))
+  let BM2 = GB.map(g => mesh(g.p, g.f, g.c.map(PAINT[2])))
+  let BMESH = [BM0, BM1, BM2]
+  // the ghost of a building being placed: no colors of its own, so the tint it's drawn with shows
+  let GHOSTM = GB.map(g => mesh(g.p, g.f))
+  let UM0 = GU.map(g => mesh(g.p, g.f, g.c.map(PAINT[0])))
+  let UM1 = GU.map(g => mesh(g.p, g.f, g.c.map(PAINT[1])))
+  let UMESH = [UM0, UM1]
+  // A turret is part of its hull's mesh, in 24 headings 15° apart: as a model of its own it could be sorted under
+  // the hull it sits on (a scene has no depth buffer) and flicker as the tank drives. Each heading only turns the
+  // turret's points, once for both sides: [hull, turret] → 24 shapes {p, f, c}
+  let SPUN = P => [[P[0], P[1], P[1].f.map(f => f.map(j => j + len(P[0].p)))]].map(Q => range(24).map(k => [[cos(k * pi / 12), sin(k * pi / 12)]].map(cs => {p: Q[0].p + Q[1].p.map(v => [v[0] * cs[0] + v[2] * cs[1], v[1], v[2] * cs[0] - v[0] * cs[1]]), f: Q[0].f + Q[2], c: Q[0].c + Q[1].c})[0]))[0]
+  let G3 = [[GU[3], [UTUR[3].map(PART)].map(JPF)[0]]].map(SPUN)[0]
+  let G5 = [[GU[5], [UTUR[5].map(PART)].map(JPF)[0]]].map(SPUN)[0]
+  let G7 = [[GU[7], [UTUR[7].map(PART)].map(JPF)[0]]].map(SPUN)[0]
+  let GT0 = [[GB[7], [BTUR[0].map(PART)].map(JPF)[0]]].map(SPUN)[0]
+  let GT1 = [[GB[8], [BTUR[1].map(PART)].map(JPF)[0]]].map(SPUN)[0]
+  let UM3 = range(2).map(s => G3.map(g => mesh(g.p, g.f, g.c.map(PAINT[s]))))
+  let UM5 = range(2).map(s => G5.map(g => mesh(g.p, g.f, g.c.map(PAINT[s]))))
+  let UM7A = G7.map(g => mesh(g.p, g.f, g.c.map(PAINT[0])))
+  let UM7B = G7.map(g => mesh(g.p, g.f, g.c.map(PAINT[1])))
+  let BT0 = [GT0, GT1].map(G => G.map(g => mesh(g.p, g.f, g.c.map(PAINT[0]))))
+  let BT1 = [GT0, GT1].map(G => G.map(g => mesh(g.p, g.f, g.c.map(PAINT[1]))))
+  let BMESH2 = [BT0, BT1]
+  // a crystal: a tall shard with two smaller ones leaning out of its foot, each four triangles: [x, z, half width, height, lean, color]
+  let XOFF = [[0, 0, 1], [0.35, 0.25, 0.7], [-0.3, 0.3, 0.6]]
+  let XSH = [[0, 0, 0.15, 1.0, 0, ION], [0.17, 0.1, 0.11, 0.6, 0.22, #b6aaff], [-0.15, -0.08, 0.1, 0.48, -0.2, #8271ee]].map(q => {p: [[q[0] - q[2], 0, q[1] - q[2]], [q[0] + q[2], 0, q[1] - q[2]], [q[0] + q[2], 0, q[1] + q[2]], [q[0] - q[2], 0, q[1] + q[2]], [q[0], q[3], q[1] + q[4]]], f: [[3, 2, 4], [1, 0, 4], [2, 1, 4], [0, 3, 4]], c: [q[5], q[5], q[5], q[5]]})
+  let XTAL = [XSH].map(JOIN)[0]
+  // a patch of three crystals as one model: a third of the models to draw on a field
+  let XTAL3 = [flatten(XOFF.map(k => XSH.map(P => {p: P.p.map(v => [(v[0] * cos(rad(k[0] * 90)) + v[2] * sin(rad(k[0] * 90))) * k[2] + k[0], v[1] * k[2], (v[2] * cos(rad(k[0] * 90)) - v[0] * sin(rad(k[0] * 90))) * k[2] + k[1]]), f: P.f, c: P.c})))].map(JOIN)[0]
+  // a boulder of three lumps, and a darker one for the map's rim
+  let ROCKP = [[0, 0, 0, 0.5, 0.3, 0.42, 7, 0], [0.22, 0, 0.16, 0.3, 0.14, 0.32, 6, 1], [-0.06, 0.42, -0.05, 0.3, 0.12, 0.12, 6, 0], [-0.3, 0, -0.1, 0.24, 0.1, 0.22, 5, 1]]
+  let RING = mesh(range(24).map(i => [cos(i * pi / 12), 0, sin(i * pi / 12)]) + range(24).map(i => [cos(i * pi / 12) * 0.8, 0, sin(i * pi / 12) * 0.8]), range(24).map(i => [i, 24 + i, 24 + (i + 1) % 24, (i + 1) % 24]))
+  let DISC = mesh([[0, 0, 0]] + range(24).map(i => [cos(i * pi / 12), 0, sin(i * pi / 12)]), range(24).map(i => [0, 1 + (i + 1) % 24, 1 + i]))
+  let FSEED = FIELDS.map(f => [sqrt(f[2]) * 1.4 + 1, hash(f[0], f[1], 1) * 6.28, hash(f[0], f[1], 2) * 6.28, hash(f[0], f[1], 3) * 6.28, f[0]])
+  // [seed, layers [size, height, color], shards]: a blob of layers round a field, its edge wobbling by the field's
+  // own seed, strewn with flat shards
+  let PATCH = A => [[A[0], A[1], A[2], len(A[1]) * 33]].map(P => mesh(
+      flatten(P[1].map(l => [[0, l[1], 0]] + range(32).map(i => [i * pi / 16].map(a => [P[0][0] * l[0] * (1 + 0.12 * sin(3 * a + P[0][1]) + 0.07 * sin(5 * a + P[0][2]) + 0.04 * sin(9 * a + P[0][3]))].map(r => [cos(a) * r, l[1], sin(a) * r])[0])[0])))
+        + flatten(range(P[2]).map(j => [[hash(P[0][4], j, 4) * 6.28, sqrt(hash(P[0][4], j, 5)) * P[0][0] * 1.2, 0.07 + hash(P[0][4], j, 6) * 0.12, hash(P[0][4], j, 7) * 6.28]].map(H =>
+          [4.2, 2.1, 0].map(da => [cos(H[0]) * H[1] + cos(H[3] + da) * H[2], 0.018, sin(H[0]) * H[1] + sin(H[3] + da) * H[2] * 0.6]))[0])),
+      flatten(range(len(P[1])).map(L => range(32).map(i => [33 * L, 33 * L + 1 + (i + 1) % 32, 33 * L + 1 + i]))) + range(P[2]).map(j => [P[3] + 3 * j, P[3] + 1 + 3 * j, P[3] + 2 + 3 * j]),
+      flatten(P[1].map(l => range(32).map(i => l[2]))) + range(P[2]).map(j => alpha(j % 3 == 0 ? #b6aaff : ION, 0.55))))[0]
+  // The ground of each crystal field, a stain of its own shape: a soft rim and the trodden ground, and over it a
+  // violet-tinged heart with a faint glow and flat shards, drawn smaller as the field is mined out
+  let FIELDM = FSEED.map(Q => [Q, [[1.22, 0.010, alpha(#5f5a52, 0.6)], [1.0, 0.012, #6b655c]], 0]).map(PATCH)
+  let FIELDV = FSEED.map(Q => [Q, [[1.0, 0.014, #6c6473], [0.5, 0.016, alpha(#8473b8, 0.35)]], 14]).map(PATCH)
+  // where each field's crystals start in the ore list, and how much is left of each field, 0 to 1
+  let FOFF = scan(FIELDS, (a, f) => a + f[2], 0)
+  let PLN = plane(26)
+  let ORB = sphere(8)
+  let ROCKM = [ROCKP.map(q => take(q, 7) + [q[7] == 0 ? #6d6457 : #5f574b]).map(PART)].map(JOIN)[0]
+  let ROCKB = [ROCKP.map(q => take(q, 7) + [q[7] == 0 ? #5e564a : #514a40]).map(PART)].map(JOIN)[0]
+  let CUBE = cube()
+  let CYL = cylinder(16)
+
+  // ---- derived game facts --------------------------------------------------------------------------------------
+  // finished buildings of each type, per side
+  let CNT = range(2).map(s => range(10).map(t => count(Bs, b => b.s == s && b.t == t && b.bp >= 1)))
+  let PWR = range(2).map(s => [sum(Bs.filter(b => b.s == s && b.bp >= 1 && BD[b.t].pw > 0).map(b => BD[b.t].pw * (0.5 + 0.5 * b.hp / BD[b.t].hp))), -sum(Bs.filter(b => b.s == s && b.bp >= 1 && BD[b.t].pw < 0).map(b => BD[b.t].pw))])
+  let POK = PWR.map(p => p[0] >= p[1])
+  let BAV = range(2).map(s => range(10).map(t => CNT[s][0] > 0 && all(BD[t].rq, r => CNT[s][r] > 0)))
+  let UAV = range(2).map(s => range(8).map(t => CNT[s][UD[t].cat == 2 ? 3 : 4] > 0 && all(UD[t].rq, r => CNT[s][r] > 0)))
+  let AIC = DIFFS[diff]
+  let SELU = U.filter(u => u.s == 0 && contains(sel, u.id))
+  let SELB = first(Bs.filter(b => contains(sel, b.id)))
+  let VISU = U.filter(u => u.s == 0 || contains(VIS, u.id))
+  let FLEFT = range(len(FIELDS)).map(n => sum(range(FOFF[n] - FIELDS[n][2], FOFF[n]).map(i => max(0, ore[i].a))) / (FIELDS[n][2] * FIELDS[n][3]))
+  // where a building would go (placing snaps to whole units), and whether it may: all but the defenses keep a lane
+  // of about a unit from rocks and other buildings, so what's trained can't be boxed in
+  let OBST = ROCKS.map(r => [r[0], r[1], r[2]]) + Bs.map(b => [b.x, b.z, BD[b.t].r])
+  // where a refinery's harvester unloads: in front of it, or if something was built there, the first free spot round it
+  // (a harvester sent into a building there was shoved back out every frame and shook on the spot)
+  let DOCK = b => first([0, 45, -45, 90, -90, 135, -135, 180].map(a => [b.x + sin(rad(a)) * 2.8, b.z + cos(rad(a)) * 2.8])
+    .filter(p => abs(p[0]) < HM - 1 && abs(p[1]) < HM - 1 && all(OBST, o => pow(o[0] - p[0], 2) + pow(o[1] - p[1], 2) >= pow(o[2] + 0.7, 2)))) ?? [b.x, b.z + 2.8]
+  let CANPLACE = q => abs(q.x) <= HM - 2 && abs(q.z) <= HM - 2
+    && all(OBST, o => (o[0] - q.x) * (o[0] - q.x) + (o[1] - q.z) * (o[1] - q.z) >= pow(o[2] + BD[q.t].r + (BD[q.t].w >= 0 ? 0.25 : 1.1), 2))
+    && all(ore, o => o.a <= 0 || (o.x - q.x) * (o.x - q.x) + (o.z - q.z) * (o.z - q.z) >= pow(BD[q.t].r + 0.5, 2))
+    && all(U, u => (u.x - q.x) * (u.x - q.x) + (u.z - q.z) * (u.z - q.z) >= pow(BD[q.t].r + 0.3, 2))
+    && any(Bs, b => b.s == q.s && b.t != 9 && sqrt((b.x - q.x) * (b.x - q.x) + (b.z - q.z) * (b.z - q.z)) - BD[b.t].r - BD[q.t].r <= 9)
+  let PTYPE = placing >= 0 && len(PQ) > 0 ? PQ[0].rd[placing] : -1
+  let GHOSTOK = PTYPE >= 0 && [{x: gpx, z: gpz, t: PTYPE, s: 0}].map(CANPLACE)[0]
+  let ALERT = gt - alertT < 3
+  // the minimap in the map's top right corner, in dp
+  let MM = 112
+  let MMK = MM / 52
+  // The fog: each 2-unit cell has a darkness (0 in sight, 0.55 seen before, 0.94 never seen, a little lighter next
+  // to what's in sight). Each corner of the grid takes the mean of the cells round it, and a cell whose corners differ
+  // is drawn as four 1-unit squares halfway between its own darkness and its corners', so the edge fades over a few
+  // shades instead of stepping from clear to dark.
+  let NOFOG = len(FOGV) != 676 || mode == "title"
+  let NB8 = range(676).map(i => [[i % 26, floor(i / 26)]].map(q => [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]].filter(d => q[0] + d[0] >= 0 && q[0] + d[0] < 26 && q[1] + d[1] >= 0 && q[1] + d[1] < 26).map(d => i + d[0] + d[1] * 26))[0])
+  let FDK = NOFOG ? [] : range(676).map(i => FOGV[i] == 1 ? 0 : (FOGE[i] == 1 ? 0.55 : 0.94) * (any(NB8[i], n => FOGV[n] == 1) ? 0.6 : 1))
+  // the cells round each of the 27 x 27 corners
+  let CNR = range(729).map(j => [[j % 27, floor(j / 27)]].map(q => [[-1, -1], [0, -1], [-1, 0], [0, 0]].filter(d => q[0] + d[0] >= 0 && q[0] + d[0] < 26 && q[1] + d[1] >= 0 && q[1] + d[1] < 26).map(d => q[0] + d[0] + (q[1] + d[1]) * 26))[0])
+  let FVX = NOFOG ? [] : CNR.map(cs => sum(cs.map(c => FDK[c])) / len(cs))
+  // squares [x, z, size, darkness], in bands of 5 rows: a fog edge across the whole view made over 1000 squares, more
+  // than a list holds, and the last rows came out with no fog
+  let FQ = NOFOG ? [] : range(6).map(b => flatten(range(b * 130, min(676, b * 130 + 130)).map(i => [[(i % 26) * 2 - 26, floor(i / 26) * 2 - 26, FDK[i], i % 26 + floor(i / 26) * 27]].map(q => [q, [FVX[q[3]], FVX[q[3] + 1], FVX[q[3] + 27], FVX[q[3] + 28]].map(v => (q[2] + v) / 2)]).map(P => max(P[1]) < 0.02 ? []
+      : max(P[1]) - min(P[1]) < 0.03 ? [[P[0][0], P[0][1], 2, P[0][2]]]
+      : [[P[0][0], P[0][1], 1, P[1][0]], [P[0][0] + 1, P[0][1], 1, P[1][1]], [P[0][0], P[0][1] + 1, 1, P[1][2]], [P[0][0] + 1, P[0][1] + 1, 1, P[1][3]]])[0])))
+  // in meshes of 240 squares, as a list holds at most 1000 points
+  // the fog goes on past the map's edge, under the border mountains: a strip as dark as the edge cell next to it
+  let FRING = NOFOG ? [] : (range(26).map(c => [c * 2 - 26, -28, 2, 2, FDK[c]]) + range(26).map(c => [c * 2 - 26, 26, 2, 2, FDK[650 + c]])
+      + range(26).map(r => [-28, r * 2 - 26, 2, 2, FDK[r * 26]]) + range(26).map(r => [26, r * 2 - 26, 2, 2, FDK[r * 26 + 25]])
+      + [[-28, -28, 2, 2, FDK[0]], [26, -28, 2, 2, FDK[25]], [-28, 26, 2, 2, FDK[650]], [26, 26, 2, 2, FDK[675]]]).filter(q => q[4] > 0.02)
+      // and past that the ground nobody walks on, dark as unexplored
+      + [[-40, -40, 80, 12, 0.94], [-40, 28, 80, 12, 0.94], [-40, -28, 12, 56, 0.94], [28, -28, 12, 56, 0.94]]
+  // rectangles [x, z, width, depth, darkness]
+  let FOGM = NOFOG ? [] : flatten((FQ.map(B => B.map(q => [q[0], q[1], q[2], q[2], q[3]])) + [FRING]).map(L => chunk(L, 240))).map(qs => mesh(
+      flatten(qs.map(q => [[q[0], 0, q[1]], [q[0], 0, q[1] + q[3]], [q[0] + q[2], 0, q[1] + q[3]], [q[0] + q[2], 0, q[1]]])),
+      range(len(qs)).map(j => [4 * j, 4 * j + 1, 4 * j + 2, 4 * j + 3]),
+      qs.map(q => alpha(#0b0d0f, q[4]))))
+  // 2 in sight, 1 seen before (drawn dim), 0 never seen (not drawn)
+  let CELLV = q => NOFOG ? 2 : [clamp(floor((q[0] + 26) / 2), 0, 25) + 26 * clamp(floor((q[1] + 26) / 2), 0, 25)].map(c => FOGV[c] == 1 ? 2 : FOGE[c] == 1 ? 1 : 0)[0]
+  let ROCKV = ROCKS.map(r => [[r[0], r[1]]].map(CELLV)[0])
+  let OREV = ore.map(o => [[o.x, o.z]].map(CELLV)[0])
+  let BV = Bs.map(b => b.s == 0 || NOFOG ? 2 : contains(VIS, b.id) ? 2 : b.sn ? 1 : 0)
+  // rocks along the map's edge, so the world doesn't end in a void
+  let BORDER = flatten(range(14).map(i => [[-27 + i * 4 + 1, -28, 1.6 + (i * 7 % 5) * 0.25], [-27 + i * 4 + 3, 28, 1.5 + (i * 3 % 5) * 0.25], [-28, -27 + i * 4 + 2, 1.7 + (i * 5 % 4) * 0.25], [28, -27 + i * 4, 1.6 + (i * 11 % 5) * 0.2]]))
+  // the border mountains take the fog of the edge cell nearest them (CELLV clamps to the grid); unlike rocks inside the
+  // map they show dim even where never seen, so the map doesn't end in a void
+  let BORDERV = BORDER.map(r => [[r[0], r[1]]].map(CELLV)[0])
+  // The ground the view shows, from a little above the screen's top (tall things beyond it still reach in), as its
+  // four edges [x, z, nx, nz] with n pointing inward; a thing r big at [x, z] may show when it's within r of them all
+  let VIEWQ = [[0, -0.1 * CH], [SW, -0.1 * CH], [SW, CH], [0, CH]].map(GROUND)
+  let VIEWS = sign((VIEWQ[1][0] - VIEWQ[0][0]) * (VIEWQ[2][1] - VIEWQ[0][1]) - (VIEWQ[1][1] - VIEWQ[0][1]) * (VIEWQ[2][0] - VIEWQ[0][0]))
+  let VIEWE = range(4).map(k => [VIEWQ[k][0], VIEWQ[k][1], VIEWQ[(k + 1) % 4][0] - VIEWQ[k][0], VIEWQ[(k + 1) % 4][1] - VIEWQ[k][1]])
+    .map(e => [e[0], e[1], -e[3] * VIEWS / max(0.001, sqrt(e[2] * e[2] + e[3] * e[3])), e[2] * VIEWS / max(0.001, sqrt(e[2] * e[2] + e[3] * e[3]))])
+  // What stands on the battlefield and shows on screen, far to near: v 2 in sight, 1 seen before and out of sight now
+  // (drawn dim). The border mountains always show, dim where not in sight.
+  let SHOWN = (Bs.map((b, i) => {k: 0, i: i, v: BV[i], x: b.x, z: b.z, r: BD[b.t].r})
+      + VISU.map(u => {k: 1, u: u, v: 2, x: u.x, z: u.z, r: 0.5})
+      + ROCKS.map((r, i) => {k: 2, i: i, v: ROCKV[i], x: r[0], z: r[1], r: r[2] * 1.9})
+      + BORDER.map((r, i) => {k: 3, i: i, v: BORDERV[i] == 2 ? 2 : 1, x: r[0], z: r[1], r: r[2] * 2.2})
+      + ore.map((o, i) => {k: 4, i: i, v: o.a > 4 ? OREV[i] : 0, x: o.x, z: o.z, r: 0.6}))
+    .filter(q => q.v > 0 && all(VIEWE, e => (q.x - e[0]) * e[2] + (q.z - e[1]) * e[3] >= -q.r - 2))
+    .map(q => merge(q, {d: (q.x - EYE[0]) * FW[0] + (q.z - EYE[2]) * FW[2]}))
+    .sortBy(q => -q.d)
+  // in bands 1.2 deep across the view (see the battlefield)
+  let DRAWN = values(groupBy(SHOWN.filter(q => q.v == 2), q => floor(q.d / 1.2)))
+  let DRAWN1 = values(groupBy(SHOWN.filter(q => q.v == 1), q => floor(q.d / 1.2)))
+  let LREADY = CNT[0][6] > 0 && lance[0] >= LANCE
+  // the rally point of the selected barracks or vehicle works, where what it makes walks to
+  let RALLY = SELB != null && SELB.s == 0 && (SELB.t == 3 || SELB.t == 4) && SELB.rx != null ? [SELB.rx, SELB.rz] : null
+
+  // ---- the game, one frame at a time ----------------------------------------------------------------------------
+  every frame {
+    if mode == "play" {
+      let DT = dt
+      gt = gt + DT
+
+      // production: each side spends on the first item of each tab, as long as the money lasts
+      let pq2 = range(2).map(s => reduce(range(4), (A, c) => [first(A.q[c])].map(it => it == null || it.h || (c < 2 && A.rd[c] >= 0) || !(it.u ? UAV[s][it.t] : BAV[s][it.t]) ? A
+          : [it.u ? UD[it.t].c : BD[it.t].c].map(cost => [min(RATE * DT * (POK[s] ? 1 : 0.35) * (c >= 2 ? 1 + 0.5 * (CNT[s][c == 2 ? 3 : 4] - 1) : 1), cost - it.p, A.m)].map(sp => sp <= 0 ? merge(A, {broke: true})
+          : it.p + sp >= cost - 0.01
+            ? merge(A, {m: A.m - sp, q: set(A.q, c, drop(A.q[c], 1)), rd: c < 2 ? set(A.rd, c, it.t) : A.rd, done: A.done + [{c: c, t: it.t}]})
+            : merge(A, {m: A.m - sp, q: set(A.q, c, set(A.q[c], 0, merge(it, {p: it.p + sp})))}))[0])[0])[0], merge(PQ[s], {m: cr[s], done: [], broke: false})))
+      cr = pq2.map(p => p.m)
+      PQ = pq2.map(p => {q: p.q, rd: p.rd})
+      if pq2[0].broke && gt - lowT > 12 { lowT = gt; msgs = [{t: "Insufficient funds", c: 2, at: gt}] + take(msgs, 2) }
+      if any(pq2[0].done, d => d.c < 2) { msgs = [{t: "Construction complete", c: 0, at: gt}] + take(msgs, 2); haptic("light") }
+      if any(pq2[0].done, d => d.c >= 2) { msgs = [{t: any(pq2[0].done, d => d.c == 2) ? "Unit ready" : "Vehicle ready", c: 0, at: gt}] + take(msgs, 2) }
+      if snd && len(pq2[0].done) > 0 { sound(S_READY) }
+      // new units walk out of the primary barracks or vehicle works, and on to the rally point if there is one
+      let born = flatten(range(2).map(s => pq2[s].done.filter(d => d.c >= 2).map(d => [[first(Bs.filter(b => b.s == s && b.t == (d.c == 2 ? 3 : 4) && b.bp >= 1)), first(Bs.filter(b => b.s == s && b.t == (d.c == 2 ? 3 : 4) && b.rx != null))]].map(P => [P[0], P[1] == null ? null : [P[1].rx, P[1].rz]]).map(P => [P[0]].map(b => b == null ? null
+          : [first([P[1] == null ? [0, 1] : [[P[1][0] - b.x, P[1][1] - b.z]].map(v => [v[0], v[1]].map(c => c / max(0.01, sqrt(v[0] * v[0] + v[1] * v[1]))))[0], [0, 1], [-1, 0], [1, 0], [0, -1]]
+              .map(v => [v[0], v[1], b.x + v[0] * (BD[b.t].r + 0.9), b.z + v[1] * (BD[b.t].r + 0.9)])
+              .filter(q => abs(q[2]) < HM - 1 && abs(q[3]) < HM - 1 && all(OBST, o => pow(o[0] - q[2], 2) + pow(o[1] - q[3], 2) >= pow(o[2] + 0.6, 2) || (o[0] == b.x && o[1] == b.z))))
+              ?? [0, 1, b.x, b.z + BD[b.t].r + 0.7]].map(q => {id: 0, t: d.t, s: s, x: q[2] + (random() - 0.5) * 0.6, z: q[3] + (random() - 0.5) * 0.6, h: deg(atan2(q[0], q[1])), th: deg(atan2(q[0], q[1])), hp: UD[d.t].hp, o: P[1] == null ? 1 : 2,
+             dx: P[1] == null ? q[2] + q[0] * 1.8 + (random() - 0.5) * 2 : P[1][0] + (random() - 0.5) * 2.4, dz: P[1] == null ? q[3] + q[1] * 1.8 + (random() - 0.5) * 2 : P[1][1] + (random() - 0.5) * 2.4,
+             tg: 0, cd: 0, sc: random() * 0.4, xp: 0, rk: 0, hs: 0, hc: -1, cg: 0, ht: 0, gx: q[2], gz: q[3], mv: false, lh: -99})[0])[0])[0]))).filter(u => u != null)
+      if len(born) > 0 {
+        U = U + born.map((u, i) => merge(u, {id: nid + i, o: u.t == 4 ? 5 : u.o}))
+        nid = nid + len(born)
+      }
+
+      // ---- units ----
+      let E = U + Bs
+      let BYID = groupBy(E, e => str(e.id))
+      // pick targets a few times a second, each unit on its own beat
+      U = U.map(u => [UD[u.t]].map(D => D.w < 0 || u.o == 1 || u.o == 3 ? u
+        : u.sc > 0 ? merge(u, {sc: u.sc - DT})
+        : [get(BYID, str(u.tg), [null])[0]].map(cur => cur != null && cur.hp > 0 && sqrt(pow(cur.x - u.x, 2) + pow(cur.z - u.z, 2)) < D.si + 1 ? merge(u, {sc: 0.45})
+          : merge(u, {sc: 0.45, tg: first(E.filter(e => abs(e.x - u.x) < D.si && abs(e.z - u.z) < D.si && e.s != u.s && e.s != 2
+              && pow(e.x - u.x, 2) + pow(e.z - u.z, 2) < D.si * D.si && pow(e.x - u.x, 2) + pow(e.z - u.z, 2) >= WD[D.w].mn * WD[D.w].mn
+              && (u.s == 1 || e.sn == true || contains(VIS, e.id)))
+              .sortBy(e => sqrt(pow(e.x - u.x, 2) + pow(e.z - u.z, 2)) / (0.25 + WD[D.w].v[e.b == 1 ? 3 : UD[e.t].a]) + (e.b == 1 ? (BD[e.t].w >= 0 ? 4 : 18) : 0)).map(e => e.id)) ?? 0}))[0])[0])
+      // where each unit is heading, and whether its target is in reach
+      let U2 = U.map(u => [[UD[u.t], get(BYID, str(u.tg), [null])[0]]].map(P => [P[0], P[1] != null && P[1].hp > 0 ? P[1] : null]).map(P => [P[0], P[1],
+          P[1] == null ? 999 : max(0, sqrt(pow(P[1].x - u.x, 2) + pow(P[1].z - u.z, 2)) - (P[1].b == 1 ? BD[P[1].t].r : 0.3))]).map(P => [P[0], P[1], P[2],
+          P[1] != null && P[0].w >= 0 && P[2] <= WD[P[0].w].r && P[2] >= WD[P[0].w].mn]).map(P =>
+        merge(u, {tgo: P[1], inr: P[3], dd: P[2], o: (u.o == 3 || u.o == 4) && P[1] == null ? 0 : u.o == 4 && P[1].s == u.s ? 0 : u.o,
+          go: u.o == 5 ? null
+            : u.o == 4 ? (P[1] == null ? null : [P[1].x, P[1].z])
+            : P[3] && u.o != 1 ? null
+            : P[1] != null && u.o != 1 && (u.o == 3 || P[2] < P[0].si + 3) ? [P[1].x, P[1].z]
+            : u.o == 1 || u.o == 2 ? [u.dx, u.dz]
+            : pow(u.gx - u.x, 2) + pow(u.gz - u.z, 2) > 4 ? [u.gx, u.gz] : null}))[0])
+      // harvesters: find crystals, mine them, bring them home
+      let REF = range(2).map(s => Bs.filter(b => b.s == s && b.t == 2 && b.bp >= 1).map(b => merge(b, {dk: [b].map(DOCK)[0]})))
+      // the crystals other harvesters are on their way to or mining
+      let claimed = U.filter(o => o.o == 5 && o.hs != 0).map(o => o.hc)
+      let U3 = U2.map(u => u.o != 5 ? u
+        : u.hs == 0 ? [first(range(len(ore)).filter(i => ore[i].a > 20).sortBy(i => pow(ore[i].x - u.x, 2) + pow(ore[i].z - u.z, 2) + count(claimed, c => c == i) * 40)) ?? -1].map(i => i < 0 ? merge(u, {go: null, hs: u.cg > 0 ? 2 : 0}) : merge(u, {hc: i, hs: 1, go: [ore[i].x, ore[i].z]}))[0]
+        : u.hs == 1 ? (u.hc < 0 || ore[u.hc].a <= 0 ? merge(u, {hs: 0, go: null}) : pow(ore[u.hc].x - u.x, 2) + pow(ore[u.hc].z - u.z, 2) < 0.8 ? merge(u, {hs: 3, ht: 0, go: null}) : merge(u, {go: [ore[u.hc].x, ore[u.hc].z]}))
+        : u.hs == 3 ? (u.cg >= CAP ? merge(u, {hs: 2, go: null}) : u.hc < 0 || ore[u.hc].a <= 0 ? merge(u, {hs: u.cg > CAP * 0.6 ? 2 : 0, go: null}) : merge(u, {ht: u.ht + DT, go: null}))
+        : u.hs == 2 ? [first(REF[u.s].sortBy(b => pow(b.dk[0] - u.x, 2) + pow(b.dk[1] - u.z, 2)))].map(b => b == null ? merge(u, {go: null})
+            : pow(b.dk[0] - u.x, 2) + pow(b.dk[1] - u.z, 2) < 0.7 ? merge(u, {hs: 4, ht: 0, go: null, h: deg(atan2(b.x - b.dk[0], b.z - b.dk[1]))}) : merge(u, {go: b.dk}))[0]
+        : u.cg <= 0 ? merge(u, {hs: 0, go: null, cg: 0}) : merge(u, {ht: u.ht + DT, go: null}))
+      // mining and unloading come in small loads
+      let mined = U3.filter(u => u.o == 5 && u.hs == 3 && u.ht >= 0.4 && u.hc >= 0).map(u => {i: u.hc, id: u.id, a: min(24, ore[u.hc].a, CAP - u.cg)})
+      let unl = U3.filter(u => u.o == 5 && u.hs == 4 && u.ht >= 0.25).map(u => {id: u.id, s: u.s, a: min(70, u.cg)})
+      if len(mined) > 0 { ore = ore.map((o, i) => [sum(mined.filter(m => m.i == i).map(m => m.a))].map(a => a == 0 ? o : merge(o, {a: o.a - a}))[0]) }
+      if len(unl) > 0 {
+        cr = range(2).map(s => cr[s] + sum(unl.filter(q => q.s == s).map(q => q.a)) * (s == 1 ? AIC.inc : 1))
+        stats = range(2).map(s => merge(stats[s], {h: stats[s].h + sum(unl.filter(q => q.s == s).map(q => q.a))}))
+      }
+      // move: straight at the goal, slid round rocks and buildings
+      let U4 = U3.map(u => u.o != 5 ? u : [[mined.find(m => m.id == u.id), unl.find(m => m.id == u.id)]].map(M => merge(u, {cg: u.cg + (M[0] == null ? 0 : M[0].a) - (M[1] == null ? 0 : M[1].a), ht: M[0] != null || M[1] != null ? 0 : u.ht}))[0])
+        .map(u => u.go == null ? merge(u, {mv: false})
+          : [[UD[u.t], u.go[0] - u.x, u.go[1] - u.z]].map(P => [P[0], P[1], P[2], sqrt(P[1] * P[1] + P[2] * P[2])]).map(P => P[3] < (u.o == 5 ? 0.15 : 0.35) ? merge(u, {mv: false, o: u.o == 1 || (u.o == 2 && u.tgo == null) ? 0 : u.o, gx: u.o == 1 || u.o == 2 ? u.x : u.gx, gz: u.o == 1 || u.o == 2 ? u.z : u.gz})
+            : [deg(atan2(P[1], P[2]))].map(want => [P[0].a == 0 ? want : u.h + clamp(((want - u.h + 540) % 360) - 180, -200 * DT, 200 * DT)].map(nh => [abs(((want - nh + 540) % 360) - 180) < 40 ? min(P[0].sp * (u.rk == 3 ? 1.15 : 1) * DT, P[3]) : P[0].sp * 0.2 * DT].map(st =>
+              [reduce(OBST, (q, o) => [[q[0] - o[0], q[1] - o[1], o[2] + P[0].r * 0.8]].map(v => v[0] * v[0] + v[1] * v[1] >= v[2] * v[2] || v[0] * v[0] + v[1] * v[1] < 0.0001 ? q
+                  : [[v[0] / sqrt(v[0] * v[0] + v[1] * v[1]), v[1] / sqrt(v[0] * v[0] + v[1] * v[1])]].map(n => [n[0] * cos(rad(nh)) - n[1] * sin(rad(nh))].map(td => [(abs(td) < 0.05 ? (u.id % 2 == 0 ? 1 : -1) : td > 0 ? 1 : -1) * max(abs(td), 0.5) * st]
+                    .map(sl => [o[0] + n[0] * v[2] - n[1] * sl, o[1] + n[1] * v[2] + n[0] * sl])[0])[0])[0])[0], [u.x + sin(rad(nh)) * st, u.z + cos(rad(nh)) * st])]
+              .map(np => merge(u, {x: clamp(np[0], -HM, HM), z: clamp(np[1], -HM, HM), h: nh, mv: true}))[0])[0])[0])[0])[0])
+      // turrets and bodies face their target
+      let U5 = U4.map(u => u.tgo == null ? merge(u, {th: UD[u.t].tu ? u.th + clamp(((u.h - u.th + 540) % 360) - 180, -150 * DT, 150 * DT) : u.h})
+        : [deg(atan2(u.tgo.x - u.x, u.tgo.z - u.z))].map(want => UD[u.t].tu ? merge(u, {th: u.th + clamp(((want - u.th + 540) % 360) - 180, -260 * DT, 260 * DT)})
+          : u.inr ? merge(u, {h: UD[u.t].a == 0 ? want : u.h + clamp(((want - u.h + 540) % 360) - 180, -150 * DT, 150 * DT), th: want}) : u)[0])
+      // fire: whoever has a target in reach, faces it and has reloaded
+      let shooters = U5.filter(u => u.inr && u.cd <= 0 && u.tgo != null && u.o != 5 && u.o != 4 && abs(((deg(atan2(u.tgo.x - u.x, u.tgo.z - u.z)) - (UD[u.t].tu ? u.th : u.h) + 540) % 360) - 180) < 12)
+      let shotI = shooters.map(u => u.id)
+      let shotsU = shooters.map(u => [[UD[u.t], WD[UD[u.t].w]]].map(P => {src: u.id, ss: u.s, tg: u.tgo.id, w: UD[u.t].w, x: u.x, z: u.z, y: P[0].a == 0 ? 0.45 : 0.6, tx: u.tgo.x, tz: u.tgo.z,
+          d: P[1].d * [1, 1.2, 1.4, 1.6][u.rk] * (P[1].n) * (P[0].sq > 1 ? max(1, ceil(u.hp / P[0].hp * P[0].sq - 0.001)) : 1)})[0])
+      // defenses fire too, while the power holds
+      let Bsh = Bs.map(b => BD[b.t].w < 0 || b.bp < 1 || !POK[b.s] ? b
+        : [WD[BD[b.t].w]].map(W => [b.cd > 0 ? null : first(E.filter(e => abs(e.x - b.x) <= W.r && abs(e.z - b.z) <= W.r && e.s != b.s && e.s != 2 && pow(e.x - b.x, 2) + pow(e.z - b.z, 2) <= W.r * W.r && (b.s == 1 || e.sn == true || contains(VIS, e.id)))
+            .sortBy(e => (pow(e.x - b.x, 2) + pow(e.z - b.z, 2)) / (0.25 + W.v[e.b == 1 ? 3 : UD[e.t].a])))].map(t => t == null ? merge(b, {cd: b.cd > 0 ? b.cd - DT : 0.25, fire: null})
+          : merge(b, {cd: W.f, th: deg(atan2(t.x - b.x, t.z - b.z)), fire: {src: b.id, ss: b.s, tg: t.id, w: BD[b.t].w, x: b.x, z: b.z, y: b.t == 7 ? 1.8 : 0.9, tx: t.x, tz: t.z, d: W.d}}))[0])[0])
+      let shotsB = Bsh.filter(b => b.fire != null).map(b => b.fire)
+      let shots = shotsU + shotsB
+      // artillery shells fly; everything else hits as it's fired
+      let arty = shots.filter(s => s.w == 5)
+      SH = SH.filter(s => s.at > gt) + arty.map(s => {x: s.tx + (random() - 0.5) * 1.6, z: s.tz + (random() - 0.5) * 1.6, sx: s.x, sz: s.z, t0: gt, at: gt + max(0.8, sqrt(pow(s.tx - s.x, 2) + pow(s.tz - s.z, 2)) / 11), d: s.d, src: s.src, ss: s.ss})
+      let landed = SH.filter(s => s.at <= gt + DT && s.at > gt)
+      let strikes = STRK.filter(s => s.at <= gt && s.at > gt - DT)
+      let direct = shots.filter(s => s.w != 5)
+      // the damage each thing takes this frame
+      let hits = direct.map(s => {id: s.tg, d: s.d, w: s.w, src: s.src})
+        + flatten(landed.map(s => E.filter(e => e.s != 2 && abs(e.x - s.x) < 3 && abs(e.z - s.z) < 3 && pow(e.x - s.x, 2) + pow(e.z - s.z, 2) < 6).map(e => {id: e.id, d: s.d * (1 - sqrt(pow(e.x - s.x, 2) + pow(e.z - s.z, 2)) / 4) * (e.s == s.ss ? 0.5 : 1), w: 5, src: s.src})))
+        + flatten(strikes.map(s => E.filter(e => e.s != 2 && pow(e.x - s.x, 2) + pow(e.z - s.z, 2) < 36).map(e => {id: e.id, d: 2600 * (1 - sqrt(pow(e.x - s.x, 2) + pow(e.z - s.z, 2)) / 9), w: -1, src: 0})))
+      let HITS = groupBy(hits, h => str(h.id))
+      let dmgOf = e => sum(get(HITS, str(e.id), []).map(h => h.w < 0 ? h.d : h.d * WD[h.w].v[e.b == 1 ? 3 : UD[e.t].a] * (e.b == 1 ? 1 : 1 - 0.1 * e.rk)))
+      let U6 = U5.map(u => [[contains(shotI, u.id), get(HITS, str(u.id), null)]].map(P => merge(u, {cd: P[0] ? WD[UD[u.t].w].f * (0.9 + random() * 0.2) : u.cd - DT,
+          hp: min(UD[u.t].hp, u.hp - (P[1] == null ? 0 : [u].map(dmgOf)[0]) + (u.t == 7 && u.hp < UD[7].hp * 0.5 && gt - u.lh > 4 ? UD[7].hp * 0.012 * DT : 0) + (u.rk == 3 && gt - u.lh > 3 ? UD[u.t].hp * 0.01 * DT : 0)),
+          lh: P[1] == null ? u.lh : gt, la: P[1] == null ? u.la : P[1][0].src}))[0])
+      let B2 = Bsh.map(b => [get(HITS, str(b.id), null)].map(h => merge(b, {hp: b.hp - (h == null ? 0 : [b].map(dmgOf)[0]), lh: h == null ? b.lh : gt, la: h == null ? b.la : h[0].src, fire: null}))[0])
+
+      // crushing: a tank that drives over enemy infantry
+      let crushers = U6.filter(k => k.mv && UD[k.t].cr)
+      let crushed = len(crushers) == 0 ? [] : U6.filter(v => UD[v.t].a == 0 && any(crushers, k => k.s != v.s && abs(k.x - v.x) < 0.7 && abs(k.z - v.z) < 0.7)).map(v => v.id)
+      // engineers walk into the building they're sent to
+      let caps = U6.filter(u => u.o == 4 && u.tgo != null && u.tgo.b == 1 && u.tgo.s != u.s && u.dd < 0.7).map(u => {id: u.tgo.id, s: u.s, by: u.id})
+      let capBy = caps.map(c => c.by)
+      let deadU = U6.filter(u => u.hp <= 0 || contains(crushed, u.id) || contains(capBy, u.id))
+      let deadI = deadU.map(u => u.id)
+      let deadB = B2.filter(b => b.hp <= 0)
+      // what was destroyed (an engineer going into a building isn't)
+      let killed = deadU.filter(u => u.hp <= 0 || contains(crushed, u.id)) + deadB
+      // experience: the shooter gets what its kill cost
+      let killers = killed.map(e => {id: e.la ?? 0, v: e.b == 1 ? BD[e.t].c : UD[e.t].c})
+      let KB = groupBy(killers, k => str(k.id))
+      U = U6.filter(u => !contains(deadI, u.id)).map(u => [get(KB, str(u.id), null)].map(k => k == null ? u : [u.xp + sum(k.map(q => q.v))].map(xp => [xp >= UD[u.t].c * 5 ? 3 : xp >= UD[u.t].c * 2.5 ? 2 : xp >= UD[u.t].c ? 1 : 0].map(rk => merge(u, {xp: xp, rk: max(u.rk, rk)}))[0])[0])[0])
+      if any(U6, o => o.s == 0 && [get(KB, str(o.id), null)].map(k => k != null && [[o.xp + sum(k.map(q => q.v)), UD[o.t].c]].map(P => (P[0] >= P[1] && o.xp < P[1]) || (P[0] >= P[1] * 2.5 && o.xp < P[1] * 2.5) || (P[0] >= P[1] * 5 && o.xp < P[1] * 5))[0])[0]) {
+        msgs = [{t: "Unit promoted", c: 1, at: gt}] + take(msgs, 2)
+      }
+      stats = range(2).map(s => merge(stats[s], {k: stats[s].k + count(killed, e => e.s != s && e.s != 2), l: stats[s].l + count(killed, e => e.s == s)}))
+      // under attack: tell the player, once in a while
+      let hit0 = gt - alertT > 15 ? first(hits.filter(h => h.src != 0 && get(BYID, str(h.src), [{s: -1}])[0].s == 1).map(h => get(BYID, str(h.id), [{s: -1}])[0]).filter(e => e.s == 0)) : null
+      if hit0 != null {
+        alertT = gt
+        alertX = hit0.x
+        alertZ = hit0.z
+        msgs = [{t: hit0.b == 1 ? "Our base is under attack" : hit0.t == 4 ? "Harvester under attack" : "Unit under attack", c: 2, at: gt}] + take(msgs, 2)
+        haptic("medium")
+        if snd { sound(S_ALERT) }
+      }
+      if any(deadB, b => b.s == 0) { msgs = [{t: "Structure lost", c: 2, at: gt}] + take(msgs, 2) }
+      if any(caps, c => c.s == 0) { msgs = [{t: "Building captured", c: 1, at: gt}] + take(msgs, 2) }
+      if any(caps, c => c.s == 1 && any(Bs, b => b.id == c.id && b.s == 0)) { msgs = [{t: "Our building was captured", c: 2, at: gt}] + take(msgs, 2) }
+
+      // ---- buildings: rise, repair, pay out, change hands, fall ----
+      let tick4 = floor(gt / 4) != floor((gt - DT) / 4)
+      let B3 = B2.filter(b => b.hp > 0).map(b => [first(caps.filter(c => c.id == b.id))].map(c => c == null ? b : merge(b, {s: c.s, rp: false, sn: true}))[0])
+        .map(b => merge(b, {bp: min(1, b.bp + DT / 1.6),
+          hp: b.rp && b.hp < BD[b.t].hp && cr[b.s] > 5 ? min(BD[b.t].hp, b.hp + BD[b.t].hp * 0.04 * DT) : b.hp,
+          rp: b.rp && b.hp < BD[b.t].hp}))
+      let repairCost = range(2).map(s => sum(B3.filter(b => b.s == s && b.rp).map(b => BD[b.t].c * 0.35 * 0.04 * DT)))
+      let derr = range(2).map(s => tick4 ? count(B3, b => b.s == s && b.t == 9) * 50 : 0)
+      cr = range(2).map(s => max(0, cr[s] - repairCost[s]) + derr[s] * (s == 1 ? AIC.inc : 1))
+      // a refinery that has just finished gets its harvester
+      let newRef = B3.filter(b => b.t == 2 && b.bp >= 1 && any(B2, o => o.id == b.id && o.bp < 1))
+      Bs = B3
+      if len(newRef) > 0 {
+        U = U + newRef.map((b, i) => [[b].map(DOCK)[0]].map(dk => {id: nid + i, t: 4, s: b.s, x: dk[0], z: dk[1], h: deg(atan2(b.x - dk[0], b.z - dk[1])), th: 180, hp: UD[4].hp, o: 5, dx: 0, dz: 0, tg: 0, cd: 0, sc: 0, xp: 0, rk: 0, hs: 0, hc: -1, cg: 0, ht: 0, gx: b.x, gz: b.z, mv: false, lh: -99})[0])
+        nid = nid + len(newRef)
+      }
+
+      // ---- units keep their distance from each other: each looks only at the 3 x 3 cells of 2 units round it ----
+      let GRD = groupBy(U, o => "${floor(o.x / 2)},${floor(o.z / 2)}")
+      U = U.map(u => [flatten([-1, 0, 1].map(i => [-1, 0, 1].map(j => get(GRD, "${floor(u.x / 2) + i},${floor(u.z / 2) + j}", [])))).filter(o => o.id != u.id && abs(o.x - u.x) < 1.9 && abs(o.z - u.z) < 1.9)].map(nb => len(nb) == 0 ? u
+        : [reduce(nb, (q, o) => [[q[0] - o.x, q[1] - o.z, (UD[u.t].r + UD[o.t].r) * 0.75, !u.mv && o.mv ? 0.8 : u.mv && !o.mv ? 0.2 : 0.5]].map(v => [sqrt(v[0] * v[0] + v[1] * v[1]) + 0.0001].map(d => d >= v[2] - 0.06 ? q
+            : [q[0] + v[0] / d * (v[2] - d) * v[3] * min(1, DT * 10), q[1] + v[1] / d * (v[2] - d) * v[3] * min(1, DT * 10)])[0])[0], [u.x, u.z])].map(np => reduce(OBST, (q, o) => [[q[0] - o[0], q[1] - o[1], o[2] + UD[u.t].r * 0.8]].map(v => v[0] * v[0] + v[1] * v[1] >= v[2] * v[2] || v[0] * v[0] + v[1] * v[1] < 0.0001 ? q
+            : [sqrt(v[0] * v[0] + v[1] * v[1])].map(d => [o[0] + v[0] / d * v[2], o[1] + v[1] / d * v[2]])[0])[0], np)).map(np => merge(u, {x: clamp(np[0], -HM, HM), z: clamp(np[1], -HM, HM)}))[0])[0])
+
+      // ---- effects ----
+      let killFx = killed.filter(e => e.b != 1).map(u => {k: UD[u.t].a == 0 ? 3 : 1, x: u.x, z: u.z, s: UD[u.t].a == 0 ? 0.5 : 1.2, t0: gt, life: UD[u.t].a == 0 ? 0.8 : 1.1})
+        + deadB.map(b => {k: 1, x: b.x, z: b.z, s: BD[b.t].r * 1.6, t0: gt, life: 1.6})
+        + landed.map(s => {k: 1, x: s.x, z: s.z, s: 1.3, t0: gt, life: 0.9})
+        + strikes.map(s => {k: 1, x: s.x, z: s.z, s: 7, t0: gt, life: 2.2})
+      let shotFx = shots.filter(s => s.ss == 0 || contains(VIS, s.src) || contains(VIS, s.tg)).map(s => {k: s.w == 5 ? 4 : s.w == 7 ? 5 : WD[s.w].p == 0 ? 0 : 2, x: s.x, y: s.y, z: s.z, tx: s.tx, tz: s.tz, t0: gt, life: s.w == 7 ? 0.3 : WD[s.w].p == 0 ? 0.07 : 0.22})
+      FX = take(FX.filter(f => gt - f.t0 < f.life) + killFx + shotFx, 160)
+      // ---- sounds: what's firing and blowing up near the middle of the view, each kind at most every so often ----
+      if snd && (len(shots) > 0 || len(killFx) > 0) {
+        let hd = shots.filter(s => (s.ss == 0 || contains(VIS, s.src)) && pow(s.x - cx, 2) + pow(s.z - cz, 2) < zoom * zoom * 0.6)
+        let bm = killFx.filter(f => f.k == 1 && pow(f.x - cx, 2) + pow(f.z - cz, 2) < zoom * zoom * 0.6)
+        let pl = [any(hd, s => WD[s.w].p == 0) && gt - sndT[0] > 0.16, any(hd, s => WD[s.w].p >= 1 && WD[s.w].p <= 3) && gt - sndT[1] > 0.22, len(bm) > 0 && gt - sndT[2] > 0.3, any(hd, s => s.w == 7) && gt - sndT[3] > 0.3]
+        if pl[0] { sound(S_GUN) }
+        if pl[1] { sound(S_CANNON) }
+        if pl[2] { sound(S_BOOM) }
+        if pl[3] { sound(S_BEAM) }
+        if any(pl, q => q) { sndT = range(5).map(k => k < 4 && pl[k] ? gt : sndT[k]) }
+      }
+      STRK = STRK.filter(s => s.at > gt - 3)
+
+      // ---- the Ion Lance charges while an uplink stands and the power holds ----
+      let lance2 = range(2).map(s => CNT[s][6] > 0 ? (POK[s] ? min(LANCE, lance[s] + DT) : lance[s]) : 0)
+      if lance2[0] >= LANCE && lance[0] < LANCE { msgs = [{t: "Ion Lance ready", c: 1, at: gt}] + take(msgs, 2); if snd { sound(S_READY) } }
+      if lance2[1] >= LANCE && lance[1] < LANCE { msgs = [{t: "Warning: enemy Ion Lance charged", c: 2, at: gt}] + take(msgs, 2) }
+      lance = lance2
+
+      // ---- what the player can see ----
+      visT = visT - DT
+      if visT <= 0 {
+        visT = 0.3
+        let eyes = E.filter(e => e.s == 0 && (e.b != 1 || e.bp >= 1)).map(e => [e.x, e.z, e.b == 1 ? 8 : UD[e.t].si])
+        FOGV = flatten(range(26).map(r => [r * 2 - 25].map(zc => [eyes.filter(o => abs(o[1] - zc) < o[2] + 1)].map(row => range(26).map(c => [c * 2 - 25].map(xc => any(row, o => pow(o[0] - xc, 2) + pow(o[1] - zc, 2) < o[2] * o[2]) ? 1 : 0)[0]))[0])[0]))
+        FOGE = len(FOGE) == 676 ? range(676).map(i => FOGE[i] == 1 || FOGV[i] == 1 ? 1 : 0) : FOGV
+        VIS = E.filter(e => e.s != 0 && (e.b == 1 ? any(eyes, o => pow(o[0] - e.x, 2) + pow(o[1] - e.z, 2) < pow(o[2] + BD[e.t].r, 2)) : FOGV[clamp(floor((e.x + 26) / 2), 0, 25) + 26 * clamp(floor((e.z + 26) / 2), 0, 25)] == 1)).map(e => e.id)
+        Bs = Bs.map(b => b.sn || b.s == 0 || !contains(VIS, b.id) ? b : merge(b, {sn: true}))
+        sel = sel.filter(i => any(U, u => u.id == i && (u.s == 0 || contains(VIS, i))) || any(Bs, b => b.id == i))
+      }
+
+      // ---- the enemy commander thinks now and then ----
+      ai = merge(ai, {t: ai.t - DT})
+      if ai.t <= 0 {
+        let hub = first(Bs.filter(b => b.s == 1 && b.t == 0))
+        let q1 = PQ[1]
+        let have = range(10).map(t => count(Bs, b => b.s == 1 && b.t == t) + count(q1.q[0] + q1.q[1], i => i.t == t) + (q1.rd[0] == t ? 1 : 0) + (q1.rd[1] == t ? 1 : 0))
+        let want = first(range(len(AIORDER)).filter(i => !(BD[AIORDER[i]].cat == 1 && count(take(AIORDER, i + 1), t => BD[t].cat == 1) > AIC.def) && have[AIORDER[i]] < count(take(AIORDER, i + 1), t => t == AIORDER[i])).map(i => AIORDER[i]))
+          ?? (cr[1] > 3000 ? [1, 8, 7][floor(random() * 3)] : -1)
+        let want2 = want >= 0 && BD[want].pw < 0 && PWR[1][0] - PWR[1][1] + BD[want].pw < 0 ? 1 : want
+        // place what's ready on a free spot near the hub (defenses on the side facing the player)
+        let spots = hub == null ? [] : range(2).map(c => q1.rd[c] < 0 ? null : [q1.rd[c]].map(t => first(range(1, 10).map(r => range(12).map(k => [hub.x + cos(rad(k * 30 + r * 17)) * r * 1.2 + (c == 1 ? -4 : 0), hub.z + sin(rad(k * 30 + r * 17)) * r * 1.2 + (c == 1 ? 4 : 0)])).flatten().map(p => [round(p[0]), round(p[1])])
+            .filter(p => [{x: p[0], z: p[1], t: t, s: 1}].map(CANPLACE)[0] && (t >= 7 || all(Bs, b => pow(b.x - p[0], 2) + pow(b.z - p[1], 2) >= pow(BD[b.t].r + BD[t].r + 1.2, 2))))))[0])
+        if hub != null && spots[0] != null {
+          Bs = Bs + [{id: nid, t: q1.rd[0], s: 1, x: spots[0][0], z: spots[0][1], hp: BD[q1.rd[0]].hp, bp: 0, cd: 0, th: 180, rp: false, sn: false, lh: -99, la: 0, b: 1}]
+          nid = nid + 1
+        }
+        if hub != null && spots[1] != null {
+          Bs = Bs + [{id: nid, t: q1.rd[1], s: 1, x: spots[1][0], z: spots[1][1], hp: BD[q1.rd[1]].hp, bp: 0, cd: 0, th: 180, rp: false, sn: false, lh: -99, la: 0, b: 1}]
+          nid = nid + 1
+        }
+        let rd1 = range(2).map(c => hub == null ? q1.rd[c] : -1)
+        let harvN = count(U, u => u.s == 1 && u.t == 4) + count(q1.q[3], i => i.t == 4)
+        let tech = CNT[1][5] > 0
+        // What its units and buildings see of the player now. It remembers the buildings, how the player's army is
+        // made up (slowly forgetting), and where a harvester was last seen; it knows only where the player started.
+        let aeyes = U.filter(u => u.s == 1).map(u => [u.x, u.z, UD[u.t].si]) + Bs.filter(b => b.s == 1).map(b => [b.x, b.z, 8])
+        let spotted = E.filter(e => e.s == 0 && any(aeyes, o => abs(o[0] - e.x) < o[2] && abs(o[1] - e.z) < o[2] && pow(o[0] - e.x, 2) + pow(o[1] - e.z, 2) < o[2] * o[2]))
+        let kb = unique(ai.kb + spotted.filter(e => e.b == 1).map(e => e.id)).filter(i => any(Bs, b => b.id == i && b.s == 0))
+        let KB0 = Bs.filter(b => b.s == 0 && contains(kb, b.id))
+        let spU = spotted.filter(e => e.b != 1 && UD[e.t].w >= 0)
+        let mix = range(3).map(a => max(ai.mix[a] * 0.97, count(spU, e => UD[e.t].a == a)))
+        let hvS = first(spotted.filter(e => e.b != 1 && e.t == 4))
+        let hv = hvS != null ? [hvS.x, hvS.z] : ai.hv
+        // it builds what beats what it has seen: rifles and buggies against infantry, rockets, tanks and Bulwarks
+        // against armor, howitzers against defenses
+        let mt = max(1, mix[0] + mix[1] + mix[2])
+        let kDef = count(KB0, b => BD[b.t].w >= 0)
+        let bugN = count(U, u => u.s == 1 && u.t == 3)
+        let VW = [0.15 + 0.6 * mix[0] / mt + (bugN < 2 && diff > 0 ? 0.6 : 0), 0.45 + 0.25 * mix[0] / mt + 0.35 * mix[1] / mt, tech ? 0.1 + 0.15 * min(4, kDef) : 0, tech ? 0.15 + 0.8 * mix[2] / mt : 0]
+        let VC = scan(VW, (a, w) => a + w, 0)
+        let roll = random()
+        let vehPick = CNT[1][2] > 0 && harvN < min(CNT[1][2] * 2, 5) ? 4 : cr[1] < 1100 ? -1 : [3, 5, 6, 7][first(range(4).filter(i => VC[i] > roll * VC[3])) ?? 1]
+        let infPick = cr[1] < 700 ? -1 : ai.eng <= 0 && roll < 0.3 ? 2 : random() < 0.2 + 0.6 * mix[0] / mt ? 0 : 1
+        PQ = [PQ[0], {rd: rd1,
+          q: [want2 >= 0 && BD[want2].cat == 0 && len(q1.q[0]) == 0 && q1.rd[0] < 0 && BAV[1][want2] && cr[1] > BD[want2].c * 0.3 ? [{t: want2, p: 0, h: false, u: false}] : q1.q[0],
+              want2 >= 0 && BD[want2].cat == 1 && len(q1.q[1]) == 0 && q1.rd[1] < 0 && BAV[1][want2] && cr[1] > BD[want2].c * 0.3 ? [{t: want2, p: 0, h: false, u: false}] : q1.q[1],
+              infPick >= 0 && len(q1.q[2]) < 2 && UAV[1][infPick] ? q1.q[2] + [{t: infPick, p: 0, h: false, u: true}] : q1.q[2],
+              vehPick >= 0 && len(q1.q[3]) < 2 && UAV[1][vehPick] ? q1.q[3] + [{t: vehPick, p: 0, h: false, u: true}] : q1.q[3]]}]
+        // repairs
+        Bs = Bs.map(b => b.s == 1 && b.bp >= 1 && b.hp < BD[b.t].hp * 0.7 && cr[1] > 600 ? merge(b, {rp: true}) : b)
+        // engineers go for a derrick, or else a player building it knows of
+        let army = U.filter(u => u.s == 1 && UD[u.t].w >= 0 && !u.rd && !u.scout)
+        let homeHit = first(Bs.filter(b => b.s == 1 && gt - b.lh < 4 && b.la != null))
+        let attacker = homeHit == null ? null : first(U.filter(u => u.id == homeHit.la))
+        let goAttack = gt >= ai.next && len(army) >= ai.wave
+        let tgtB = first(KB0.sortBy(b => pow(b.x - 15, 2) + pow(b.z + 16, 2)))
+        let tgtP = tgtB == null ? HOME[0] : [tgtB.x, tgtB.z]
+        let rally = hub == null ? [12, -10] : [hub.x - 6, hub.z + 7]
+        // a scout now and then: a buggy, or else a rifle squad, round the player's half of the map
+        let needScout = gt >= ai.scT && !any(U, u => u.s == 1 && u.scout)
+        let scoutPick = needScout ? first(U.filter(u => u.s == 1 && (u.t == 3 || u.t == 0) && !u.atk && !u.rd && u.o != 4).sortBy(u => u.t == 3 ? 0 : 1)) : null
+        // buggy raids on the harvesters, where one was last seen or else at a field near the player's refinery: they
+        // drive past the player's troops (shooting as they go) and only stop for a harvester
+        let freeBug = U.filter(u => u.s == 1 && u.t == 3 && !u.rd && !u.scout && !u.atk && u.hp > UD[3].hp * 0.6)
+        let startRaid = diff > 0 && gt >= ai.rdT && !any(U, u => u.s == 1 && u.rd) && len(freeBug) >= 2
+        let refK = first(KB0.filter(b => b.t == 2))
+        let raidAt = hv ?? [first(FIELDS.sortBy(f => refK == null ? pow(f[0] - HOME[0][0], 2) + pow(f[1] - HOME[0][1], 2) : pow(f[0] - refK.x, 2) + pow(f[1] - refK.z, 2)))].map(f => [f[0], f[1]])[0]
+        // first a wide leg round the side away from the troops it has seen (or, seeing none, from the way between the
+        // player's start and the middle), so the buggies don't drive into them
+        let flank = [[(rally[0] + raidAt[0]) / 2, (rally[1] + raidAt[1]) / 2, raidAt[0] - rally[0], raidAt[1] - rally[1]]].map(m => [m[0], m[1], -m[3] / max(0.1, sqrt(m[2] * m[2] + m[3] * m[3])), m[2] / max(0.1, sqrt(m[2] * m[2] + m[3] * m[3]))])
+          .map(m => [[m[0] + m[2] * 11, m[1] + m[3] * 11], [m[0] - m[2] * 11, m[1] - m[3] * 11]].map(q => [clamp(q[0], -HM + 2, HM - 2), clamp(q[1], -HM + 2, HM - 2)]))
+          .map(C => first(C.sortBy(q => -sum((len(spU) > 0 ? spU.map(e => [e.x, e.z]) : [[HOME[0][0] / 2, HOME[0][1] / 2]]).map(e => min(400, pow(e[0] - q[0], 2) + pow(e[1] - q[1], 2)))) + random())))[0]
+        U = U.map(u => u.s != 1 ? u
+          : u.t == 2 && u.o != 4 ? [first(Bs.filter(b => b.s != 1 && (b.t == 9 || contains(kb, b.id))).sortBy(b => pow(b.x - u.x, 2) + pow(b.z - u.z, 2) + (b.t == 9 ? 0 : 3000)))].map(b => b == null ? u : merge(u, {o: 4, tg: b.id}))[0]
+          : UD[u.t].w < 0 ? u
+          : u.scout ? (u.o != 0 ? u : u.wp + 1 >= len(SCWP) ? merge(u, {scout: false, o: 1, dx: rally[0], dz: rally[1]}) : merge(u, {wp: u.wp + 1, o: 1, dx: SCWP[u.wp + 1][0], dz: SCWP[u.wp + 1][1]}))
+          : scoutPick != null && u.id == scoutPick.id ? merge(u, {scout: true, wp: 0, o: 1, dx: SCWP[0][0], dz: SCWP[0][1], tg: 0})
+          : u.rd ? (u.hp < UD[u.t].hp * 0.4 ? merge(u, {rd: false, o: 1, dx: rally[0], dz: rally[1], tg: 0})
+              : [first(U.filter(h => h.s == 0 && h.t == 4 && abs(h.x - u.x) < 11 && abs(h.z - u.z) < 11).sortBy(h => pow(h.x - u.x, 2) + pow(h.z - u.z, 2)))].map(h => h != null ? (u.o == 3 && u.tg == h.id ? u : merge(u, {o: 3, tg: h.id}))
+                : u.o != 0 ? u : u.fx2 != null ? merge(u, {o: 1, dx: u.fx2, dz: u.fz2, fx2: null, tg: 0})
+                : [FIELDS[floor(random() * 4) * 2 % 7]].map(f => merge(u, {o: 1, dx: f[0] - 1.5, dz: f[1], tg: 0}))[0])[0])
+          : startRaid && any(take(freeBug, 3), b => b.id == u.id) ? merge(u, {rd: true, o: 1, dx: flank[0] + (random() - 0.5) * 2, dz: flank[1] + (random() - 0.5) * 2, fx2: raidAt[0] + (random() - 0.5) * 2, fz2: raidAt[1] + (random() - 0.5) * 2, tg: 0})
+          : attacker != null && pow(attacker.x - u.x, 2) + pow(attacker.z - u.z, 2) < 900 && !u.atk ? merge(u, {o: 2, dx: attacker.x, dz: attacker.z, tg: 0})
+          : goAttack ? merge(u, {o: 2, dx: tgtP[0] + (random() - 0.5) * 4, dz: tgtP[1] + (random() - 0.5) * 4, atk: true, tg: 0})
+          : u.atk && u.o == 0 ? [first(KB0.sortBy(b => pow(b.x - u.x, 2) + pow(b.z - u.z, 2)))].map(b => b != null ? merge(u, {o: 2, dx: b.x, dz: b.z})
+              : pow(u.x - HOME[0][0], 2) + pow(u.z - HOME[0][1], 2) > 36 ? merge(u, {o: 2, dx: HOME[0][0], dz: HOME[0][1]})
+              : [first(Bs.filter(o => o.s == 0).sortBy(o => pow(o.x - u.x, 2) + pow(o.z - u.z, 2)))].map(o => o == null ? u : merge(u, {o: 2, dx: o.x, dz: o.z}))[0])[0]
+          : u.o == 0 && !u.atk && pow(u.x - rally[0], 2) + pow(u.z - rally[1], 2) > 64 ? merge(u, {o: 1, dx: rally[0] + (random() - 0.5) * 6, dz: rally[1] + (random() - 0.5) * 6})
+          : u)
+        ai = merge(ai, {kb: kb, mix: mix, hv: hvS != null ? hv : (hv != null && any(U, u => u.s == 1 && pow(u.x - hv[0], 2) + pow(u.z - hv[1], 2) < 9) ? null : hv),
+          scT: scoutPick != null ? gt + 150 : ai.scT, rdT: startRaid ? gt + 75 : ai.rdT})
+        ai = merge(ai, {t: AIC.think, eng: infPick == 2 ? 90 : ai.eng - AIC.think, next: goAttack ? gt + AIC.gap : ai.next, wave: goAttack ? min(22, ai.wave + AIC.grow) : ai.wave})
+        // the lance, at the thickest cluster of the player's buildings it knows of
+        if lance[1] >= LANCE {
+          let aim = first(KB0.sortBy(b => -sum(Bs.filter(o => o.s == 0 && pow(o.x - b.x, 2) + pow(o.z - b.z, 2) < 100).map(o => BD[o.t].c))))
+          if aim != null {
+            STRK = STRK + [{x: aim.x, z: aim.z, at: gt + 1.4, s: 1}]
+            lance = [lance[0], 0]
+            msgs = [{t: "Enemy Ion Lance incoming", c: 2, at: gt}] + take(msgs, 2)
+            if snd { sound(S_LANCE) }
+          }
+        }
+      }
+
+      // ---- the end ----
+      // the last blast plays out for a moment before the end screen
+      if endAt < 0 && count(Bs, b => b.s == 0 && b.t != 9) == 0 { endAt = gt + 2.5; endT = gt; msgs = [{t: "Our base has fallen", c: 2, at: gt}] + take(msgs, 2); if snd { sound(S_LOSE) } }
+      else if endAt < 0 && count(Bs, b => b.s == 1 && b.t != 9) == 0 { endAt = gt + 2.5; endT = gt; msgs = [{t: "Enemy base destroyed", c: 1, at: gt}] + take(msgs, 2); if snd { sound(S_WIN) } }
+      if endAt > 0 && gt >= endAt {
+        if count(Bs, b => b.s == 0 && b.t != 9) == 0 { mode = "lost" } else { mode = "won"; wins = wins + 1 }
+        endAt = -1
+      }
+    }
+  }
+
+  // ---- the view --------------------------------------------------------------------------------------------------
+  let INK = #dfe5ea
+  let MUTE = #8a96a2
+  let AMBER = #e6a83c
+  let OKC = #62c27e
+  let BADC = #e0583f
+  let FONT = "https://raw.githubusercontent.com/google/fonts/main/ofl/chakrapetch/ChakraPetch-SemiBold.ttf"
+  let MCOL = [INK, AMBER, BADC]
+  // the console's metal: a gunmetal plate, lighter at its top, with a cut corner top left and bottom right
+  let EDGE2 = #3c4853
+  let GUN = [#28313a, #161b20]
+  let DEEP = #1a1408
+  let PLATEF = [GUN, [#4a3a18, #2a2010], [#3a3166, #1e1a36], [#5a2018, #2c100c], [#f6c768, #c98a22], [#20384f, #142130]]
+  let PLATES = [EDGE2, AMBER, ION, BADC, #ffe2a0, #4a90d0]
+  let CREDS = len(cr) > 0 ? floor(cr[0]) : 0
+
+  // A console button's plate, under its label: k is 0 plain, 1 on (amber), 2 ion, 3 alarm, 4 the main action
+  // (solid amber), 5 the player's blue. Cut corners and a lit top edge, as on a war-room console.
+  component Plate(k = 0, cut = 7) {
+    Canvas {
+      fill: true
+      let c = min(cut, height / 3)
+      let P = [[c + 0.5, 0.5], [width - 0.5, 0.5], [width - 0.5, height - c - 0.5], [width - c - 0.5, height - 0.5], [0.5, height - 0.5], [0.5, c + 0.5]]
+      path(P, closed: true, fill: linear(0, 0, 0, height, PLATEF[k]))
+      line(c + 2, 1.5, width - 2, 1.5, stroke: k == 4 ? #fff3d0 : #ffffff1c, width: 1)
+      path(P, closed: true, stroke: PLATES[k], width: 1)
+      if k == 1 || k == 2 || k == 3 { rect(3, height - 4, 2, 2, fill: PLATES[k]) }
+    }
+  }
+
+  // a war-room panel's frame: a gradient plate with a lit lip, cut corners and hazard stripes at the lip's ends
+  component Bulkhead(down = true) {
+    Canvas {
+      fill: true
+      rect(0, 0, width, height, fill: linear(0, 0, 0, height, down ? [#1f262d, #12161a] : [#12161a, #1f262d]))
+      let y = down ? 0.5 : height - 0.5
+      let lip = down ? 5 : -5
+      let a = width * 0.3
+      let b = width * 0.7
+      path([[0, y], [a - 8, y], [a, y + lip], [b, y + lip], [b + 8, y], [width, y]], stroke: #4a90d0a0, width: 1)
+      path([[a, y + lip], [a + 6, y + lip + lip * 0.6], [b - 6, y + lip + lip * 0.6], [b, y + lip]], closed: true, fill: #4a90d030)
+      for i in range(6) {
+        path([[6 + i * 7, y], [10 + i * 7, y], [6 + i * 7 + (down ? 4 : -4), y + lip], [2 + i * 7 + (down ? 4 : -4), y + lip]], closed: true, fill: i % 2 == 0 ? #d9b23a90 : #00000000)
+        path([[width - 6 - i * 7, y], [width - 10 - i * 7, y], [width - 6 - i * 7 - (down ? 4 : -4), y + lip], [width - 2 - i * 7 - (down ? 4 : -4), y + lip]], closed: true, fill: i % 2 == 0 ? #d9b23a90 : #00000000)
+      }
+    }
+  }
+
+  // a build card: what it is, what it costs, and how far along it is
+  component Card(kind, t) {
+    let isU = kind >= 2
+    let D = isU ? UD[t] : BD[t]
+    let Q = len(PQ) > 0 ? PQ[0].q[kind] : []
+    let mine = Q.filter(i => i.t == t && i.u == isU)
+    let head = first(Q)
+    let active = head != null && head.t == t && head.u == isU ? head : null
+    let ready = !isU && len(PQ) > 0 && PQ[0].rd[kind] == t
+    let ok = isU ? (len(UAV) > 0 && UAV[0][t]) : (len(BAV) > 0 && BAV[0][t])
+    // vehicles are about twice a soldier's size, so their camera stands further off
+    let far = isU && UD[t].a > 0 ? 2.3 : 1
+    Box {
+      fill: width
+      height: 56
+      clip: true
+      opacity: ok || ready || len(mine) > 0 ? 1 : 0.38
+      onTap: {
+        if ready {
+          placing = kind
+          gpx = round(cx)
+          gpz = round(cz)
+          cmd = ""
+        } else if active != null && active.h {
+          PQ = [merge(PQ[0], {q: set(PQ[0].q, kind, set(Q, 0, merge(active, {h: false})))}), PQ[1]]
+        } else if active != null && !isU {
+          PQ = [merge(PQ[0], {q: set(PQ[0].q, kind, set(Q, 0, merge(active, {h: true})))}), PQ[1]]
+          msgs = [{t: "On hold. Hold the card to cancel", c: 0, at: gt}] + take(msgs, 2)
+        } else if !ok {
+          msgs = [{t: "Needs " + join(unique((isU ? [UD[t].cat == 2 ? 3 : 4] + UD[t].rq : [0] + BD[t].rq).filter(r => CNT[0][r] == 0)).map(r => BD[r].n), ", "), c: 2, at: gt}] + take(msgs, 2)
+        } else if !isU && (len(Q) > 0 || PQ[0].rd[kind] >= 0) {
+          msgs = [{t: "Already building", c: 2, at: gt}] + take(msgs, 2)
+        } else if len(Q) < 9 {
+          PQ = [merge(PQ[0], {q: set(PQ[0].q, kind, Q + [{t: t, p: 0, h: false, u: isU}])}), PQ[1]]
+          haptic("light")
+        }
+      }
+      onLongPress: {
+        if ready {
+          cr = [cr[0] + BD[t].c, cr[1]]
+          PQ = [merge(PQ[0], {rd: set(PQ[0].rd, kind, -1)}), PQ[1]]
+          placing = -1
+        } else if len(mine) > 0 {
+          let li = last(range(len(Q)).filter(i => Q[i].t == t && Q[i].u == isU))
+          cr = [cr[0] + Q[li].p, cr[1]]
+          PQ = [merge(PQ[0], {q: set(PQ[0].q, kind, take(Q, li) + drop(Q, li + 1))}), PQ[1]]
+          msgs = [{t: "Cancelled", c: 0, at: gt}] + take(msgs, 2)
+        }
+      }
+      Canvas {
+        fill: true
+        let P = [[9.5, 0.5], [width - 0.5, 0.5], [width - 0.5, height - 9.5], [width - 9.5, height - 0.5], [0.5, height - 0.5], [0.5, 9.5]]
+        path(P, closed: true, fill: linear(0, 0, 0, height, ready ? PLATEF[1] : GUN))
+        circle(width / 2, height * 0.62, width * 0.36, fill: radial(width / 2, height * 0.62, width * 0.36, [ready ? #e6a83c70 : #4a90d066, #4a90d000]))
+        line(11, 1.5, width - 2, 1.5, stroke: #ffffff1c, width: 1)
+        scene({eye: isU ? [1.0 * far, 0.9 * far, 1.4 * far] : [4.2, 4.2, 5.6], look: isU ? [0, far > 1 ? 0.4 : 0.32, 0] : [0, 0.8, 0], fov: 40}, light: LIGHT, ambient: 0.55) {
+          model(isU ? (t == 3 ? UM3[0][0] : t == 5 ? UM5[0][0] : t == 7 ? UM7A[0] : UMESH[0][t]) : (t >= 7 ? BMESH2[0][t - 7][0] : BMESH[0][t]), turn: [0, -30, 0])
+        }
+        if active != null || ready {
+          let f = ready ? 1 : active.p / D.c
+          rect(0, height * f, width, height * (1 - f), fill: #0b0e11c0)
+          rect(0, height - 3, width * f, 3, fill: ready ? AMBER : #5fb6ea)
+        }
+        path(P, closed: true, stroke: ready ? AMBER : len(mine) > 0 ? #4a90d0 : EDGE2, width: 1)
+        text(upper(D.n), 7, 10, size: 10, color: INK, font: FONT, letterSpacing: 0.2)
+        path([[width - 38, height - 17], [width - 1, height - 17], [width - 1, height - 9], [width - 9, height - 1], [width - 44, height - 1]], closed: true, fill: #0b0d0fc8)
+        text("${D.c}", width - 8, height - 9, size: 11, color: active == null && !ready && CREDS < D.c ? BADC : AMBER, align: end, font: FONT)
+        if ready { text("READY", width / 2, height / 2, size: 15, color: AMBER, align: center, font: FONT) }
+        if active != null && active.h { text("HOLD", width / 2, height / 2, size: 15, color: INK, align: center, font: FONT) }
+        if len(mine) > 1 || (len(mine) == 1 && active == null && isU) { text("${len(mine)}", width - 6, 12, size: 14, color: INK, align: end, font: FONT) }
+      }
+    }
+  }
+
+  Box {
+    fill: true
+    background: #0b0d0f
+
+    // The models, each built in a binding of its own: the battlefield's Canvas draws in one evaluation, and a
+    // model first read there would be built inside its step budget too. All of them at once on a cold start
+    // overran it, and the battle came out empty.
+    Box { width: 0 * len(GB); height: 0 }
+    Box { width: 0 * len(GU); height: 0 }
+    Box { width: 0 * len(BM0); height: 0 }
+    Box { width: 0 * len(BM1); height: 0 }
+    Box { width: 0 * len(BM2); height: 0 }
+    Box { width: 0 * len(GHOSTM); height: 0 }
+    Box { width: 0 * len(UM0); height: 0 }
+    Box { width: 0 * len(UM1); height: 0 }
+    Box { width: 0 * len(G3); height: 0 }
+    Box { width: 0 * len(G5); height: 0 }
+    Box { width: 0 * len(G7); height: 0 }
+    Box { width: 0 * len(GT0); height: 0 }
+    Box { width: 0 * len(GT1); height: 0 }
+    Box { width: 0 * len(UM3); height: 0 }
+    Box { width: 0 * len(UM5); height: 0 }
+    Box { width: 0 * len(UM7A); height: 0 }
+    Box { width: 0 * len(UM7B); height: 0 }
+    Box { width: 0 * len(BT0); height: 0 }
+    Box { width: 0 * len(BT1); height: 0 }
+    Box { width: 0 * len(XTAL); height: 0 }
+    Box { width: 0 * len(XTAL3); height: 0 }
+    Box { width: 0 * len(FIELDM); height: 0 }
+    Box { width: 0 * len(FIELDV); height: 0 }
+    Box { width: 0 * len(ROCKM); height: 0 }
+    Box { width: 0 * len(ROCKB); height: 0 }
+
+    Column {
+      fill: true
+      gap: 0
+      background: #0b0d0f
+
+      // ---- the top bar: credits, power, the way home and to trouble, pause ----
+      if PLAY {
+        Box {
+          fill: width
+          height: HT
+          Bulkhead { down: false }
+          Column {
+            fill: true
+            padding: [10, TOP + 4, 10, 8]
+            gap: 4
+            Row {
+              fill: width
+              gap: 6
+              align: center
+              // the credits, beside an ion crystal
+              Canvas {
+                width: 14
+                height: 24
+                path([[7, 1], [13, 9], [7, 23], [1, 9]], closed: true, fill: linear(0, 0, 14, 24, [#d8ceff, ION, #5a48c0]))
+                path([[7, 1], [13, 9], [7, 23]], closed: true, fill: #00000030)
+              }
+              Column {
+                weight: 1
+                gap: 0
+                Text { text: "CREDITS"; font: FONT; fontSize: 9; color: MUTE; letterSpacing: 1.3; maxLines: 1 }
+                Text { text: fmtNum(CREDS); font: FONT; fontSize: 21; color: AMBER; letterSpacing: 0.8; maxLines: 1 }
+              }
+              Column {
+                gap: 0
+                Text { text: "POWER"; font: FONT; fontSize: 9; color: MUTE; letterSpacing: 1.3; align: end; maxLines: 1 }
+                Text { text: "${round(PWR[0][1])}/${round(PWR[0][0])}"; font: FONT; fontSize: 13; color: POK[0] ? #8fc8f0 : BADC; align: end; maxLines: 1 }
+              }
+              Box { width: 52; height: 30; align: center
+                onTap: { let h = first(Bs.filter(b => b.s == 0 && b.t == 0)) ?? first(Bs.filter(b => b.s == 0)); if h != null { cx = h.x; cz = h.z + 2 } }
+                Plate { k: 0; cut: 6 }
+                Text { text: "BASE"; font: FONT; fontSize: 11; color: INK; letterSpacing: 0.7; fill: width; align: center }
+              }
+              Box { width: 56; height: 30; align: center
+                onTap: { if alertT > 0 { cx = alertX; cz = alertZ + 2 } }
+                Plate { k: ALERT ? 3 : 0; cut: 6 }
+                Text { text: "ALERT"; font: FONT; fontSize: 11; color: ALERT ? #ffb0a0 : (alertT > 0 ? INK : MUTE); letterSpacing: 0.7; fill: width; align: center }
+              }
+              Box { width: 34; height: 30; align: center
+                onTap: mode = "pause"
+                Plate { k: 0; cut: 6 }
+                Canvas {
+                  width: 12
+                  height: 12
+                  rect(1, 0, 3.5, 12, fill: INK)
+                  rect(7.5, 0, 3.5, 12, fill: INK)
+                }
+              }
+            }
+            // the power gauge, in cells: lit as far as the plants make, the drain marked across it
+            Canvas {
+              fill: width
+              height: 7
+              let m = max(PWR[0][0], PWR[0][1], 20) * 1.15
+              let n = floor(width / 5)
+              let made = n * PWR[0][0] / m
+              let used = n * PWR[0][1] / m
+              rect(0, 0, width, 7, fill: #0b0d0f)
+              for i in range(n) {
+                if i < made { rect(i * 5 + 1, 1, 3.5, 5, fill: !POK[0] ? BADC : i < used ? #5fb6ea : #2e5a7a) }
+              }
+              rect(width * PWR[0][1] / m - 1, 0, 2, 7, fill: #ffffff)
+              rect(0, 0, width, 7, stroke: EDGE2, width: 1)
+            }
+          }
+        }
+      }
+
+      // ---- the map, with the latest messages over it ----
+      Box {
+        fill: width
+        weight: 1
+        clip: true
+        // ---- the battlefield ----
+        Canvas {
+          fill: true
+          // the ground, the field stains, selection rings and the ghost of a building being placed
+          scene(CAM, light: LIGHT, ambient: 0.75, fog: #0b0d0f) {
+            model(PLN, at: [0, -0.03, 0], scale: 300, color: #5b5442)
+          }
+          scene(CAM, light: LIGHT, ambient: 0.75, fog: #0b0d0f) {
+            model(PLN, at: [0, 0, 0], scale: [HM * 2 + 2, 1, HM * 2 + 2], color: #8a8162)
+          }
+          // flat marks on the ground, a layer each: in one scene a stain's long thin triangles sorted through
+          // the selection rings over it and broke them into stray triangles
+          scene(CAM, light: LIGHT, ambient: 0.75, fog: #0b0d0f) {
+            for f, i in FIELDS {
+              model(FIELDM[i], at: [f[0], 0, f[1]], ambient: 0.9)
+              if FLEFT[i] > 0.02 { model(FIELDV[i], at: [f[0], 0, f[1]], scale: [0.4 + 0.24 * FLEFT[i], 1, 0.4 + 0.24 * FLEFT[i]], ambient: 0.9) }
+            }
+          }
+          scene(CAM, light: LIGHT, ambient: 0.75, fog: #0b0d0f) {
+            for b, i in Bs {
+              if BV[i] > 0 { model(DISC, at: [b.x, 0.015, b.z], scale: [BD[b.t].r * 1.25, 1, BD[b.t].r * 1.25], color: #6e6754) }
+            }
+            for f in FX.filter(f => f.k == 1) { model(DISC, at: [f.x, 0.02, f.z], scale: f.s * 0.9, color: #00000055, ambient: 1) }
+          }
+          scene(CAM, light: LIGHT, ambient: 0.75, fog: #0b0d0f) {
+            if PTYPE >= 0 {
+              model(DISC, at: [gpx, 0.03, gpz], scale: BD[PTYPE].r * 1.2, color: alpha(GHOSTOK ? OKC : BADC, 0.55), ambient: 1)
+            }
+          }
+          scene(CAM, light: LIGHT, ambient: 0.75, fog: #0b0d0f) {
+            for u in SELU { model(RING, at: [u.x, 0.03, u.z], scale: UD[u.t].r * 1.15, color: #7fd08f, ambient: 1) }
+            if SELB != null { model(RING, at: [SELB.x, 0.03, SELB.z], scale: BD[SELB.t].r * 1.3, color: SELB.s == 0 ? #7fd08f : BADC, ambient: 1) }
+            if RALLY != null { model(RING, at: [RALLY[0], 0.03, RALLY[1]], scale: 0.7, color: OKC, ambient: 1) }
+            if SELB != null && SELB.s == 0 && BD[SELB.t].w >= 0 { model(RING, at: [SELB.x, 0.025, SELB.z], scale: WD[BD[SELB.t].w].r, color: alpha(AMBER, 0.5), ambient: 1) }
+            if PTYPE >= 0 {
+              if BD[PTYPE].w >= 0 { model(RING, at: [gpx, 0.03, gpz], scale: WD[BD[PTYPE].w].r, color: alpha(AMBER, 0.5), ambient: 1) }
+            }
+            for f in FX.filter(f => f.k == 6) { model(RING, at: [f.x, 0.04, f.z], scale: 0.4 + (gt - f.t0) * 1.6, color: alpha(f.c == 1 ? BADC : OKC, 1 - (gt - f.t0) * 2), ambient: 1) }
+          }
+          // the fog of war
+          scene(CAM, light: LIGHT, ambient: 1) {
+            for m in FOGM { model(m, at: [0, 0.05, 0], ambient: 1) }
+          }
+          // what was seen before but isn't in sight now: lit from below, so it shows dim
+          for G in DRAWN1 {
+            scene(CAM, light: [0, -1, 0], ambient: 0.42, fog: #0b0d0f) {
+              for q in G {
+                if q.k == 0 {
+                  let b = Bs[q.i]
+                  model(BMESH[b.s][b.t], at: [b.x, 0, b.z])
+                } else if q.k == 2 {
+                  let r = ROCKS[q.i]
+                  model(ROCKM, at: [r[0], 0, r[1]], scale: [r[2] * 1.9, r[2] * 1.0, r[2] * 1.7], turn: [0, r[0] * 37, 0], smooth: false)
+                } else if q.k == 3 {
+                  let r = BORDER[q.i]
+                  model(ROCKB, at: [r[0], 0, r[1]], scale: [r[2] * 2.2, r[2] * 1.3, r[2] * 2.0], turn: [0, r[0] * 29 + r[1] * 13, 0], smooth: false)
+                } else {
+                  let o = ore[q.i]
+                  model(XTAL, at: [o.x, 0, o.z], scale: (0.35 + 0.65 * o.a / o.m) * 0.9, turn: [0, o.x * 50, 0])
+                }
+              }
+            }
+          }
+          // what stands on it, back to front: one scene per band of depth across the view. A scene sorts its
+          // triangles by the depth of their middles, and a building's or a boulder's big faces have their middles
+          // far from their edges, so a tank beside one was painted under it. Between bands the order is the objects'.
+          for G in DRAWN {
+            scene(CAM, light: LIGHT, ambient: 0.5, fog: #0b0d0f) {
+              for q in G {
+                if q.k == 0 {
+                  let b = Bs[q.i]
+                  if b.t >= 7 && b.t <= 8 && b.bp >= 1 && b.s < 2 { model(BMESH2[b.s][b.t - 7][round(((b.th % 360) + 720) % 360 / 15) % 24], at: [b.x, 0, b.z]) }
+                  else { model(BMESH[b.s][b.t], at: [b.x, 0, b.z], scale: [1, max(0.04, 1 - pow(1 - b.bp, 3)), 1]) }
+                } else if q.k == 1 {
+                  let u = q.u
+                  if UD[u.t].sq > 1 {
+                    for k in range(max(1, ceil(u.hp / UD[u.t].hp * UD[u.t].sq - 0.001))) {
+                      model(UMESH[u.s][u.t], at: [u.x + [0, -0.32, 0.32][k] * cos(rad(u.h)) + [0.25, -0.2, -0.2][k] * sin(rad(u.h)), u.mv ? abs(sin(gt * 12 + k * 1.6)) * 0.05 : 0, u.z - [0, -0.32, 0.32][k] * sin(rad(u.h)) + [0.25, -0.2, -0.2][k] * cos(rad(u.h))], turn: [0, u.h, 0])
+                    }
+                  } else {
+                    let k = round((((u.th - u.h) % 360) + 720) % 360 / 15) % 24
+                    model(u.t == 3 ? UM3[u.s][k] : u.t == 5 ? UM5[u.s][k] : u.t == 7 ? (u.s == 0 ? UM7A[k] : UM7B[k]) : UMESH[u.s][u.t], at: [u.x, 0, u.z], turn: [0, u.h, 0])
+                  }
+                } else if q.k == 2 {
+                  let r = ROCKS[q.i]
+                  model(ROCKM, at: [r[0], 0, r[1]], scale: [r[2] * 1.9, r[2] * 1.0, r[2] * 1.7], turn: [0, r[0] * 37, 0], smooth: false)
+                } else if q.k == 3 {
+                  let r = BORDER[q.i]
+                  model(ROCKB, at: [r[0], 0, r[1]], scale: [r[2] * 2.2, r[2] * 1.3, r[2] * 2.0], turn: [0, r[0] * 29 + r[1] * 13, 0], smooth: false)
+                } else {
+                  let o = ore[q.i]
+                  model(XTAL3, at: [o.x, 0, o.z], scale: (0.35 + 0.65 * o.a / o.m) * 0.9, turn: [0, o.x * 50, 0], ambient: 0.8)
+                }
+              }
+            }
+          }
+          // the ghost of a building being placed, the rally flag, shots and blasts
+          scene(CAM, light: LIGHT, ambient: 0.5, fog: #0b0d0f) {
+            if PTYPE >= 0 { model(GHOSTM[PTYPE], at: [gpx, 0, gpz], color: alpha(GHOSTOK ? #8fd0ff : #ff8a70, 0.7), ambient: 0.7) }
+            if RALLY != null {
+              model(CUBE, at: [RALLY[0], 1.3, RALLY[1]], scale: [0.1, 2.6, 0.1], color: STEEL)
+              model(CUBE, at: [RALLY[0] + 0.5, 2.25, RALLY[1]], scale: [0.95, 0.7, 0.06], color: OKC, ambient: 0.9)
+            }
+            // shots and blasts
+            for f in FX.filter(f => f.k != 6) {
+              let a = (gt - f.t0) / f.life
+              if f.k == 1 {
+                model(ORB, at: [f.x, 0.3, f.z], scale: f.s * (0.4 + a * 1.2), color: alpha(mix(#ffd27a, #e0583f, a), 1 - a), ambient: 1)
+                model(ORB, at: [f.x, 0.6 + a * 1.5 * f.s, f.z], scale: f.s * (0.6 + a * 1.4), color: alpha(#3a3632, 0.7 * (1 - a)), ambient: 0.8)
+              } else if f.k == 3 {
+                model(ORB, at: [f.x, 0.2, f.z], scale: 0.5 + a, color: alpha(#4a4640, 0.6 * (1 - a)), ambient: 0.8)
+              } else if f.k == 5 {
+                let L = sqrt(pow(f.tx - f.x, 2) + pow(f.tz - f.z, 2))
+                model(CUBE, at: [(f.x + f.tx) / 2, f.y * 0.7, (f.z + f.tz) / 2], turn: [deg(atan2(f.y * 0.6, L)), deg(atan2(f.tx - f.x, f.tz - f.z)), 0], scale: [0.12 * (1 - a), 0.12 * (1 - a), L], color: #c4b8ff, ambient: 1)
+              } else if f.k == 4 {
+                model(ORB, at: [f.x, f.y + 0.2, f.z], scale: 0.5 * (1 - a), color: #ffd27a, ambient: 1)
+              } else {
+                let L = sqrt(pow(f.tx - f.x, 2) + pow(f.tz - f.z, 2))
+                let p = f.k == 2 ? a : 0.5
+                let len2 = f.k == 2 ? 0.5 : L
+                model(CUBE, at: [f.x + (f.tx - f.x) * p, f.y * (1 - p) + 0.4 * p, f.z + (f.tz - f.z) * p], turn: [0, deg(atan2(f.tx - f.x, f.tz - f.z)), 0], scale: [0.06, 0.06, len2], color: f.k == 2 ? #ffd27a : #fff0b0, ambient: 1)
+              }
+            }
+            for s in SH { model(ORB, at: [s.sx + (s.x - s.sx) * (gt - s.t0) / (s.at - s.t0), 0.6 + 4 * sqrt(pow(s.x - s.sx, 2) + pow(s.z - s.sz, 2)) * 0.25 * ((gt - s.t0) / (s.at - s.t0)) * (1 - (gt - s.t0) / (s.at - s.t0)), s.sz + (s.z - s.sz) * (gt - s.t0) / (s.at - s.t0)], scale: 0.22, color: #ffd27a, ambient: 1) }
+            for s in STRK.filter(s => s.at > gt - 1) {
+              let a = clamp(1 - (s.at - gt) / 1.4, 0, 1)
+              model(CYL, at: [s.x, 0, s.z], scale: [0.3 + a * 2.5, 40, 0.3 + a * 2.5], color: alpha(#c4b8ff, gt < s.at ? 0.25 + a * 0.4 : 0.9 * clamp(1 - (gt - s.at), 0, 1)), ambient: 1)
+            }
+          }
+          // health bars over what's selected, hurt or under fire
+          for e in (VISU.filter(u => gt - u.lh < 3 || contains(sel, u.id)) + Bs.filter(b => (b.s == 0 || contains(VIS, b.id)) && (contains(sel, b.id) || b.hp < BD[b.t].hp))).take(40) {
+            let p = project([e.x, e.b == 1 ? (e.t == 6 ? 4.2 : e.t == 0 ? 3 : 2.4) : (UD[e.t].a == 0 ? 1.1 : 1.4), e.z], CAM, width, height)
+            if p != null {
+              let w = e.b == 1 ? 46 : 26
+              let f = clamp(e.hp / (e.b == 1 ? BD[e.t].hp : UD[e.t].hp), 0, 1)
+              let ns = e.b == 1 ? 10 : 5
+              rect(p.x - w / 2 - 1, p.y - 1, w + 2, 6, fill: #000000b0)
+              rect(p.x - w / 2, p.y, w * f, 4, fill: f > 0.5 ? OKC : f > 0.25 ? AMBER : BADC)
+              for k in range(ns - 1) { rect(p.x - w / 2 + w * (k + 1) / ns - 0.5, p.y, 1, 4, fill: #000000b0) }
+              if e.b != 1 && e.rk > 0 { text(join(range(e.rk).map(i => "▲"), ""), p.x - w / 2, p.y - 7, size: 8, color: AMBER) }
+              if e.b != 1 && e.t == 4 && e.s == 0 { rect(p.x - w / 2, p.y + 5, w * e.cg / CAP, 2, fill: ION) }
+              if e.b == 1 && e.rp { text("REPAIR", p.x, p.y - 8, size: 9, color: OKC, align: center, font: FONT) }
+              if e.b == 1 && e.bp < 1 { text("BUILDING", p.x, p.y - 8, size: 9, color: INK, align: center, font: FONT) }
+            }
+          }
+          if RALLY != null {
+            let p0 = project([SELB.x, 0.1, SELB.z], CAM, width, height)
+            let p1 = project([RALLY[0], 0.1, RALLY[1]], CAM, width, height)
+            if p0 != null && p1 != null {
+              for k in range(10) { line(p0.x + (p1.x - p0.x) * k / 10, p0.y + (p1.y - p0.y) * k / 10, p0.x + (p1.x - p0.x) * (k + 0.55) / 10, p0.y + (p1.y - p0.y) * (k + 0.55) / 10, stroke: #7fd08fb0, width: 2) }
+            }
+          }
+          if len(box) == 4 { rect(min(box[0], box[2]), min(box[1], box[3]), abs(box[2] - box[0]), abs(box[3] - box[1]), stroke: AMBER, width: 1.5, fill: #e6a83c18) }
+
+          // One finger pans (or drags a box in select mode); two pinch to zoom and turn; a tap acts.
+          onTouch: {
+            let T = touches
+            let onMini = len(fingers) > 0 && fingers[0].startX > SW - MM - 14 && fingers[0].startY < MM + 27
+            if onMini {
+            } else if len(T) == 0 && len(fingers) == 1 {
+              let f0 = fingers[0]
+              let moved = abs(f0.x - f0.startX) + abs(f0.y - f0.startY)
+              if cmd == "box" && moved > 14 {
+                let x0 = min(f0.startX, f0.x)
+                let x1 = max(f0.startX, f0.x)
+                let y0 = min(f0.startY, f0.y)
+                let y1 = max(f0.startY, f0.y)
+                sel = U.filter(u => u.s == 0 && [project([u.x, 0.4, u.z], CAM, SW, CH)].map(p => p != null && p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1)[0]).map(u => u.id)
+                cmd = ""
+              } else if moved < 14 && mode == "play" {
+                let g = [[f0.startX, f0.startY]].map(GROUND)[0]
+                let near = first((U + Bs).filter(e => (e.s == 0 || e.sn == true || contains(VIS, e.id)) && pow(e.x - g[0], 2) + pow(e.z - g[1], 2) < pow((e.b == 1 ? BD[e.t].r : UD[e.t].r) + 0.7, 2)).sortBy(e => (pow(e.x - g[0], 2) + pow(e.z - g[1], 2)) / pow((e.b == 1 ? BD[e.t].r : UD[e.t].r) + 0.7, 2)))
+                let mineSel = SELU
+                if placing >= 0 {
+                  gpx = round(g[0])
+                  gpz = round(g[1])
+                } else if cmd == "lance" {
+                  STRK = STRK + [{x: g[0], z: g[1], at: gt + 1.4, s: 0}]
+                  lance = [0, lance[1]]
+                  cmd = ""
+                  haptic("strong")
+                  if snd { sound(S_LANCE) }
+                } else if cmd == "sell" || cmd == "repair" {
+                  if near != null && near.b == 1 && near.s == 0 {
+                    if cmd == "sell" {
+                      cr = [cr[0] + floor(BD[near.t].c * 0.5 * near.hp / BD[near.t].hp), cr[1]]
+                      Bs = Bs.filter(b => b.id != near.id)
+                      FX = FX + [{k: 1, x: near.x, z: near.z, s: BD[near.t].r, t0: gt, life: 1}]
+                      msgs = [{t: "Structure sold", c: 0, at: gt}] + take(msgs, 2)
+                      cmd = ""
+                    } else {
+                      Bs = Bs.map(b => b.id == near.id ? merge(b, {rp: !b.rp}) : b)
+                    }
+                  } else { cmd = "" }
+                } else if near != null && near.s == 0 && (len(mineSel) == 0 || near.b == 1 || cmd != "amove") {
+                  if near.b != 1 && len(sel) == 1 && sel[0] == near.id {
+                    sel = U.filter(u => u.s == 0 && u.t == near.t && [project([u.x, 0.4, u.z], CAM, SW, CH)].map(p => p != null && p.x > 0 && p.y > 0 && p.x < SW && p.y < CH)[0]).map(u => u.id)
+                  } else if near.b == 1 && near.t == 2 && any(mineSel, u => u.t == 4) {
+                    U = U.map(u => any(mineSel, s => s.id == u.id) && u.t == 4 ? merge(u, {o: 5, hs: 2}) : u)
+                  } else {
+                    sel = [near.id]
+                  }
+                } else if len(mineSel) > 0 {
+                  let foe = near != null && near.s != 0 ? near : null
+                  let crystalAt = first(range(len(ore)).filter(i => ore[i].a > 20 && pow(ore[i].x - g[0], 2) + pow(ore[i].z - g[1], 2) < 2.5))
+                  let n = len(mineSel)
+                  let cols = ceil(sqrt(n))
+                  U = U.map(u => [indexOf(mineSel.map(s => s.id), u.id)].map(i => i < 0 ? u
+                    : u.t == 4 ? (crystalAt != null ? merge(u, {o: 5, hs: 1, hc: crystalAt}) : merge(u, {o: 1, dx: g[0], dz: g[1], tg: 0}))
+                    : u.t == 2 && foe != null && foe.b == 1 ? merge(u, {o: 4, tg: foe.id})
+                    : foe != null && foe.s != 2 && UD[u.t].w >= 0 ? merge(u, {o: 3, tg: foe.id})
+                    : merge(u, {o: cmd == "amove" ? 2 : 1, tg: 0, dx: clamp(g[0] + (i % cols - (cols - 1) / 2) * 1.3, -HM + 1, HM - 1), dz: clamp(g[1] + (floor(i / cols) - (cols - 1) / 2) * 1.3, -HM + 1, HM - 1)}))[0])
+                  FX = FX + [{k: 6, x: g[0], z: g[1], t0: gt, life: 0.5, c: foe != null ? 1 : 0}]
+                  cmd = ""
+                  haptic("light")
+                  if snd { sound(S_ACK) }
+                } else if near == null && SELB != null && SELB.s == 0 && (SELB.t == 3 || SELB.t == 4) {
+                  Bs = Bs.map(b => b.id == SELB.id ? merge(b, {rx: clamp(g[0], -HM + 1, HM - 1), rz: clamp(g[1], -HM + 1, HM - 1)}) : b)
+                  FX = FX + [{k: 6, x: g[0], z: g[1], t0: gt, life: 0.5, c: 0}]
+                  msgs = [{t: "Rally point set", c: 0, at: gt}] + take(msgs, 2)
+                  if snd { sound(S_ACK) }
+                } else {
+                  sel = near != null ? [near.id] : []
+                }
+              }
+              box = []
+            } else if len(T) == 1 && len(fingers) >= 1 && !(T[0].startX > SW - MM - 14 && T[0].startY < MM + 27) {
+              let a = T[0]
+              let a0 = first(fingers.filter(f => f.id == a.id))
+              if cmd == "box" {
+                box = [a.startX, a.startY, a.x, a.y]
+              } else if a0 != null && abs(a.x - a.startX) + abs(a.y - a.startY) >= 14 {
+                let g0 = [[a0.x, a0.y]].map(GROUND)[0]
+                let g1 = [[a.x, a.y]].map(GROUND)[0]
+                cx = clamp(cx + g0[0] - g1[0], -HM + 3, HM - 3)
+                cz = clamp(cz + g0[1] - g1[1], -HM + 3, HM - 3)
+                if placing >= 0 {
+                  gpx = round(cx)
+                  gpz = round(cz)
+                }
+              }
+            } else if len(T) == 2 && len(fingers) == 2 {
+              let a = T[0]
+              let b = T[1]
+              let a0 = first(fingers.filter(f => f.id == a.id))
+              let b0 = first(fingers.filter(f => f.id == b.id))
+              if a0 != null && b0 != null {
+                let d0 = sqrt(pow(a0.x - b0.x, 2) + pow(a0.y - b0.y, 2))
+                let d1 = sqrt(pow(a.x - b.x, 2) + pow(a.y - b.y, 2))
+                zoom = clamp(zoom * d0 / max(1, d1), 12, 46)
+                yaw = yaw - ((deg(atan2(b.y - a.y, b.x - a.x) - atan2(b0.y - a0.y, b0.x - a0.x)) + 540) % 360 - 180)
+              }
+            }
+            fingers = T
+          }
+        }
+
+        Column {
+          fill: width
+          padding: [10, 6, MM + 20, 0]
+          gap: 3
+          for t in unique(msgs.filter(m => PLAY && gt - m.at < 4.5).map(m => m.t)) {
+            let m = first(msgs.filter(q => q.t == t))
+            Row {
+              opacity: clamp((4.5 - (gt - m.at)) * 2, 0, 1)
+              gap: 0
+              Canvas {
+                width: 14
+                height: 20
+                path([[0, 0], [14, 0], [14, 20], [0, 20]], closed: true, fill: #0b0d0fc0)
+                path([[3, 5], [8, 10], [3, 15]], stroke: MCOL[m.c], width: 2)
+                path([[7, 5], [12, 10], [7, 15]], stroke: alpha(MCOL[m.c], 0.5), width: 2)
+              }
+              Text { text: upper(t); font: FONT; fontSize: 12; color: m.c == 2 ? #ffb0a0 : m.c == 1 ? #ffd890 : INK; letterSpacing: 0.8; padding: [4, 2, 10, 2]; background: linear(0, 0, 1, 0, [#0b0d0fc0, #0b0d0f60]); maxLines: 1 }
+            }
+          }
+          if PLAY { Text { text: "T+ " + fmtDuration(floor(gt)); font: FONT; fontSize: 11; color: #ffffffa0; letterSpacing: 1 } }
+        }
+        // the minimap: tap or drag on it to look there
+        if PLAY {
+          Box {
+            fill: true
+            align: topEnd
+            padding: [0, 8, 8, 0]
+            Column {
+              gap: 0
+              Canvas {
+                width: MM
+                height: 13
+                path([[0, 13], [0, 0], [MM - 34, 0], [MM - 22, 13]], closed: true, fill: #0b0d0fd0)
+                text("RADAR", 5, 7, size: 8.5, color: #8fc8f0, font: FONT, letterSpacing: 1.5)
+                circle(MM - 42, 6.5, 2.2, fill: ALERT ? BADC : OKC)
+              }
+              Canvas {
+                width: MM
+                height: MM
+                rect(0, 0, MM, MM, fill: #3d3a2e)
+                for f in FIELDS { if [[f[0], f[1]]].map(CELLV)[0] > 0 { circle((f[0] + 26) * MMK, (f[1] + 26) * MMK, (sqrt(f[2]) * 1.4 + 1) * MMK, fill: #6c5fc4) } }
+                for r in ROCKS { circle((r[0] + 26) * MMK, (r[1] + 26) * MMK, r[2] * MMK, fill: #5e564a) }
+                // never-seen ground, in 4-unit blocks
+                if !NOFOG {
+                  for i in range(169) {
+                    if FOGE[(i % 13) * 2 + floor(i / 13) * 52] == 0 && FOGE[(i % 13) * 2 + 1 + floor(i / 13) * 52 + 26] == 0 { rect((i % 13) * 4 * MMK, floor(i / 13) * 4 * MMK, 4 * MMK + 0.5, 4 * MMK + 0.5, fill: #101214) }
+                  }
+                }
+                for b, i in Bs { if BV[i] > 0 { rect((b.x - BD[b.t].r + 26) * MMK, (b.z - BD[b.t].r + 26) * MMK, BD[b.t].r * 2 * MMK, BD[b.t].r * 2 * MMK, fill: TEAM[b.s]) } }
+                for u in VISU { rect((u.x + 26) * MMK - 1.5, (u.z + 26) * MMK - 1.5, 3, 3, fill: u.s == 0 ? #8fc4ff : #ff8a70) }
+                // what the screen shows
+                path([[0, 0], [SW, 0], [SW, CH], [0, CH]].map(GROUND).map(g => [(clamp(g[0], -30, 30) + 26) * MMK, (clamp(g[1], -30, 30) + 26) * MMK]), closed: true, stroke: #ffffffc0, width: 1)
+                if ALERT { circle((alertX + 26) * MMK, (alertZ + 26) * MMK, 5 + (gt * 12) % 8, stroke: BADC, width: 1.5) }
+                // a sweep, and a frame with bracketed corners
+                let sw = rad((gt * 90) % 360)
+                line(MM / 2, MM / 2, MM / 2 + cos(sw) * MM * 0.7, MM / 2 + sin(sw) * MM * 0.7, stroke: #8fc8f040, width: 1.5)
+                rect(0.5, 0.5, MM - 1, MM - 1, stroke: #0b0d0f, width: 1)
+                for c in [[0, 0, 1, 1], [MM, 0, -1, 1], [0, MM, 1, -1], [MM, MM, -1, -1]] {
+                  path([[c[0] + c[2] * 12, c[1] + c[3] * 1], [c[0] + c[2] * 1, c[1] + c[3] * 1], [c[0] + c[2] * 1, c[1] + c[3] * 12]], stroke: #8fc8f0, width: 2)
+                }
+                onTap: { cx = clamp(x / MMK - 26, -HM + 3, HM - 3); cz = clamp(y / MMK - 26, -HM + 3, HM - 3) }
+                onDrag: { cx = clamp(x / MMK - 26, -HM + 3, HM - 3); cz = clamp(y / MMK - 26, -HM + 3, HM - 3) }
+              }
+            }
+          }
+        }
+      }
+
+      // ---- the tray: what's selected, the build tabs and cards, orders ----
+      if PLAY {
+        Box {
+          fill: width
+          height: HB
+          Bulkhead { down: true }
+          Column {
+            fill: true
+            padding: [8, 7, 8, INS + 7]
+            gap: 5
+            // what's selected, or a hint
+            Row {
+              fill: width
+              height: 40
+              gap: 6
+              align: center
+              padding: [8, 0, 0, 0]
+              background: linear(0, 0, 1, 0, [#4a90d022, #4a90d008, #00000000])
+              if placing >= 0 && PTYPE >= 0 {
+                Column {
+                  weight: 1
+                  gap: 1
+                  Text { text: "PLACE " + upper(BD[PTYPE].n); font: FONT; fontSize: 13; color: #ffd890; letterSpacing: 0.8; maxLines: 1 }
+                  Text { text: GHOSTOK ? "Drag the map or tap a spot. It fits here." : "Not here: too far from base, or blocked."; fontSize: 11; color: GHOSTOK ? OKC : BADC; font: FONT; maxLines: 1 }
+                }
+              } else if SELB != null {
+                Column {
+                  weight: 1
+                  gap: 1
+                  Text { text: upper(BD[SELB.t].n); font: FONT; fontSize: 13; color: SELB.s == 0 ? #8fc4ff : SELB.s == 1 ? #ff8a70 : #c8c0a8; letterSpacing: 0.8; maxLines: 1 }
+                  Text { text: "${ceil(SELB.hp)} / ${BD[SELB.t].hp}" + (SELB.s == 2 ? " · send an engineer" : SELB.s == 0 && BD[SELB.t].w >= 0 && !POK[0] ? " · offline, low power" : SELB.s == 0 && (SELB.t == 3 || SELB.t == 4) ? " · tap the map to rally" : ""); fontSize: 11; color: MUTE; font: FONT; maxLines: 1 }
+                }
+                if SELB.s == 0 {
+                  Box { width: 78; height: 32; align: center
+                    onTap: Bs = Bs.map(b => b.id == SELB.id ? merge(b, {rp: !b.rp}) : b)
+                    Plate { k: SELB.rp ? 4 : 0; cut: 6 }
+                    Text { text: SELB.rp ? "REPAIRING" : "REPAIR"; font: FONT; fontSize: 11; color: SELB.rp ? DEEP : INK; letterSpacing: 0.5; fill: width; align: center }
+                  }
+                  Box { width: 52; height: 32; align: center
+                    onTap: {
+                      cr = [cr[0] + floor(BD[SELB.t].c * 0.5 * SELB.hp / BD[SELB.t].hp), cr[1]]
+                      FX = FX + [{k: 1, x: SELB.x, z: SELB.z, s: BD[SELB.t].r, t0: gt, life: 1}]
+                      Bs = Bs.filter(b => b.id != SELB.id)
+                      sel = []
+                      msgs = [{t: "Structure sold", c: 0, at: gt}] + take(msgs, 2)
+                    }
+                    Plate { k: 3; cut: 6 }
+                    Text { text: "SELL"; font: FONT; fontSize: 11; color: #ffb0a0; letterSpacing: 0.7; fill: width; align: center }
+                  }
+                }
+              } else if len(SELU) == 1 {
+                Column {
+                  weight: 1
+                  gap: 1
+                  Text { text: upper(UD[SELU[0].t].n) + (SELU[0].rk > 0 ? "  " + join(range(SELU[0].rk).map(i => "▲"), "") + " " + upper(RANKS[SELU[0].rk]) : ""); font: FONT; fontSize: 13; color: #8fc4ff; letterSpacing: 0.8; maxLines: 1 }
+                  Text { text: "${ceil(SELU[0].hp)} / ${UD[SELU[0].t].hp}" + (SELU[0].t == 4 ? " · cargo ${round(SELU[0].cg)}" : "") + " · " + UTIP[SELU[0].t]; fontSize: 11; color: MUTE; font: FONT; maxLines: 1 }
+                }
+              } else if len(SELU) > 1 {
+                Column {
+                  weight: 1
+                  gap: 1
+                  Text { text: "${len(SELU)} UNITS"; font: FONT; fontSize: 13; color: #8fc4ff; letterSpacing: 0.8; maxLines: 1 }
+                  Text { text: join(unique(SELU.map(u => u.t)).map(t => "${count(SELU, u => u.t == t)} ${UD[t].n}"), " · "); fontSize: 11; color: MUTE; font: FONT; maxLines: 1 }
+                }
+              } else {
+                Text { text: cmd == "box" ? "Drag a box around your units." : cmd == "amove" ? "Tap where to attack-move." : cmd == "sell" ? "Tap a building to sell it." : cmd == "lance" ? "Tap where the Ion Lance strikes." : "Tap a unit, then tap where it goes."; fontSize: 12; color: MUTE; font: FONT; weight: 1; maxLines: 2 }
+              }
+              if placing >= 0 && PTYPE >= 0 {
+                Box { width: 74; height: 34; align: center
+                  onTap: {
+                    if GHOSTOK {
+                      Bs = Bs + [{id: nid, t: PTYPE, s: 0, x: gpx, z: gpz, hp: BD[PTYPE].hp, bp: 0, cd: 0, th: 180, rp: false, sn: true, lh: -99, la: 0, b: 1}]
+                      nid = nid + 1
+                      PQ = [merge(PQ[0], {rd: set(PQ[0].rd, placing, -1)}), PQ[1]]
+                      placing = -1
+                      haptic("medium")
+                      if snd { sound(S_PLACE) }
+                    }
+                  }
+                  Plate { k: GHOSTOK ? 4 : 0 }
+                  Text { text: "PLACE"; font: FONT; fontSize: 13; color: GHOSTOK ? DEEP : MUTE; letterSpacing: 0.8; fill: width; align: center }
+                }
+                Box { width: 62; height: 34; align: center
+                  onTap: placing = -1
+                  Plate { k: 0 }
+                  Text { text: "LATER"; font: FONT; fontSize: 13; color: INK; letterSpacing: 0.8; fill: width; align: center }
+                }
+              } else if SELB != null || len(SELU) > 0 || cmd != "" {
+                Box { width: 34; height: 32; align: center
+                  onTap: { sel = []; cmd = "" }
+                  Plate { k: 0; cut: 6 }
+                  Canvas { width: 12; height: 12
+                    line(1, 1, 11, 11, stroke: INK, width: 2)
+                    line(11, 1, 1, 11, stroke: INK, width: 2)
+                  }
+                }
+              }
+            }
+            Row {
+              fill: width
+              gap: 4
+              for c, i in TABS {
+                let q = len(PQ) > 0 ? PQ[0] : null
+                Box {
+                  weight: 1
+                  height: 28
+                  align: center
+                  onTap: tab = i
+                  Plate { k: tab == i ? 1 : 0; cut: 8 }
+                  Text { text: upper(c); font: FONT; fontSize: 11; color: tab == i ? #ffd890 : MUTE; letterSpacing: 0.8; fill: width; align: center }
+                  if q != null && (i < 2 && q.rd[i] >= 0 || len(q.q[i]) > 0) {
+                    Box { fill: true; align: topEnd; padding: 3
+                      Spacer { width: 6; height: 6; radius: 3; background: i < 2 && q.rd[i] >= 0 ? AMBER : #5fb6ea }
+                    }
+                  }
+                }
+              }
+            }
+            Grid {
+              fill: width
+              columns: 4
+              gap: 4
+              for t in TABITEMS[tab] { Card { kind: tab; t: t } }
+            }
+            Spacer { weight: 1 }
+            Row {
+              fill: width
+              gap: 4
+              for k in [["ARMY", ""], ["BOX", "box"], ["ATTACK", "amove"], ["STOP", ""], ["SELL", "sell"]] {
+                Box { weight: 1; height: 32; align: center
+                  onTap: {
+                    if k[0] == "ARMY" { sel = U.filter(u => u.s == 0 && UD[u.t].w >= 0).map(u => u.id); cmd = "" }
+                    else if k[0] == "STOP" { U = U.map(u => contains(sel, u.id) && u.s == 0 ? merge(u, {o: u.t == 4 ? 5 : 0, tg: 0, gx: u.x, gz: u.z, hs: 0}) : u) }
+                    else { cmd = cmd == k[1] ? "" : k[1] }
+                  }
+                  Plate { k: k[1] != "" && cmd == k[1] ? 4 : 0; cut: 6 }
+                  Text { text: k[0]; font: FONT; fontSize: 11; color: k[1] != "" && cmd == k[1] ? DEEP : INK; letterSpacing: 0.7; fill: width; align: center }
+                }
+              }
+              Box { weight: 2; height: 32; align: center
+                onTap: { if LREADY { cmd = cmd == "lance" ? "" : "lance" } }
+                Plate { k: LREADY ? (cmd == "lance" ? 4 : 2) : 0 }
+                if !LREADY && CNT[0][6] > 0 {
+                  Canvas { fill: true
+                    rect(8, height - 5, (width - 16) * clamp(lance[0] / LANCE, 0, 1), 2, fill: ION)
+                  }
+                }
+                Text { text: CNT[0][6] == 0 ? "ION LANCE" : LREADY ? "LANCE READY" : "LANCE " + fmtDuration(ceil(LANCE - lance[0])); font: FONT; fontSize: 11; color: LREADY ? (cmd == "lance" ? DEEP : #d8ceff) : MUTE; letterSpacing: 0.7; fill: width; align: center }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // ---- title, pause and the end ----
+    if !PLAY {
+      Column {
+        fill: true
+        background: mode == "won" ? radial(0.5, 0.35, 0.9, [#14301ce0, #0b0d0ff0]) : mode == "lost" ? radial(0.5, 0.35, 0.9, [#3a1410e0, #0b0d0ff0]) : radial(0.5, 0.3, 0.9, [#1e1a3ad0, #0b0d0ff0])
+        align: center
+        justify: center
+        gap: 14
+        padding: [24, TOP + 24, 24, INS + 24]
+        // the emblem: an ion crystal in a ring, with a beam through it
+        if mode == "title" || mode == "pause" {
+          Canvas {
+            width: 120
+            height: 96
+            let C = mode == "pause" ? MUTE : ION
+            rect(58, 0, 4, 96, fill: linear(0, 0, 0, 96, [#00000000, alpha(C, 0.7), #00000000]))
+            circle(60, 52, 38, stroke: alpha(C, 0.35), width: 2)
+            circle(60, 52, 30, stroke: alpha(AMBER, 0.5), width: 1)
+            for k in range(8) {
+              let a = rad(k * 45 + 22.5)
+              line(60 + cos(a) * 34, 52 + sin(a) * 34, 60 + cos(a) * 42, 52 + sin(a) * 42, stroke: alpha(C, 0.6), width: 2)
+            }
+            path([[60, 14], [76, 40], [60, 86], [44, 40]], closed: true, fill: linear(44, 14, 76, 86, [#e8e2ff, C, #4a38b0]))
+            path([[60, 14], [76, 40], [60, 86]], closed: true, fill: #00000038)
+            path([[44, 40], [76, 40], [60, 48]], closed: true, fill: #ffffff30)
+          }
+        }
+        Column {
+          gap: 2
+          align: center
+          Text { text: mode == "won" ? "VICTORY" : mode == "lost" ? "DEFEAT" : mode == "pause" ? "PAUSED" : "IONFALL"; font: FONT; fontSize: 50; color: mode == "won" ? OKC : mode == "lost" ? BADC : AMBER; letterSpacing: 8; align: center }
+          Canvas {
+            width: 260
+            height: 10
+            path([[0, 5], [96, 5], [104, 1], [156, 1], [164, 5], [260, 5]], stroke: alpha(mode == "won" ? OKC : mode == "lost" ? BADC : AMBER, 0.7), width: 1.5)
+            for i in range(5) { rect(110 + i * 9, 4, 5, 4, fill: mode == "title" ? ION : alpha(INK, 0.5)) }
+          }
+          Text { text: mode == "won" ? "MISSION ACCOMPLISHED" : mode == "lost" ? "MISSION FAILED" : mode == "pause" ? "BATTLE ON HOLD" : "THE VARN BASIN CAMPAIGN"; font: FONT; fontSize: 12; color: MUTE; letterSpacing: 2.5; align: center }
+        }
+        if mode == "title" {
+          Text { text: "Ion crystals fell on the Varn basin, and two armies came for them. Build a base, keep the power up, mine the crystals and raise an army. Then flatten the Red Ash Syndicate before its Lance Uplink fires."; color: INK; align: center; fontSize: 15; font: FONT }
+        }
+        if mode == "won" || mode == "lost" {
+          Text { text: (mode == "won" ? "Every enemy structure is gone." : "Your last structure fell.") + " " + fmtDuration(floor(endT)) + " on " + lower(DIFFS[diff].n) + "."; color: INK; align: center; fontSize: 15; font: FONT }
+          Row {
+            gap: 6
+            for q in [["DESTROYED", "${stats[0].k}", OKC], ["LOST", "${stats[0].l}", BADC], ["MINED", fmtNum(round(stats[0].h)), AMBER]] {
+              Box { width: 92; height: 50; align: center
+                Plate { k: 0 }
+                Column { gap: 0; align: center
+                  Text { text: q[0]; font: FONT; fontSize: 9; color: MUTE; letterSpacing: 1.1; align: center }
+                  Text { text: q[1]; font: FONT; fontSize: 18; color: q[2]; align: center }
+                }
+              }
+            }
+          }
+        }
+        if mode != "pause" {
+          Column {
+            gap: 5
+            align: center
+            Text { text: "THREAT LEVEL"; font: FONT; fontSize: 9; color: MUTE; letterSpacing: 1.6; align: center }
+            Row {
+              gap: 4
+              for d, i in DIFFS {
+                Box { width: 86; height: 38; align: center
+                  onTap: diff = i
+                  Plate { k: diff == i ? 1 : 0 }
+                  Column { gap: 2; align: center
+                    Text { text: upper(d.n); font: FONT; fontSize: 13; color: diff == i ? #ffd890 : INK; letterSpacing: 1; align: center }
+                    Row { gap: 2
+                      for j in range(3) { Spacer { width: 10; height: 3; background: j <= i ? (diff == i ? [OKC, AMBER, BADC][i] : MUTE) : #ffffff18 } }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+        Box {
+          width: 230
+          height: 54
+          align: center
+          onTap: {
+            if mode == "pause" {
+              mode = "play"
+            } else {
+              gt = 0
+              nid = 9
+              cr = [5000, 5000]
+              ore = ORE0
+              Bs = [{id: 1, t: 0, s: 0, x: HOME[0][0], z: HOME[0][1], hp: BD[0].hp, bp: 1, cd: 0, th: 0, rp: false, sn: true, lh: -99, la: 0, b: 1},
+                    {id: 2, t: 0, s: 1, x: HOME[1][0], z: HOME[1][1], hp: BD[0].hp, bp: 1, cd: 0, th: 180, rp: false, sn: false, lh: -99, la: 0, b: 1},
+                    {id: 3, t: 9, s: 2, x: DERR[0][0], z: DERR[0][1], hp: BD[9].hp, bp: 1, cd: 0, th: 0, rp: false, sn: false, lh: -99, la: 0, b: 1},
+                    {id: 4, t: 9, s: 2, x: DERR[1][0], z: DERR[1][1], hp: BD[9].hp, bp: 1, cd: 0, th: 0, rp: false, sn: false, lh: -99, la: 0, b: 1}]
+              U = flatten(range(2).map(s => [[0, 5, 3], [0, 6.5, 2], [3, 6, 4.5]].map((q, i) => {id: 5 + s * 3 + i, t: q[0], s: s, x: HOME[s][0] + (s == 0 ? q[1] : -q[1]), z: HOME[s][1] + (s == 0 ? -q[2] : q[2]), h: s == 0 ? 45 : 225, th: s == 0 ? 45 : 225, hp: UD[q[0]].hp, o: 0, dx: 0, dz: 0, tg: 0, cd: 0, sc: random() * 0.4, xp: 0, rk: 0, hs: 0, hc: -1, cg: 0, ht: 0,
+                  gx: HOME[s][0] + (s == 0 ? q[1] : -q[1]), gz: HOME[s][1] + (s == 0 ? -q[2] : q[2]), mv: false, lh: -99})))
+              nid = 20
+              PQ = range(2).map(s => {q: [[], [], [], []], rd: [-1, -1]})
+              lance = [0, 0]
+              FX = []
+              SH = []
+              STRK = []
+              VIS = []
+              visT = 0
+              FOGE = []
+              FOGV = []
+              sel = []
+              cmd = ""
+              placing = -1
+              tab = 0
+              box = []
+              alertT = -99
+              endAt = -1
+              stats = [{k: 0, l: 0, h: 0}, {k: 0, l: 0, h: 0}]
+              ai = {t: 2, next: DIFFS[diff].first, wave: DIFFS[diff].wave, eng: 60, kb: [], mix: [0, 0, 0], hv: null, scT: [60, 40, 25][diff], rdT: [999, 140, 100][diff]}
+              msgs = [{t: "Battle control online", c: 1, at: 0}]
+              cx = HOME[0][0] + 4
+              cz = HOME[0][1] - 4
+              zoom = 34
+              yaw = 0
+              mode = "play"
+            }
+          }
+          Plate { k: 4; cut: 12 }
+          Text { text: mode == "pause" ? "RESUME" : mode == "title" ? "DEPLOY" : "PLAY AGAIN"; font: FONT; fontSize: 19; color: DEEP; letterSpacing: 3.4; fill: width; align: center }
+        }
+        Box { width: 230; height: 40; align: center
+          onTap: snd = !snd
+          Plate { k: 0 }
+          Text { text: snd ? "SOUND ON" : "SOUND OFF"; font: FONT; fontSize: 13; color: snd ? INK : MUTE; letterSpacing: 1.1; fill: width; align: center }
+        }
+        if mode == "pause" {
+          Box { width: 230; height: 42; align: center
+            onTap: mode = "title"
+            Plate { k: 3 }
+            Text { text: "QUIT TO TITLE"; font: FONT; fontSize: 13; color: #ffb0a0; letterSpacing: 1.1; fill: width; align: center }
+          }
+        }
+        Text { text: "Drag to look around, pinch to zoom and turn. Tap a unit, then tap where it goes or what it attacks. Tap a build card, then place the building when it's ready. Hold a card to cancel."; color: MUTE; align: center; fontSize: 13; font: FONT }
+        if wins > 0 && mode == "title" { Text { text: "VICTORIES  ${wins}"; color: AMBER; font: FONT; fontSize: 11; letterSpacing: 1.7 } }
+      }
+    }
+  }
+
+  // The icon: a Sabre tank under the Ion Lance striking behind it, painted as a vector scene with glow and rendered
+  // to WebP (384 px)
+  asset ICON = base64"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"
+
+  // Sound effects, synthesized for this game (noise bursts, tones and sweeps) and stored as mono Opus: a machine-gun
+  // burst, a cannon, an explosion, a beam, the Ion Lance (charge and blast), a ready chime, an alarm, an order click, a
+  // building set down, and the jingles for victory and defeat.
+  asset S_GUN = base64"T2dnUwACAAAAAAAAAAC5AEmrAAAAANmyLcMBE09wdXNIZWFkAQE4AcBdAAAAAABPZ2dTAAAAAAAAAAAAALkASasBAAAAHSURSQE8T3B1c1RhZ3MMAAAATGF2ZjYzLjEuMTAyAQAAABwAAABlbmNvZGVyPUxhdmM2My4xLjEwMiBsaWJvcHVzT2dnUwAEuEQAAAAAAAC5AEmrAgAAAKVRYf0TMiYvKy8sKTUvJSYzKCUnGxkYGmiFnxJaA19oeQGyr9YpgwmuYTiOTFUw20mVomgsRdBmFxfWEzbAo1zYHZnsioDcVVWwaJgMH4c/aSW+28+BRGKpZdIAgU0jmoVpvW7Gr4tk3sI6uqTsOvtoltpqLh6dfbmsbv4sb7EJxW0n+LtxVtQS7Pv2hJUjcoAf85ku1lOfh4ctNVdPZmiEgqCmV3/lmCoZqnS9u5WporbmIoaXavFeUnqYPNOXNCd5AYVaRIRgzGhomEGZ/9IV1i+eOS64PBhumtOAOk929QdIqRoYO1lJ/M2w4tA/F8m4kUYT2iOvAGiXikPPivPjpxWdU3PyMEfss9pSMhJvyrSTKGgRkQk/DWtdSkueXelQzGW3aJYCAUmx+M0Taf5DLexxldzVXsALPhslOzRdC1071tHRfMMyKRLtnANohDFOzm0nC7GJveSQShW6FX5d0Bl6P8w1dwsT8++r2dVmASHiYH0OJQOANYUrbcAFowe9OGiYNthi3lVUTpaYN2jhu3D7GdLGpakmBD8L9q1WMMhv4gxuwiVGbMupVh0CXkIaaIWTJBKqMIKdG0RvJpuusdAXd3BpsrBnvysaCeDowkPYEvuIA2iUu/FA1mLoAGX/kD6xIGeQuadeiX+A7ZKxDOhuqNbjoqKljG3baIPLwd1ezLfUnXNGgBe7G0gU9AQMA69+7iYqo3DsmCH/s642AV391UERqK5XGwGVdZCyaJgMCQkE2wyxtxhdOvfAi0IYgwqx4PdHVyI66bmSqfZDOZ+dCWz4ImiWc3wiemVx3Fw9BtKTHRaSh+oQ2YDhJdEpOGG+SS9SG35+Sz1oP1PSqqThvuE5ooX3pwbizBifkRRLOYHYzWR7Fxy6YiPnXahjeWdoBe9gAAq58cZgDWhhdWqlDDC1wZbfDYaTyfVoII4B1ehZwmueShPbNxmXhLB14WqIRGxoaAi2pMUl0QzwBTH5cfU2fUmrCGgz7GxpaAi2pMUnO5PNghrVw258l1i2agqz6r/uzGs="
+  asset S_CANNON = base64"T2dnUwACAAAAAAAAAADBnJ0rAAAAAE9JaqsBE09wdXNIZWFkAQE4AcBdAAAAAABPZ2dTAAAAAAAAAAAAAMGcnSsBAAAAYlaLgwE8T3B1c1RhZ3MMAAAATGF2ZjYzLjEuMTAyAQAAABwAAABlbmNvZGVyPUxhdmM2My4xLjEwMiBsaWJvcHVzT2dnUwAEuGIAAAAAAADBnJ0rAgAAABTANg4bNSorKi0tLysuKy8mJCUgJCQmJCIhIyUhJB0baITB3rx7ucCfnpurxcbvD3okm1NKkRRNXR1IFWoC4qkZg2cFXach1OwihfRDTwPBXC/KB3Jol5aAi/Q8CqTK6MpYqH+pnjOH2ySWaqjmOv/mVInOLLMIPYwKioEHl6Vol2qIQF4ppU3vDDelEwvRg1roRkU7J+LJ3pOZTOeM3u2CoQ4sZQzYU/TKaJc+oNz1fC8bweVpx3lgVfBYWBcFVS+dYZw04kBmdGzI6OeQxSq4DmQ5aJcOWrKR8pqW8Ls5NRoBgR8etUaEpmLY1JMOLbimAggSkCvnMGGvdFAkjpqNaJbiHWLocgko3acwE2V+YIQo73rgG75MHmYXXNsYeXbWdf8NqUzQ3UbGGHjbaJaOaOW4OjBClzYauDgMno5bH6wMvZkyhJk2HOR66NeWshLNlQFmR9LDe7JQFg9oliVAQFqcN5QmyU6PU8zKMfMGLR+54WMatByy2bwurV/4eQqmehoci7XIaJW1JZ9MzK5aYJ6WIWgJBbQizNiXC8J1hjZm+MNIYawwh6nG9Bt4Kd5rFG6qy2iVMXPptUL4n4/ZDygb+6rum17WrJ3HBRsY1azuSdkj8tsKjtydpLkXGvZolMSthhwUz9tX3+tpg2myG+W+AQlWR8FiwmNatcgrGnfXccccPG7dRIJ/eHIlZ2iUV/mSeVIFjy6sskUYu4WQN3M2YgxV4CZwsGObvrusA4FithVpaD9cmm+RMIiodqET/CzBNh+ryzewRp2jeFywiraUsyc0WW9UaD9UVpMR4X1HOSSb9d0SQTH//4Ermxi7Mnqmov9tpjT33XYOUWgGXKOiATmRR1aIb8R4vJHOxH8pkrcivrNgc8HNLTXwaD7EItDw2xvGXBZ568wIU0g9e49+IKPIZIOdUMW0aTyvIxMLaD5biR4F59NmofS58K+1GO3AdD7blQ4cRmuKSgVq7DSiA1tTaD4Ej8dwbcAbEpd/pVhpZnzlQbPKRHyT4jvTnrWvb6OeDy+QjA9oPWshi2EgIUXtSjf/gT29yugaLj7wfXvyR+Alk5BOvDJbQZZoPRfm8iBNjysp7578V4RIrv2I7J7R2F7fBzzAwmNYC38FaD0Oto71caT+QNFgPjUS/FAHxYIz0wu8/z5w7TPx0OaZaDwfXsgnnhdT0hT3KREGjVme2gdQcrMfFCbpNbSH9ZWIfHhoO06v1urDIYoZhR3Oh2HPVo4kyJQJiApsNNjWN9vpdlkoTXGoaDsVc0J6E21gVJno9YkJ6fML2hYX3ppSgmd0xYN8tSSIaDmXFF8A4yQvVgmoDYN7h1P+4GWcpSVC5fcR60+SISpPvG0aaAWosAAS09kN7zllZhtd/oTXfQ4gsGj1zEjcb+VoFx8IOrtZddAF+4qaBy0+clAyhaFqTl6Qttg="
+  asset S_BOOM = base64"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"
+  asset S_BEAM = base64"T2dnUwACAAAAAAAAAACnovnYAAAAAB1ySygBE09wdXNIZWFkAQE4AcBdAAAAAABPZ2dTAAAAAAAAAAAAAKei+dgBAAAAjAtfOwE8T3B1c1RhZ3MMAAAATGF2ZjYzLjEuMTAyAQAAABwAAABlbmNvZGVyPUxhdmM2My4xLjEwMiBsaWJvcHVzT2dnUwAE+EAAAAAAAACnovnYAgAAACcobWUSPjo3REI/PD05SU5EQDAnKCobaISeYNLMtqwZEwvIbZ2c9pKh4rjLPfyXSKH+jIwT7ThnM9cdtYDEpoiwpT4WELr+Zawkde5lsub7NJC/IH9oloMoE7/+c+WbTL2aD/8mjm01sXNZ6XKLjd2llcyjbeJ7XgiFfsNCzmJXLZfcwJNqDZtY5l4F8sj3aJUug32w/+oiW+FgUfT5Q5yqrNum6+dMtH7K98TOqBIFPya0ZCZhdQVz2NEF4xKDxnn7zv7i32i0ukE8KlqYKgLnsrIxwFC/oLvBOPa13PQKS9k4QnKxJJ7wwj6UKIS8R/2aV8BMYY985fVUgT5U+O9Qqg8bO4LgTi6QaK4YSQYgAkDaDOzH9gahBShMDhJ2CsYOpX3ue/BAPRpwQhbLronJEtMXVDxJy8+KNK6iPVjTLcVTL/X+0ArKYRdbaKkMgXNXFM6eVsXWEX6kagC0UXcZF8bPHOhlfVW/95gMKYfZL134OaLoOAvMMGMpHLgkKY3ACvoMZE+wKEslaKOUmKnh/rvWYc3vQd9GIcXvtjidW1keC/bTXMoLFUIxsKExzre10aOv8GMCVDR2jRokRbbW2eaPgZ+aaJ++ZCT5V8YACUGht9nftmE96R86OScoA50T7aV9oYCo7OEmnZDlD8MRCZ8SIkRqSSsgj0SMJtMOiT+UwWieRjJrWh6Gi28DWnmmxiZLr81XBaUQyTywVrMGp54+mnZkhMpyWzrBmrwYE1OkxbnnrGWLWtZwy2icCJwk5mPoFcvC3cLTBt1OJ73I1rAo0231EiC6lJrv6LNQ51EO9eJpgPMgOhUbx4t75MmvVksK1rfO6yD516B/9FugEChlSGJom5BX4MEnjJY+Hw0XlNIZuauiB5+ilqUQMvj+rUnngLo31bL5v2p4HFJtWHQ3afQz+PxbcqMKOLYUfI4CUHR6uwFT0RBwBrRjyH3Cm3Bomqb1HZesbHQnJIdoVxVt/iwtp5pWCqh08Bae72Fh8iRKzbonlmJVC59xFigPpLe67cxMJB/wKRF/pd+8SiDWSGKxQ2iaJgGRp4EYGrYJ7Rs7GQ8059zY8bEP6nX678YiG7BqWodsVsUdoX9bI3zVCIbOs1zFztm+HN2Q1bSCIJqkZwJoLT+OmpHA/tyzIMWWBUFbefU9UESn6VROt/gLhg6oimCRnxjWCUT18W6VoNyu+vJoKXHsUEicDseaw9pDQDyAMhRJw2G4aFCjNgXok4t1gFkDAl8ggFNoJ58P+o1PSJalbPPhUfwiStfa9IhaTOUKzOOySz9ldpTqyJncZv06aAW7pedk4WLzRBz/KED9deNEf0byA4gVgwYrhpowK34oPNKwNVlAe2rRaCjAwR1NExtJcXVgFujxcy8O3HAdAh32Gzrg"
+  asset S_LANCE = base64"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"
+  asset S_READY = base64"T2dnUwACAAAAAAAAAADC+r2/AAAAAMEegFIBE09wdXNIZWFkAQE4AcBdAAAAAABPZ2dTAAAAAAAAAAAAAML6vb8BAAAAsiYCeQE8T3B1c1RhZ3MMAAAATGF2ZjYzLjEuMTAyAQAAABwAAABlbmNvZGVyPUxhdmM2My4xLjEwMiBsaWJvcHVzT2dnUwAE2EIAAAAAAADC+r2/AgAAAFO+/DgSTDg0NjU1QkI2MzdAOygnLDYTaIHV7PE9sJjMgAi5+n1R32vIi2OX8xalFO6kAFNliHqahjMacRvyg8zRL7ADW50Sv3Fj2BQfz2ftfDi9pLKyl+YqmCmJIoa5cjP9+2it5BnKrJwmv5Q1o8wK8Ryqt9u6EmF61Dm3XHNkSCSYttuFL4NN+dFdTndxu6kCk0eHn6YoGotoaKIk16vyxZHQWbZ22icmBD/k57AhOc+YXnGX/ABXiRi+Jdopxm9ZfOk8J2cr5enlU2axh2if3lYBQXtp+nd6yakyQpGytsF9YKv2J7IJWKsyQF/rcDXC4GqQlsnVHiiZIp3fKetbfxjohmiekVIcOb3x2Ly1IF59ZBMiVjnpIMNNayBpruhqx7eh/MHSxOIrjvJ2qrbL9o1uFIceh85LaJ74UileEGn7NdGuZxSDhqiQfF4LpZE3SWNQyWJF37ooZlXV74yls5wfXcW+pyvXB2S9FuhoqNiDcXKlYT8Snl65z8Zt4oweQhjpq7hWDCEWigjaU6efhDMIRqSuyJnRmKGxsnmtlBd0VU6BxNtbyeWZlE88Ig1ooii2Aj1NSx7Mpwre9QcES0e1+unBshAAdXS9LJ8iEOuC13D2oKP0duSEGon07mZVLKdmEF/zJCAH5YnL/5Q/IohooVO8uKk4ZqR3nj2m3cBlRI5chOKhk4Uf/3VMUTsVkMiunXuPqnlV2vS3C9V4h2PD3jqJjOton93gO4jkGx/YDIeYtbWWgECSZU+NQDcbCvIxN5rFRdiOOZqelsXR7Adba6hqqB/s3ONonXR0HCQmuoIDiDI+2EBpzgCy75dXCJwaInb+X4QaeyBuF5yk7Xxonbnu6PpbXrXURZv0Ny5raJxwXyIssdrwt0/7YFjwN11vioC9XD3gYXllQX3ZZtO87nmdbR//LWAH8nOl+oz1vWDV1ywP5Er5j4/1zNrnx2icCH1gmx3Qzb9vysVnXo6i88MCz3FjYk/D04HaR1EJiVFcnPRHBGITTcZDoWO99edcVhLXvlwCS9eCaJunyefWd1GMD9XxNt6YDiifGvw5wtS+CzHnvROC9L7eKEaq6R+RD2ibIM/g2+M5tvy1qJob7yUoP+3RODUowdW39AXkD/mCNjmmAOky5GiaMCAqJuVJC268foTULzdQK0dK6jamj2b+hNdMRw2cnBSNjiHDOMyFO27qaJpVyhX8Ffxl3l4Z7SCpRJ1ULkCCohKISej8CoEvKX5Ix7mPht7nmZxdVtawjtCtjX6H0erPaDsAoFGGhnlQp9VngnVi6pC22A=="
+  asset S_ALERT = base64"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"
+  asset S_ACK = base64"T2dnUwACAAAAAAAAAABbPsMCAAAAAJbCAVABE09wdXNIZWFkAQE4AcBdAAAAAABPZ2dTAAAAAAAAAAAAAFs+wwIBAAAA6/4EaAE8T3B1c1RhZ3MMAAAATGF2ZjYzLjEuMTAyAQAAABwAAABlbmNvZGVyPUxhdmM2My4xLjEwMiBsaWJvcHVzT2dnUwAE2BUAAAAAAABbPsMCAgAAAO0gmKYGLS0oOyYdaITBN9AUsXDayW5qeybv3QV16RJ4mFZLu+F12B4zQvpidRJle0AA+8UYK+DpaLFJgH6BwG8HZ/utmIEdp+RGEZZyiWNj/L9qBb+Nj9buLsytSolEfJ4V21o0aJvlk85EciEyKNUcYSt/Q0YcBj0Si/oXLCSZKOvz4bYwQ8IZ677/QGiHFMFBql7sDXLabtRmkJI65z1CiTpG3nst25fn9GXpSl80mka7Kf6tMX1Y0S+2A+xqX2TD8Mc5GD5haAGXLJoE57w9L3W1+6VHYfSejY7luPYAyD/6hhc8fWgQ0RyO2vNoE/oTNlMnqR8GnEdCgNUYl2zNklm152xiVwS65A=="
+  asset S_PLACE = base64"T2dnUwACAAAAAAAAAADGoImuAAAAAFjV57oBE09wdXNIZWFkAQE4AcBdAAAAAABPZ2dTAAAAAAAAAAAAAMagia4BAAAABjGXzwE8T3B1c1RhZ3MMAAAATGF2ZjYzLjEuMTAyAQAAABwAAABlbmNvZGVyPUxhdmM2My4xLjEwMiBsaWJvcHVzT2dnUwAE+E8AAAAAAADGoImuAgAAAKIZshsWMywvKy4pKCgoJyMwJykxNjQ3Li0lFmiFCFNMP2VEPpgRj//MvY34uIv6/h9lbBa+iYffwmSRdUsdlef8R/nrQP9GEESuLcvwdGiXipetJnFg/PPXDhKi7gvY91lzvYA9taNoPPF0VekDqoETo4n8HCblrR3eaJcE02bUGk+e2XTM2Z7AURJzY2uANcm4XPwEjMJYFaP0fsFNwQo73Q5swyT3Rktolazos40q4gU+8Hn5EfmlNPSvYPFIO6LPuagw5eqjtwzrsAFDcFbQ5RG1aJTBzgPHX30lLMfOE7asgZbnFkpZFgs7m+cVjf20o3uA3uo7JECecNZYlkGvTGiTBEdS6wIoYvW6uDfz8D2wZbMOItL8IBgTln7B8ec4JtJnvg+lOyw3aJFcl4NwY1L2XauZFfH/vPSnxLM1z535pcVu7rbCA36et3dFMcCMiWiPrneDbiRbJVL1EUOFPMSbHP2dYo+tknBudOQKI7bocNDJu9qDhjxoOzc5203lkVyxZsOi3hYQLbaJSju8+X7k8iphwaIZNRy/3RwiDc/+aDio08cWh8qrAxh+OOKV20e8AJMG/UU58QWkbY0GiA6A6OXWQ53taDb8Gueq0hLf0n+3Q+bJwAWECdYUNZBn41SBsfJq+GBam59oMoju9Q9bmMXjodAmv93x1DnX38PQvXn/LEhzEmF2tm9XOKgOkGzda4coeesmjXJoLq4iyr+wdFyogmEIYVBOb8y1CHjc/9LsSHnd9PO5+zCjqIx8qSxoA/MWBdNVRaG225iPM36VlcLUYT7IDN2dqQY2vHb5TyT5IWBDMZT5c2gkmcD6CbuYgstMOkxjeBrW620n7HExiXPgqrYKaKJ/EW0ZsW0xFXlmEEc1aBjMb8FoAsE7rDtHrDG/rfU+4r99+KAL2LF5GJ06B6PoQrm2Cehwc4WVjqijcJbiZLfrdBFgQCHtU31oAmTBxUB9My/iECCIQh96LrS1kTT30k5dS0BtVowOqbpIJ7GKNKzg2A5OfMlYZQDyDMcLaBgCrqt4grfcX81Sn1QD+8eX7K9Ie+QmkxoBRcshq30HYheHseh5TVpmGizs6CQDm5rhs8+1cmgUbKlx/mdId75qTOykEKvB9g8/okgkP0byR/u1HxyBmzZs24HADNYepCNgK5toEUe2am8t6dih9eyDbD912e8rgyFwd2JnrUqOFiQ7NR+P/y2844ytF15Yd6toDdMbDG4XvsW32c90OUliDQpswpWAbnqbxF/mi4BkkAbuTZD/aAfVE7aBB3WeJgUQZu00SD+tGzs64g=="
+  asset S_WIN = base64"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"
+  asset S_LOSE = base64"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"
+}

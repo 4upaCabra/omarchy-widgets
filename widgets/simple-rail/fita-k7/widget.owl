@@ -1,12 +1,11 @@
 widget "fita k7" {
-  page: 1
-  order: 4
   size: 6x4
   minSize: 4x3
+  fps: swapping ? 60 : 20
   meta {
-    owl: 12
+    owl: 19
     description: "O que está tocando no celular como uma fita cassete: cada música ganha seu modelo de fita, com os rolos girando e a fita passando de um carretel ao outro. Toque para tocar ou pausar"
-    version: "1.2"
+    version: "1.2.1"
     license: "MIT"
     category: "media"
   }

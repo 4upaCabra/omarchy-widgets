@@ -1,0 +1,1038 @@
+face "music notification" {
+  padding: 0
+  fps: md.playing == true ? (m.saver ? 12 : 24) : 1
+
+  meta {
+    owl: 25
+    description: "Full-screen media player, volume & output controls, and interactive notification manager with inline reply, snooze, and app filters"
+    version: "1.0"
+    license: "MIT"
+    category: "productivity"
+  }
+  requires { pacman: [] }
+
+  // Even dark veil over the wallpaper so frosted cards, headers, and pills stay legible on bright wallpapers.
+  background: linear(0, 0, 0, 1, [alpha(background, 0.84), alpha(background, 0.76), alpha(background, 0.88)])
+
+  // Vector SVG icons (tinted by theme colors at render time).
+  asset icBolt = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMTEgMjFoLTFsMS03SDcuNWMtLjU4IDAtLjU3LS4zMi0uMzgtLjY2LjE5LS4zNC4wNS0uMDguMDctLjEyQzguNDggMTAuOTQgMTAuNDIgNy41NCAxMyAzaDFsLTEgN2gzLjVjLjQ5IDAgLjU2LjMzLjQ3LjUxbC0uMDcuMTVDMTIuOTYgMTcuNTUgMTEgMjEgMTEgMjF6Ii8+PC9zdmc+"
+  asset icSun = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMTIgN2MtMi43NiAwLTUgMi4yNC01IDVzMi4yNCA1IDUgNSA1LTIuMjQgNS01LTIuMjQtNS01LTV6TTIgMTNoMmMuNTUgMCAxLS40NSAxLTFzLS40NS0xLTEtMUgyYy0uNTUgMC0xIC40NS0xIDFzLjQ1IDEgMSAxem0xOCAwaDJjLjU1IDAgMS0uNDUgMS0xcy0uNDUtMS0xLTFoLTJjLS41NSAwLTEgLjQ1LTEgMXMuNDUgMSAxIDF6TTExIDJ2MmMwIC41NS40NSAxIDEgMXMxLS40NSAxLTFWMmMwLS41NS0uNDUtMS0xLTFzLTEgLjQ1LTEgMXptMCAxOHYyYzAgLjU1LjQ1IDEgMSAxczEtLjQ1IDEtMXYtMmMwLS41NS0uNDUtMS0xLTFzLTEgLjQ1LTEgMXpNNS45OSA0LjU4YS45OTYuOTk2IDAgMCAwLTEuNDEgMCAuOTk2Ljk5NiAwIDAgMCAwIDEuNDFsMS4wNiAxLjA2Yy4zOS4zOSAxLjAzLjM5IDEuNDEgMHMuMzktMS4wMyAwLTEuNDFMNS45OSA0LjU4em0xMi4zNyAxMi4zN2EuOTk2Ljk5NiAwIDAgMC0xLjQxIDAgLjk5Ni45OTYgMCAwIDAgMCAxLjQxbDEuMDYgMS4wNmMuMzkuMzkgMS4wMy4zOSAxLjQxIDBhLjk5Ni45OTYgMCAwIDAgMC0xLjQxbC0xLjA2LTEuMDZ6bTEuMDYtMTAuOTZhLjk5Ni45OTYgMCAwIDAgMC0xLjQxLjk5Ni45OTYgMCAwIDAtMS40MSAwbC0xLjA2IDEuMDZjLS4zOS4zOS0uMzkgMS4wMyAwIDEuNDFzMS4wMy4zOSAxLjQxIDBsMS4wNi0xLjA2ek03LjA1IDE4LjM2YS45OTYuOTk2IDAgMCAwIDAtMS40MS45OTYuOTk2IDAgMCAwLTEuNDEgMGwtMS4wNiAxLjA2Yy0uMzkuMzktLjM5IDEuMDMgMCAxLjQxczEuMDMuMzkgMS40MSAwbDEuMDYtMS4wNnoiLz48L3N2Zz4="
+  asset icVolume = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMyA5djZoNGw1IDVWNEw3IDlIM3ptMTMuNSAzQTQuNSA0LjUgMCAwIDAgMTQgNy45N3Y4LjA1YzEuNDgtLjczIDIuNS0yLjI1IDIuNS00LjAyek0xNCAzLjIzdjIuMDZjMi44OS44NiA1IDMuNTQgNSA2Ljcxcy0yLjExIDUuODUtNSA2LjcxdjIuMDZjNC4wMS0uOTEgNy00LjQ5IDctOC43N3MtMi45OS03Ljg2LTctOC43N3oiLz48L3N2Zz4="
+  asset icMute = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMTYuNSAxMkE0LjUgNC41IDAgMCAwIDE0IDcuOTd2Mi4yMWwyLjQ1IDIuNDVjLjAzLS4yLjA1LS40MS4wNS0uNjN6bTIuNSAwYzAgLjk0LS4yIDEuODItLjU0IDIuNjRsMS41MSAxLjUxQTguNzk2IDguNzk2IDAgMCAwIDIxIDEyYzAtNC4yOC0yLjk5LTcuODYtNy04Ljc3djIuMDZjMi44OS44NiA1IDMuNTQgNSA2Ljcxek00LjI3IDNMMyA0LjI3IDcuNzMgOUgzdjZoNGw1IDV2LTYuNzNsNC4yNSA0LjI1Yy0uNjcuNTItMS40Mi45My0yLjI1IDEuMTh2Mi4wNmE4Ljk5IDguOTkgMCAwIDAgMy42OS0xLjgxTDE5LjczIDIxIDIxIDE5LjczbC05LTlMNC4yNyAzek0xMiA0TDkuOTEgNi4wOSAxMiA4LjE4VjR6Ii8+PC9zdmc+"
+  asset icMinus = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMTkgMTNINXYtMmgxNHYyeiIvPjwvc3ZnPg=="
+  asset icPlus = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMTkgMTNoLTZ2NmgtMnYtNkg1di0yaDZWNWgydjZoNnYyeiIvPjwvc3ZnPg=="
+  asset icBell = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMTIgMjJjMS4xIDAgMi0uOSAyLTJoLTRhMiAyIDAgMCAwIDIgMnptNi02di01YzAtMy4wNy0xLjY0LTUuNjQtNC41LTYuMzJWNGMwLS44My0uNjctMS41LTEuNS0xLjVzLTEuNS42Ny0xLjUgMS41di42OEM3LjYzIDUuMzYgNiA3LjkyIDYgMTF2NWwtMiAydjFoMTZ2LTFsLTItMnoiLz48L3N2Zz4="
+  asset icAlarm = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMjIgNS43MmwtNC42LTMuODYtMS4yOSAxLjUzIDQuNiAzLjg2TDIyIDUuNzJ6TTcuODggMy4zOUw2LjYgMS44NiAyIDUuNzFsMS4yOSAxLjUzIDQuNTktMy44NXpNMTIuNSA4SDExdjZsNC43NSAyLjg1Ljc1LTEuMjMtNC0yLjM3Vjh6TTEyIDRjLTQuOTcgMC05IDQuMDMtOSA5czQuMDIgOSA5IDlhOSA5IDAgMCAwIDAtMTh6bTAgMTZjLTMuODcgMC03LTMuMTMtNy03czMuMTMtNyA3LTcgNyAzLjEzIDcgNy0zLjEzIDctNyA3eiIvPjwvc3ZnPg=="
+  asset icSnooze = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMTEuOTkgMkM2LjQ3IDIgMiA2LjQ4IDIgMTJzNC40NyAxMCA5Ljk5IDEwQzE3LjUyIDIyIDIyIDE3LjUyIDIyIDEyUzE3LjUyIDIgMTEuOTkgMnpNMTIgMjBjLTQuNDIgMC04LTMuNTgtOC04czMuNTgtOCA4LTggOCAzLjU4IDggOC0zLjU4IDgtOCA4em0uNS0xM0gxMXY2bDUuMjUgMy4xNS43NS0xLjIzLTQuNS0yLjY3eiIvPjwvc3ZnPg=="
+  asset icTrash = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNNiAxOWMwIDEuMS45IDIgMiAyaDhjMS4xIDAgMi0uOSAyLTJWN0g2djEyek0xOSA0aC0zLjVsLTEtMWgtNWwtMSAxSDV2MmgxNFY0eiIvPjwvc3ZnPg=="
+  asset icWork = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMjAgNmgtNFY0YzAtMS4xMS0uODktMi0yLTJoLTRjLTEuMTEgMC0yIC44OS0yIDJ2Mkg0Yy0xLjExIDAtMS45OS44OS0xLjk5IDJMMiAxOWMwIDEuMTEuODkgMiAyIDJoMTZjMS4xMSAwIDItLjg5IDItMlY4YzAtMS4xMS0uODktMi0yLTJ6bS02IDBoLTRWNGg0djJ6Ii8+PC9zdmc+"
+  asset icHeadphones = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMTIgM2E5IDkgMCAwIDAtOSA5djdjMCAxLjEuOSAyIDIgMmg0di04SDV2LTFjMC0zLjg3IDMuMTMtNyA3LTdzNyAzLjEzIDcgN3YxaC00djhoNGMxLjEgMCAyLS45IDItMnYtN2E5IDkgMCAwIDAtOS05eiIvPjwvc3ZnPg=="
+  asset icSpeaker = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMTcgMkg3Yy0xLjEgMC0yIC45LTIgMnYxNmMwIDEuMS45IDEuOTkgMiAxLjk5TDE3IDIyYzEuMSAwIDItLjkgMi0yVjRjMC0xLjEtLjktMi0yLTJ6bS01IDJjMS4xIDAgMiAuOSAyIDJzLS45IDItMiAyYy0xLjExIDAtMi0uOS0yLTJzLjg5LTIgMi0yem0wIDE2Yy0yLjc2IDAtNS0yLjI0LTUtNXMyLjI0LTUgNS01IDUgMi4yNCA1IDUtMi4yNCA1LTUgNXptMC04Yy0xLjY2IDAtMyAxLjM0LTMgM3MxLjM0IDMgMyAzIDMtMS4zNCAzLTMtMS4zNC0zLTMtM3oiLz48L3N2Zz4="
+  asset icMusic = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMTIgM3YxMC41NWMtLjU5LS4zNC0xLjI3LS41NS0yLS41NS0yLjIxIDAtNCAxLjc5LTQgNHMxLjc5IDQgNCA0IDQtMS43OSA0LTRWN2g0VjNoLTZ6Ii8+PC9zdmc+"
+  asset icClose = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMTkgNi40MUwxNy41OSA1IDEyIDEwLjU5IDYuNDEgNSA1IDYuNDEgMTAuNTkgMTIgNSAxNy41OSA2LjQxIDE5IDEyIDEzLjQxIDE3LjU5IDE5IDE5IDE3LjU5IDEzLjQxIDEyeiIvPjwvc3ZnPg=="
+  asset icSend = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMi4wMSAyMUwyMyAxMiAyLjAxIDMgMiAxMGwxNSAyLTE1IDJ6Ii8+PC9zdmc+"
+  asset icRing = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMjAgMTUuNWMtMS4yNSAwLTIuNDUtLjItMy41Ny0uNTdhMS4wMiAxLjAyIDAgMCAwLTEuMDIuMjRsLTIuMiAyLjJhMTUuMDQ1IDE1LjA0NSAwIDAgMS02LjU5LTYuNTlsMi4yLTIuMjFhLjk2Ljk2IDAgMCAwIC4yNS0xQTExLjM2IDExLjM2IDAgMCAxIDguNSA0YzAtLjU1LS40NS0xLTEtMUg0Yy0uNTUgMC0xIC40NS0xIDEgMCA5LjM5IDcuNjEgMTcgMTcgMTcgLjU1IDAgMS0uNDUgMS0xdi0zLjVjMC0uNTUtLjQ1LTEtMS0xeiIvPjwvc3ZnPg=="
+  asset icBack = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMjAgMTFINy44M2w1LjU5LTUuNTlMMTIgNGwtOCA4IDggOCAxLjQxLTEuNDFMNy44MyAxM0gyMHYtMnoiLz48L3N2Zz4="
+  asset icExpand = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMTUgM2wyLjMgMi4zLTIuODkgMi44NyAxLjQyIDEuNDJMMTguNyA2LjcgMjEgOVYzaC02ek0zIDlsMi4zLTIuMyAyLjg3IDIuODkgMS40Mi0xLjQyTDYuNyA1LjMgOSAzSDN2NnptNiAxMmwtMi4zLTIuMyAyLjg5LTIuODctMS40Mi0xLjQyTDUuMyAxNy4zIDMgMTV2Nmg2em0xMi02bC0yLjMgMi4zLTIuODctMi44OS0xLjQyIDEuNDIgMi44OSAyLjg3TDE1IDIxaDZ2LTZ6Ii8+PC9zdmc+"
+  asset icHeart = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMTIgMjEuMzVsLTEuNDUtMS4zMkM1LjQgMTUuMzYgMiAxMi4yOCAyIDguNSAyIDUuNDIgNC40MiAzIDcuNSAzYzEuNzQgMCAzLjQxLjgxIDQuNSAyLjA5QzEzLjA5IDMuODEgMTQuNzYgMyAxNi41IDMgMTkuNTggMyAyMiA1LjQyIDIyIDguNWMwIDMuNzgtMy40IDYuODYtOC41NSAxMS41NEwxMiAyMS4zNXoiLz48L3N2Zz4="
+  asset icHeartOutline = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMTYuNSAzYy0xLjc0IDAtMy40MS44MS00LjUgMi4wOUMxMC45MSAzLjgxIDkuMjQgMyA3LjUgMyA0LjQyIDMgMiA1LjQyIDIgOC41YzAgMy43OCAzLjQgNi44NiA4LjU1IDExLjU0TDEyIDIxLjM1bDEuNDUtMS4zMkMxOC42IDE1LjM2IDIyIDEyLjI4IDIyIDguNSAyMiA1LjQyIDE5LjU4IDMgMTYuNSAzem0tNC40IDE1LjU1bC0uMS4xLS4xLS4xQzcuMTQgMTQuMjQgNCAxMS4zOSA0IDguNSA0IDYuNSA1LjUgNSA3LjUgNWMxLjU0IDAgMy4wNC45OSAzLjU3IDIuMzZoMS44N0MxMy40NiA1Ljk5IDE0Ljk2IDUgMTYuNSA1YzIgMCAzLjUgMS41IDMuNSAzLjUgMCAyLjg5LTMuMTQgNS43NC03LjkgMTAuMDV6Ii8+PC9zdmc+"
+  asset icChevron = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNNy40MSA4LjU5TDEyIDEzLjE3bDQuNTktNC41OEwxOCAxMGwtNiA2LTYtNiAxLjQxLTEuNDF6Ii8+PC9zdmc+"
+
+  source m = android.modes
+  source v = android.volume
+  source md = android.media
+  source ap = android.airpods
+  source apps = android.apps
+  source n = android.notifications
+  source now = clock every 30s
+
+  // Active view: "hub" (full dashboard) or "notifications" (focused notification manager).
+  state view = "hub"
+  // Optimistic favorite toggle per track title so heart buttons respond immediately across players.
+  state favTrack = ""
+  state favOn = false
+  // Inline reply state.
+  state replying = ""
+  state replyText = ""
+  // Optimistic dismissed keys until Android removes them.
+  state dismissed = []
+  // Optional app filter in notifications view ("" = all apps).
+  state appFilter = ""
+  // Expand extra volume streams (ring, notification, alarm) & screen brightness bar.
+  state showStreams = false
+  // When "snooze 1h" expires.
+  state snoozedUntil = 0 persist
+
+  let twoCol = (tileWidth ?? 0) > (tileHeight ?? 1)
+  let cardFrost = tileFrost > 0 ? tileFrost : 24
+  let cardBg = linear(0, 0, 1, 1, [alpha(mix(background, surface, 0.45), 0.92), alpha(background, 0.88)])
+  let pillBg = alpha(background, 0.88)
+  let ctrlBg = alpha(mix(background, surface, 0.5), 0.9)
+  let subText = alpha(foreground, 0.72)
+  let dimText = alpha(foreground, 0.56)
+  let cardBorder = max(1, borderWidth ?? 1)
+  let glassEdge = mix(border, foreground, 0.18)
+
+  on md.title { favTrack = "" }
+  on md.package { favTrack = "" }
+  on md.actions { favTrack = "" }
+  on n {
+    let items = value.items ?? []
+    dismissed = dismissed.filter(d => now - d.t < 5 && any(items, i => i.key == d.k))
+    if replying != "" && !any(items, i => i.key == replying) {
+      replying = ""
+      replyText = ""
+    }
+  }
+  at snoozedUntil { snoozedUntil = 0 }
+  let snoozeLeft = ceil((snoozedUntil - now) / 60)
+
+  // Media state: ignore telecom/call/idle sessions so "Phone calls" doesn't masquerade as a media player.
+  let mdPkg = lower(md.package ?? "")
+  let mdApp = lower(trim(md.app ?? ""))
+  let mdTitleStr = trim(md.title ?? "")
+  let mdArtistStr = trim(md.artist ?? "")
+  let hasMediaMeta = mdTitleStr != "" || mdArtistStr != ""
+  let isCallSession =
+    contains(mdPkg, "telecom") ||
+    contains(mdPkg, "incallui") ||
+    mdPkg == "com.android.phone" ||
+    mdApp == "phone calls" ||
+    (lower(mdTitleStr) == "phone calls" && mdArtistStr == "") ||
+    (contains(mdPkg, "dialer") && !hasMediaMeta)
+  let hasMedia = md != null && md.available == true && !isCallSession && (hasMediaMeta || (md.playing == true && mdApp != ""))
+  let hasMediaAppIcon = (md.package ?? "") != "" && any(apps ?? [], a => a.package == md.package)
+  let trackKey = mdTitleStr != "" ? mdTitleStr : mdArtistStr
+  let mediaTitle = mdTitleStr != "" ? mdTitleStr : (mdArtistStr != "" ? mdArtistStr : (md.app ?? "playing"))
+  let mediaSub = (mdTitleStr != "" ? [md.artist, md.album] : [md.album]).filter(x => trim(x ?? "") != "").join(" · ")
+  let dur = num(md.duration, 0)
+  let pos = dur > 0 ? clamp(num(md.position, 0), 0, dur) : num(md.position, 0)
+  let mediaActions = md.actions ?? []
+  let favAction = find(mediaActions, a => !contains(lower(a.title ?? ""), "dislike") && (contains(lower(a.title ?? ""), "fav") || contains(lower(a.title ?? ""), "like") || contains(lower(a.title ?? ""), "heart")))
+  let favTitle = lower(favAction.title ?? "")
+  let favServerActive = favAction != null && (contains(favTitle, "unfav") || contains(favTitle, "unlike") || contains(favTitle, "liked") || contains(favTitle, "favorited") || contains(favTitle, "remove"))
+  let hearted = favTrack != "" && favTrack == trackKey ? favOn : favServerActive
+  let otherActions = mediaActions.filter(a => trim(a.title ?? "") != "" && (favAction == null || a.id != favAction.id))
+
+  // Audio output label & icon.
+  let outIsSpeaker = (v.output.type ?? "speaker") == "speaker"
+  let outIcon = outIsSpeaker ? icSpeaker : icHeadphones
+  let outName = v.output.name ?? v.output.type ?? "speaker"
+  let outLabel = v.output.battery != null ? "${outName} · ${v.output.battery}%" : outName
+
+  // Filter out media transport notifications & recently dismissed items.
+  let notifList = (n.items ?? []).filter(i =>
+    !any(dismissed, d => d.k == i.key && now - d.t < 5) &&
+    !(i.package == "com.android.systemui" && contains(lower(i.title ?? ""), "mediaongoingactivity")) &&
+    !(hasMedia && (i.package ?? "") != "" && i.package == md.package && (!i.clearable || (!any(i.actions ?? [], a => a.reply == true) && any(i.actions ?? [], a => lower(trim(a.title ?? "")) == "play" || lower(trim(a.title ?? "")) == "pause")))) &&
+    !(!i.clearable && !any(i.actions ?? [], a => a.reply == true) && any(i.actions ?? [], a => lower(trim(a.title ?? "")) == "play" || lower(trim(a.title ?? "")) == "pause") && any(i.actions ?? [], a => contains(lower(a.title ?? ""), "previous") || contains(lower(a.title ?? ""), "next") || contains(lower(a.title ?? ""), "rewind") || contains(lower(a.title ?? ""), "fast-forward") || contains(lower(a.title ?? ""), "fast forward") || contains(lower(a.title ?? ""), "skip") || contains(lower(a.title ?? ""), "shuffle") || contains(lower(a.title ?? ""), "repeat")))
+  )
+  let clearable = count(notifList, i => i.clearable)
+  let notifApps = reduce(notifList, (acc, i) => any(acc, x => x == (i.app ?? "")) || (i.app ?? "") == "" ? acc : acc + [i.app], [])
+  let activeFilter = appFilter != "" && any(notifList, i => i.app == appFilter) ? appFilter : ""
+  let shownNotifs = activeFilter == "" ? notifList : notifList.filter(i => i.app == activeFilter)
+
+  component Control(kind, big = false) {
+    Box {
+      size: big ? 46 : 38
+      radius: big ? 23 * corners : 8 * corners
+      background: big ? accent : ctrlBg
+      border: 1
+      borderColor: big ? accent : glassEdge
+      align: center
+      onTap: { haptic("light"); media(kind) }
+      Canvas {
+        let cx = width / 2
+        let cy = height / 2
+        let d = min(width, height)
+        if kind == "toggle" {
+          if md.playing == true {
+            rect(cx - d * 0.14, cy - d * 0.18, d * 0.1, d * 0.36, radius: d * 0.03, fill: background)
+            rect(cx + d * 0.04, cy - d * 0.18, d * 0.1, d * 0.36, radius: d * 0.03, fill: background)
+          } else {
+            path([[cx - d * 0.11, cy - d * 0.2], [cx + d * 0.2, cy], [cx - d * 0.11, cy + d * 0.2]], closed: true, fill: background)
+          }
+        } else {
+          let dir = kind == "next" ? 1 : -1
+          path([[cx - d * 0.18 * dir, cy - d * 0.19], [cx + d * 0.09 * dir, cy], [cx - d * 0.18 * dir, cy + d * 0.19]], closed: true, fill: foreground)
+          rect(dir > 0 ? cx + d * 0.09 : cx - d * 0.16, cy - d * 0.19, d * 0.07, d * 0.38, radius: d * 0.02, fill: foreground)
+        }
+      }
+    }
+  }
+
+  component Bars() {
+    Canvas {
+      width: 14
+      height: 12
+      for i in range(3) {
+        let h = 3 + (sin(time * (5 + i * 1.7) + i * 2) * 0.5 + 0.5) * (height - 3)
+        rect(i * 5, height - h, 3, h, radius: 1, color: accent)
+      }
+    }
+  }
+
+  component TrackClock(s) {
+    Row {
+      let sec = max(0, floor(s ?? 0))
+      let h = floor(sec / 3600)
+      let m = floor((sec % 3600) / 60)
+      let r = floor(sec % 60)
+      Text {
+        text: s == null ? "" : (h > 0 ? "${h}:${pad(m, 2, "0")}:${pad(r, 2, "0")}" : "${m}:${pad(r, 2, "0")}")
+        style: small
+        color: subText
+        font: mono
+        maxLines: 1
+      }
+    }
+  }
+
+  component Art(src, pkg, d) {
+    Box {
+      size: d
+      radius: 8 * corners
+      clip: true
+      border: 1
+      borderColor: glassEdge
+      align: center
+      onTap: media("open")
+      if src != null {
+        Image { src: src; fit: cover; fill: true }
+      } else {
+        Canvas {
+          rect(0, 0, width, height, fill: linear(0, 0, width, height, [alpha(accent, 0.55), alpha(magenta, 0.35)]))
+          text("♪", width / 2, height / 2, size: d * 0.45, align: center, color: alpha(foreground, 0.85))
+        }
+      }
+      if (pkg ?? "") != "" {
+        Box {
+          align: bottomEnd
+          fill: true
+          padding: 3
+          Box {
+            size: 18
+            radius: 4 * corners
+            clip: true
+            background: alpha(background, 0.88)
+            align: center
+            Image { src: "app:${pkg}"; size: 14; radius: 3 * corners }
+          }
+        }
+      }
+    }
+  }
+
+  component LevelsCard() {
+    Column {
+      fill: width
+      gap: 8
+      padding: [12, 10]
+      frost: cardFrost
+      background: cardBg
+      border: cardBorder
+      borderColor: glassEdge
+      radius: 8 * corners
+
+      Row {
+        fill: width
+        align: center
+        gap: 6
+        Row {
+          weight: 1
+          align: center
+          gap: 6
+          Image { src: icVolume; size: 15; tint: accent }
+          Text { text: "volume level"; style: label; color: subText; bold: true; maxLines: 1 }
+        }
+        if v.output.type == "bluetooth" && v.output.granted == false {
+          Text {
+            text: "bt %"
+            style: small
+            color: accent
+            padding: [8, 4]
+            radius: 5 * corners
+            border: 1
+            borderColor: alpha(accent, 0.55)
+            background: pillBg
+            onTap: { haptic("light"); volume("request") }
+          }
+        }
+        Row {
+          align: center
+          gap: 5
+          padding: [8, 4]
+          radius: 5 * corners
+          border: 1
+          borderColor: alpha(accent, 0.55)
+          background: pillBg
+          onTap: { haptic("light"); settings("output") }
+          Image { src: outIcon; size: 13; tint: accent }
+          Text { text: outLabel; style: small; color: accent; bold: true; maxLines: 1 }
+        }
+        Row {
+          align: center
+          gap: 3
+          padding: [8, 4]
+          radius: 5 * corners
+          border: 1
+          borderColor: glassEdge
+          background: ctrlBg
+          onTap: { haptic("light"); showStreams = !showStreams }
+          Text { text: showStreams ? "less" : "more"; style: small; color: subText }
+          Image { src: icChevron; size: 14; tint: subText; rotation: showStreams ? 180 : 0 }
+        }
+      }
+
+      Row {
+        fill: width
+        align: center
+        gap: 6
+        Box {
+          size: 32
+          radius: 6 * corners
+          background: v.muted ? alpha(red, 0.22) : ctrlBg
+          border: 1
+          borderColor: v.muted ? alpha(red, 0.65) : glassEdge
+          align: center
+          onTap: { haptic("light"); volume("toggle") }
+          Image { src: v.muted ? icMute : icVolume; size: 16; tint: v.muted ? red : accent }
+        }
+        Box {
+          size: 30
+          radius: 6 * corners
+          background: ctrlBg
+          border: 1
+          borderColor: glassEdge
+          align: center
+          onTap: { haptic("light"); volume("down") }
+          Image { src: icMinus; size: 14; tint: subText; label: "volume down" }
+        }
+        Slider { value: v.muted ? 0 : v.level; step: 100 / (v.steps ?? 15); live: true; color: accent; track: alpha(foreground, 0.16); weight: 1; onChange: volume(value) }
+        Box {
+          size: 30
+          radius: 6 * corners
+          background: ctrlBg
+          border: 1
+          borderColor: glassEdge
+          align: center
+          onTap: { haptic("light"); volume("up") }
+          Image { src: icPlus; size: 14; tint: subText; label: "volume up" }
+        }
+        Text { text: v.muted ? "mute" : "${v.level}%"; color: v.muted ? red : orange; width: 38; align: end; style: small; bold: true }
+      }
+
+      if showStreams {
+        Spacer { height: 1; fill: width; background: alpha(foreground, 0.12) }
+        if v.ring != null {
+          Row {
+            fill: width
+            align: center
+            gap: 8
+            Image { src: icRing; size: 15; tint: subText }
+            Text { text: "ring"; width: 42; style: small; color: subText }
+            Slider { value: v.ring.muted ? 0 : v.ring.level; step: 100 / (v.ring.steps ?? 15); live: true; color: accent; track: alpha(foreground, 0.16); weight: 1; onChange: volume(value, "ring") }
+            Text { text: v.ring.muted ? "mute" : "${v.ring.level}%"; color: subText; width: 38; align: end; style: small }
+          }
+        }
+        if v.notification != null {
+          Row {
+            fill: width
+            align: center
+            gap: 8
+            Image { src: icBell; size: 15; tint: subText }
+            Text { text: "notif"; width: 42; style: small; color: subText }
+            Slider { value: v.notification.muted ? 0 : v.notification.level; step: 100 / (v.notification.steps ?? 15); live: true; color: accent; track: alpha(foreground, 0.16); weight: 1; onChange: volume(value, "notification") }
+            Text { text: v.notification.muted ? "mute" : "${v.notification.level}%"; color: subText; width: 38; align: end; style: small }
+          }
+        }
+        if v.alarm != null {
+          Row {
+            fill: width
+            align: center
+            gap: 8
+            Image { src: icAlarm; size: 15; tint: subText }
+            Text { text: "alarm"; width: 42; style: small; color: subText }
+            Slider { value: v.alarm.muted ? 0 : v.alarm.level; step: 100 / (v.alarm.steps ?? 15); live: true; color: accent; track: alpha(foreground, 0.16); weight: 1; onChange: volume(value, "alarm") }
+            Text { text: v.alarm.muted ? "mute" : "${v.alarm.level}%"; color: subText; width: 38; align: end; style: small }
+          }
+        }
+        if m.brightness != null {
+          Row {
+            fill: width
+            align: center
+            gap: 8
+            padding: [0, 2]
+            onTap: { haptic("light"); settings("display") }
+            Image { src: icSun; size: 15; tint: yellow }
+            Text { text: "screen"; width: 42; style: small; color: subText }
+            Progress { fill: width; value: m.brightness; max: 100; color: yellow; track: alpha(foreground, 0.16); height: 4; weight: 1 }
+            Text { text: m.autoBrightness ? "${m.brightness}% · auto" : "${m.brightness}%"; style: small; color: subText }
+          }
+        }
+      }
+
+      if ap.connected {
+        Row {
+          fill: width
+          align: center
+          gap: 8
+          padding: [10, 7]
+          radius: 6 * corners
+          background: ctrlBg
+          border: 1
+          borderColor: glassEdge
+          Image { src: icHeadphones; size: 16; tint: accent }
+          Text { text: ap.model ?? ap.name ?? "AirPods"; style: small; bold: true; color: foreground; maxLines: 1; weight: 1 }
+          if ap.headset != null {
+            Text { text: "${ap.headset.level}%"; style: small; color: ap.headset.charging ? green : subText }
+          } else {
+            if ap.left != null { Text { text: "L ${ap.left.level}%"; style: small; color: ap.left.charging ? green : subText } }
+            if ap.right != null { Text { text: "R ${ap.right.level}%"; style: small; color: ap.right.charging ? green : subText } }
+            if ap.case != null { Text { text: "C ${ap.case.level}%"; style: small; color: ap.case.charging ? green : subText } }
+          }
+          if ap.mode != null {
+            Text {
+              text: ap.mode
+              style: small
+              color: ap.mode == "off" ? subText : accent
+              padding: [8, 4]
+              radius: 5 * corners
+              border: 1
+              borderColor: ap.mode == "off" ? glassEdge : alpha(accent, 0.55)
+              background: pillBg
+              onTap: { haptic("light"); airpods("next") }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  component PlayerCard() {
+    if hasMedia {
+      Column {
+        fill: width
+        gap: 8
+        padding: [12, 10]
+        frost: cardFrost
+        background: cardBg
+        border: cardBorder
+        borderColor: md.playing == true ? alpha(accent, 0.65) : glassEdge
+        radius: 8 * corners
+
+        Row {
+          fill: width
+          align: center
+          gap: 6
+          if hasMediaAppIcon {
+            Image { src: "app:${md.package}"; size: 16; radius: 3 * corners }
+          } else {
+            Image { src: icMusic; size: 15; tint: accent }
+          }
+          if md.playing == true {
+            Bars { }
+          }
+          Text { text: lower(md.app ?? "media"); style: label; color: md.playing == true ? accent : subText; bold: true; maxLines: 1; weight: 1 }
+          if (md.speed != null && md.speed != 1) || (dur >= 600 && md.canSeek == true) {
+            Text {
+              text: "${round(md.speed ?? 1, 2)}×"
+              style: small
+              color: (md.speed ?? 1) != 1 ? accent : subText
+              padding: [7, 3]
+              radius: 5 * corners
+              border: 1
+              borderColor: (md.speed ?? 1) != 1 ? alpha(accent, 0.55) : glassEdge
+              background: pillBg
+              onTap: {
+                haptic("light")
+                let cur = md.speed ?? 1
+                media("speed", cur < 1.2 ? 1.25 : (cur < 1.4 ? 1.5 : (cur < 1.9 ? 2 : 1)))
+              }
+            }
+          }
+          Row {
+            align: center
+            gap: 4
+            padding: [7, 3]
+            radius: 5 * corners
+            border: 1
+            borderColor: glassEdge
+            background: ctrlBg
+            onTap: { haptic("light"); settings("output") }
+            Image { src: outIcon; size: 12; tint: subText }
+            Text { text: outLabel; style: small; color: subText; maxLines: 1 }
+          }
+        }
+
+        Row {
+          fill: width
+          align: center
+          gap: 12
+          Art { src: md.art; pkg: hasMediaAppIcon ? md.package : null; d: 60 }
+          Column {
+            gap: 3
+            weight: 1
+            onTap: media("open")
+            Text { text: mediaTitle; bold: true; color: foreground; maxLines: 2 }
+            if mediaSub != "" {
+              Text { text: mediaSub; style: small; color: subText; maxLines: 2 }
+            }
+          }
+          if favAction != null {
+            Box {
+              size: 36
+              radius: 18 * corners
+              background: hearted ? alpha(red, 0.25) : ctrlBg
+              border: 1
+              borderColor: hearted ? alpha(red, 0.7) : glassEdge
+              align: center
+              onTap: {
+                haptic("light")
+                let cur = hearted
+                favTrack = trackKey
+                favOn = !cur
+                media("action", favAction.id)
+              }
+              Image { src: hearted ? icHeart : icHeartOutline; size: 18; tint: hearted ? red : subText; label: favAction.title ?? "favorite" }
+            }
+          }
+        }
+
+        if dur > 0 {
+          Column {
+            fill: width
+            gap: 2
+            if md.canSeek == true {
+              Slider { value: pos; max: dur; color: accent; track: alpha(foreground, 0.16); onChange: media("seek", value) }
+            } else {
+              Progress { fill: width; value: pos; max: dur; color: accent; track: alpha(foreground, 0.16); height: 4; animate value: tween(900ms, "linear") }
+            }
+            Row {
+              fill: width
+              align: center
+              TrackClock { s: pos }
+              Spacer { weight: 1 }
+              TrackClock { s: dur }
+            }
+          }
+        }
+
+        Row {
+          fill: width
+          align: center
+          justify: spaceEvenly
+          gap: 8
+          Control { kind: "previous" }
+          if md.canSeek == true && dur > 0 {
+            Text {
+              text: "-15s"
+              style: small
+              color: subText
+              padding: [10, 7]
+              radius: 7 * corners
+              background: ctrlBg
+              border: 1
+              borderColor: glassEdge
+              onTap: { haptic("light"); media("seek", max(0, pos - 15)) }
+            }
+          }
+          Control { kind: "toggle"; big: true }
+          if md.canSeek == true && dur > 0 {
+            Text {
+              text: "+15s"
+              style: small
+              color: subText
+              padding: [10, 7]
+              radius: 7 * corners
+              background: ctrlBg
+              border: 1
+              borderColor: glassEdge
+              onTap: { haptic("light"); media("seek", min(dur, pos + 15)) }
+            }
+          }
+          Control { kind: "next" }
+        }
+
+        if len(otherActions) > 0 {
+          Row {
+            fill: width
+            scroll: true
+            gap: 6
+            for a in otherActions key a.id {
+              Text {
+                text: lower(a.title)
+                style: small
+                color: accent
+                padding: [10, 5]
+                radius: 5 * corners
+                border: 1
+                borderColor: alpha(accent, 0.5)
+                background: pillBg
+                maxLines: 1
+                onTap: { haptic("light"); media("action", a.id) }
+              }
+            }
+          }
+        }
+      }
+    } else {
+      Row {
+        fill: width
+        align: center
+        gap: 12
+        padding: [12, 10]
+        frost: cardFrost
+        background: cardBg
+        border: cardBorder
+        borderColor: glassEdge
+        radius: 8 * corners
+        Art { src: null; pkg: null; d: 48 }
+        Column {
+          weight: 1
+          gap: 2
+          Text { text: "nothing playing"; bold: true; color: foreground }
+          Text { text: md.available == false ? "allow notification access below to control media" : "start music or a podcast in any app"; style: small; color: subText; maxLines: 2 }
+        }
+      }
+    }
+  }
+
+  component NotificationCard(item, full = false) {
+    Column {
+      fill: width
+      gap: 8
+      padding: [12, 11]
+      frost: cardFrost
+      background: cardBg
+      border: cardBorder
+      borderColor: glassEdge
+      radius: 8 * corners
+      onLongPress: {
+        if item.clearable {
+          haptic("medium")
+          dismissed = dismissed + [{k: item.key, t: now}]
+          notification("dismiss", item.key)
+        }
+      }
+
+      Row {
+        fill: width
+        align: center
+        gap: 8
+        onTap: notification("open", item.key)
+        if (item.icon ?? "") != "" && any(apps ?? [], a => a.package == item.package) {
+          Image { src: item.icon; size: 22; radius: 5 * corners; label: item.app }
+        } else {
+          Box {
+            size: 22
+            radius: 5 * corners
+            background: pillBg
+            border: 1
+            borderColor: alpha(accent, 0.55)
+            align: center
+            Text { text: (item.app ?? "") != "" ? upper(sub(item.app, 0, 1)) : "?"; style: small; color: accent; bold: true; align: center }
+          }
+        }
+        Row {
+          weight: 1
+          gap: 6
+          align: center
+          Text { text: item.app ?? ""; style: label; color: subText; maxLines: 1 }
+          if item.profile != null {
+            Row {
+              align: center
+              gap: 3
+              padding: [5, 2]
+              radius: 4 * corners
+              border: 1
+              borderColor: alpha(accent, 0.5)
+              background: pillBg
+              Image { src: icWork; size: 11; tint: accent }
+              Text { text: item.profile; style: small; color: accent; maxLines: 1 }
+            }
+          }
+        }
+        Text { text: item.time == null ? "" : fmtAgo(min(item.time, now), now); style: small; color: dimText; maxLines: 1 }
+        if item.clearable {
+          Box {
+            size: 26
+            radius: 5 * corners
+            background: ctrlBg
+            border: 1
+            borderColor: glassEdge
+            align: center
+            onTap: {
+              haptic("light")
+              dismissed = dismissed + [{k: item.key, t: now}]
+              notification("dismiss", item.key)
+            }
+            Image { src: icClose; size: 14; tint: subText; label: "dismiss" }
+          }
+        } else {
+          Text {
+            text: "pinned"
+            style: small
+            color: subText
+            padding: [6, 2]
+            radius: 4 * corners
+            border: 1
+            borderColor: glassEdge
+            maxLines: 1
+          }
+        }
+      }
+
+      Column {
+        fill: width
+        gap: 2
+        onTap: notification("open", item.key)
+        if (item.title ?? "") != "" {
+          Text { text: item.title; bold: true; color: foreground; maxLines: full ? 3 : 2 }
+        }
+        if (item.text ?? "") != "" {
+          Text { text: item.text; style: small; color: subText; maxLines: full ? 10 : 3 }
+        }
+      }
+
+      if len(item.actions ?? []) > 0 {
+        Flow {
+          fill: width
+          gap: 6
+          for a, i in item.actions {
+            if trim(a.title ?? "") != "" {
+              Text {
+                text: lower(a.title ?? "")
+                style: small
+                color: accent
+                padding: [10, 5]
+                radius: 5 * corners
+                border: 1
+                borderColor: alpha(accent, 0.5)
+                background: pillBg
+                maxLines: 1
+                onTap: {
+                  haptic("light")
+                  if a.reply {
+                    replyText = ""
+                    replying = replying == item.key ? "" : item.key
+                  } else {
+                    notification("action", item.key, i)
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+
+      if replying == item.key {
+        Row {
+          fill: width
+          align: center
+          gap: 6
+          Box {
+            weight: 1
+            padding: [10, 4]
+            radius: 6 * corners
+            background: background
+            border: 1
+            borderColor: alpha(accent, 0.65)
+            Input {
+              fill: width
+              underline: false
+              placeholder: "reply to ${(item.title ?? "") != "" ? item.title : ((item.app ?? "") != "" ? item.app : "notification")}…"
+              focus: true
+              clear: true
+              onChange: replyText = value
+              onSubmit: {
+                if trim(value) != "" {
+                  haptic("light")
+                  notification("reply", item.key, value)
+                  replying = ""
+                  replyText = ""
+                }
+              }
+            }
+          }
+          Box {
+            size: 36
+            radius: 6 * corners
+            background: accent
+            align: center
+            onTap: {
+              if trim(replyText) != "" {
+                haptic("light")
+                notification("reply", item.key, replyText)
+                replying = ""
+                replyText = ""
+              }
+            }
+            Image { src: icSend; size: 17; tint: background; label: "send" }
+          }
+        }
+      }
+    }
+  }
+
+  component NotificationsSection(full = false) {
+    Column {
+      fill: width
+      gap: 10
+
+      if !n.available {
+        Column {
+          fill: width
+          gap: 8
+          padding: [14, 12]
+          frost: cardFrost
+          background: cardBg
+          border: cardBorder
+          borderColor: alpha(accent, 0.55)
+          radius: 8 * corners
+          Row {
+            fill: width
+            align: center
+            gap: 8
+            Image { src: icBell; size: 17; tint: accent }
+            Text { text: "notifications & media"; style: label; color: foreground }
+          }
+          Text { text: "Allow notification access so this page can show your notifications and what's playing."; style: small; color: subText }
+          Row {
+            fill: width
+            padding: [0, 2]
+            Text {
+              text: "allow notification access"
+              style: small
+              bold: true
+              color: background
+              padding: [12, 7]
+              radius: 6 * corners
+              background: accent
+              onTap: notification("open", "")
+            }
+          }
+        }
+      } else {
+        Row {
+          fill: width
+          align: center
+          gap: 6
+          if full {
+            Box {
+              size: 30
+              radius: 7 * corners
+              frost: cardFrost
+              border: cardBorder
+              borderColor: glassEdge
+              background: pillBg
+              align: center
+              onTap: { haptic("light"); view = "hub" }
+              Image { src: icBack; size: 16; tint: accent; label: "back" }
+            }
+          } else {
+            Image { src: icBell; size: 18; tint: accent }
+          }
+          Text { text: "notifications"; fontSize: full ? 20 : 18; bold: true; color: accent; maxLines: 1 }
+          if len(notifList) > 0 {
+            Text {
+              text: "${len(notifList)}"
+              style: small
+              bold: true
+              color: accent
+              padding: [7, 2]
+              radius: 10 * corners
+              border: 1
+              borderColor: alpha(accent, 0.55)
+              background: pillBg
+              maxLines: 1
+            }
+          }
+          Spacer { weight: 1 }
+          if snoozedUntil > now {
+            Text { text: snoozeLeft >= 60 ? "1h" : "${snoozeLeft}m"; style: small; color: subText; maxLines: 1 }
+            Row {
+              align: center
+              gap: 4
+              padding: [8, 5]
+              radius: 6 * corners
+              frost: cardFrost
+              border: cardBorder
+              borderColor: alpha(accent, 0.65)
+              background: pillBg
+              onTap: { haptic("light"); notification("unsnoozeAll"); snoozedUntil = 0; dismissed = [] }
+              Image { src: icSnooze; size: 13; tint: accent }
+              Text { text: "unsnooze"; style: small; bold: true; color: accent; maxLines: 1 }
+            }
+          } else if clearable > 0 {
+            Row {
+              align: center
+              gap: 4
+              padding: [8, 5]
+              radius: 6 * corners
+              frost: cardFrost
+              border: cardBorder
+              borderColor: glassEdge
+              background: pillBg
+              onTap: {
+                haptic("light")
+                dismissed = dismissed + notifList.filter(i => i.clearable).map(i => {k: i.key, t: now})
+                notification("snoozeAll", 3600)
+                snoozedUntil = now + 3600
+              }
+              Image { src: icSnooze; size: 13; tint: subText }
+              Text { text: "1h"; style: small; color: subText; maxLines: 1 }
+            }
+            Row {
+              align: center
+              gap: 4
+              padding: [8, 5]
+              radius: 6 * corners
+              border: 1
+              borderColor: accent
+              background: accent
+              onTap: {
+                haptic("medium")
+                dismissed = dismissed + notifList.filter(i => i.clearable).map(i => {k: i.key, t: now})
+                notification("clear")
+              }
+              Image { src: icTrash; size: 13; tint: background }
+              Text { text: full ? "clear all" : "clear"; style: small; bold: true; color: background; maxLines: 1 }
+            }
+          }
+          if !full && !twoCol {
+            Box {
+              size: 28
+              radius: 6 * corners
+              frost: cardFrost
+              border: cardBorder
+              borderColor: glassEdge
+              background: pillBg
+              align: center
+              onTap: { haptic("light"); view = "notifications" }
+              Image { src: icExpand; size: 13; tint: subText; label: "expand" }
+            }
+          }
+        }
+
+        if len(notifApps) > 1 {
+          Row {
+            fill: width
+            scroll: true
+            gap: 6
+            Text {
+              text: "all (${len(notifList)})"
+              style: small
+              color: activeFilter == "" ? background : subText
+              bold: activeFilter == ""
+              padding: [10, 4]
+              radius: 6 * corners
+              border: 1
+              borderColor: activeFilter == "" ? accent : glassEdge
+              background: activeFilter == "" ? accent : pillBg
+              maxLines: 1
+              onTap: { haptic("light"); appFilter = "" }
+            }
+            for appName in notifApps key appName {
+              let isSel = activeFilter == appName
+              Text {
+                text: "${lower(appName)} (${count(notifList, i => i.app == appName)})"
+                style: small
+                color: isSel ? background : foreground
+                bold: isSel
+                padding: [10, 4]
+                radius: 6 * corners
+                border: 1
+                borderColor: isSel ? accent : glassEdge
+                background: isSel ? accent : pillBg
+                maxLines: 1
+                onTap: { haptic("light"); appFilter = isSel ? "" : appName }
+              }
+            }
+          }
+        }
+
+        if len(shownNotifs) == 0 {
+          Row {
+            fill: width
+            align: center
+            gap: 8
+            padding: [14, 12]
+            frost: cardFrost
+            background: cardBg
+            border: cardBorder
+            borderColor: glassEdge
+            radius: 8 * corners
+            Image { src: snoozedUntil > now ? icSnooze : icBell; size: 15; tint: subText }
+            Text { text: snoozedUntil > now ? "notifications snoozed" : "all clear"; style: small; color: subText; weight: 1 }
+          }
+        } else {
+          for item in shownNotifs key item.key {
+            NotificationCard { item: item; full: full || twoCol }
+          }
+        }
+      }
+    }
+  }
+
+  component MediaHeader() {
+    Row {
+      fill: width
+      align: center
+      gap: 6
+      Image { src: icMusic; size: 18; tint: accent }
+      Text { text: "music & volume"; fontSize: 18; bold: true; color: accent; maxLines: 1 }
+    }
+  }
+
+  // Full-screen face layout: single scrollable column on phones, two columns when unfolded / wide.
+  if twoCol {
+    Row {
+      fill: true
+      gap: 14
+      padding: [16, 12, 16, 0]
+
+      Column {
+        weight: 1
+        fill: height
+        scroll: true
+        gap: 10
+        MediaHeader { }
+        LevelsCard { }
+        PlayerCard { }
+        Spacer { height: screenInset }
+      }
+
+      Column {
+        weight: 1
+        fill: height
+        scroll: true
+        gap: 10
+        NotificationsSection { full: false }
+        Spacer { height: screenInset }
+      }
+    }
+  } else if view == "notifications" {
+    Column {
+      fill: true
+      scroll: true
+      gap: 10
+      padding: [14, 10, 14, 0]
+      NotificationsSection { full: true }
+      Spacer { height: screenInset }
+    }
+  } else {
+    Column {
+      fill: true
+      scroll: true
+      gap: 10
+      padding: [14, 10, 14, 0]
+      MediaHeader { }
+      LevelsCard { }
+      PlayerCard { }
+      Spacer { height: 1; fill: width; background: alpha(foreground, 0.14) }
+      NotificationsSection { full: false }
+      Spacer { height: screenInset }
+    }
+  }
+}

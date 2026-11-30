@@ -1,0 +1,5 @@
+# The tile, then the screen's game, stats and schedule tabs.
+wait = 0
+screen = true; screenTab = "game"
+screenTab = "stats"
+screenTab = "schedule"

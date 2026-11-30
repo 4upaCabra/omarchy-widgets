@@ -1,0 +1,3 @@
+# The tile, then the screen: the chapter of the verse on the tile.
+wait = 0
+screen = true

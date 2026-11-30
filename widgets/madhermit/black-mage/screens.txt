@@ -1,0 +1,5 @@
+# The tile, then the screen's omen, status and shop tabs.
+wait = 0
+screen = true; tab = "omen"
+tab = "status"
+tab = "shop"

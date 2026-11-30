@@ -1,0 +1,3 @@
+# The tile, then the screen: a session running, the tasks, today's goal and the week's sessions.
+wait = 0
+screen = true

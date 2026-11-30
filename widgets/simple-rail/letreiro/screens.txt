@@ -1,0 +1,3 @@
+# The tile, then the screen: the sign's editor.
+wait = 0
+screen = true; cheia = false

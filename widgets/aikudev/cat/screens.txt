@@ -1,0 +1,3 @@
+# The tile, then the screen: the cat and its settings.
+wait = 0
+screen = true

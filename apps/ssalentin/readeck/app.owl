@@ -2,7 +2,7 @@ app "readeck" {
   edge: true
   statusBar: true
 
-  meta { owl: 18; description: "A Readeck client for a server or an export: lists, labels, search, a reader with pictures, notes and bulk changes. Summary and tidy-up use Claude Code, which sends the text to Anthropic"; version: "2.4.2"; license: "MIT"; category: "news" }
+  meta { owl: 18; description: "A Readeck client for a server or an export: lists, labels, search, a reader with pictures, notes and bulk changes. Summary and tidy-up use Claude Code, which sends the text to Anthropic"; version: "2.4.3"; license: "MIT"; category: "news" }
 
   title: ""
   back: readId != "" || showMenu || showSearch || showAdd || picking || view == "setup" || view == "all" || label != ""
@@ -3464,6 +3464,8 @@ echo ready""") every 1h
                   text: newUrl
                   placeholder: "https://… save a link"
                   weight: 1
+                  // Focused as + opens it, so the keyboard is up at once.
+                  focus: true
                   onChange: newUrl = value
                   onSubmit: {
                     let u = trim(value)
@@ -3476,7 +3478,10 @@ echo ready""") every 1h
                     }
                   }
                 }
-                Box {
+                // A Text, not a Box: a Box beside a weighted Input takes the whole row
+                // and leaves the field no width at all.
+                Text {
+                  text: "Save"; font: sans; fontSize: 13; fontWeight: 700; color: background; maxLines: 1
                   padding: [14, 9]
                   radius: 8 * corners
                   background: accent
@@ -3490,7 +3495,6 @@ echo ready""") every 1h
                       haptic()
                     }
                   }
-                  Text { text: "Save"; font: sans; fontSize: 13; fontWeight: 700; color: background; maxLines: 1 }
                 }
               }
             }

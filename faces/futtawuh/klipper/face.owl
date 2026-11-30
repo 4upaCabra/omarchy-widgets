@@ -1,14 +1,26 @@
 face "klipper" {
   // Klipper / Moonraker printer monitor, a port of the "3D PrinterMon minimal" Plasma plasmoid.
   // Data comes from the bridge below, a small Python script run in Linux (Moonraker is plain ws:// and http:// on the LAN).
-  meta { owl: 23; description: "Klipper 3D printer monitor over Moonraker: temperatures, print status, fans, MCU load, sensors, output pins and macros"; version: "1.2"; license: "MIT"; category: "home" }
+  meta { owl: 23; description: "Klipper 3D printer monitor over Moonraker: temperatures, print status, fans, MCU load, sensors, output pins and macros"; version: "1.3"; license: "MIT"; category: "home" }
   requires { pacman: ["python", "python-websockets"] }
 
   state ip = "" persist
   state port = 7125 persist
   state nonce = 0          // bumped by refresh, restarts the bridge
   state sent = null        // the answer to the last gcode sent
+  state sentName = null    // the last gcode sent, shown in the status bar for a few seconds
+  state sentAt = 0         // when it was sent, or when an error came back for it
   state egg = false
+  state layout = "cards" persist   // "cards": a frame per section; "full": everything in one frame
+  state settings = false           // the settings section under the header is open
+  state compact = false persist    // smaller text and tighter spacing
+  state graphs = true persist      // the graphs under fans, load and sensors
+  state showFans = true persist
+  state showLoad = true persist
+  state showTemps = true persist
+  state showPins = true persist
+  state showMacros = true persist
+  state webui = "" persist         // what tapping the status bar opens: "" is http://<ip>, a port, a host or a URL
 
   // The Moonraker bridge, run with python3 -c: discovers the printer's objects over HTTP, subscribes on its
   // WebSocket, merges the updates and prints one JSON line a second. With --gcode it sends a gcode script.
@@ -297,6 +309,7 @@ def main():
 if __name__ == "__main__":
     main()
 """
+  source now = clock every 1s
   source k = stream("python3 -c ${sh(bridge)} ${sh(ip)} ${int(port)} ${int(nonce)}") json
 
   let on = ip != "" && k.connected == true && k.ip == ip && k.port == port
@@ -323,6 +336,28 @@ if __name__ == "__main__":
   let win = alpha(background, max(tileOpacity, 0.75))
   let chip = alpha(foreground, 0.07)
 
+  // Layout: in "full" the outer column is the one frame, and the sections inside it go bare
+  let full = layout == "full"
+  let cardBg = full ? alpha(background, 0) : win
+  let cardFrost = full ? 0 : tileFrost
+  let cardBorder = full ? 0 : borderWidth
+
+  // Density: compact scales text by z and tightens the sections
+  let z = compact ? 0.85 : 1
+  let secPad = compact ? [10, 6] : [12, 10]
+  let graphH = compact ? 46 : 70
+
+  // The status bar's link: a bare port goes on the printer's ip, a host or URL is used as it is
+  let webIsPort = webui != "" && num(webui, -1) >= 0
+  let webTarget = webui == "" ? "http://${ip}" : webIsPort ? "http://${ip}:${int(num(webui, 80))}" : contains(webui, "://") ? webui : "http://${webui}"
+
+  // the status bar shows what was sent for 5 s; an error answer shows for another 5 s when it comes back
+  let sentShow = sentName != null && now - sentAt < 5
+  let sentErr = sent != null && trim(sent) != "" && !startsWith(trim(sent), "ok")
+  on sent {
+    if value != null && trim(value) != "" && !startsWith(trim(value), "ok") { sentAt = now }
+  }
+
   on k.state {
     // only a print that was running here finishes: a reconnect or restart goes from null to "complete" again
     if value != null && lower(value) == "complete" && (lower(old ?? "") == "printing" || lower(old ?? "") == "paused") {
@@ -338,10 +373,8 @@ if __name__ == "__main__":
     Row {
       gap: 6
       align: center
-      Text { text: "┤"; font: mono; color: border; fontSize: 12 }
-      Text { text: label; font: mono; bold: true; color: accent; fontSize: 11; letterSpacing: 1.5 }
-      Text { text: "├"; font: mono; color: border; fontSize: 12 }
-      Text { text: note; font: mono; color: muted; fontSize: 10; weight: 1; align: end; maxLines: 1 }
+      Text { text: label; font: mono; bold: true; color: accent; fontSize: 11 * z; letterSpacing: 1.5 }
+      Text { text: note; font: mono; color: muted; fontSize: 10 * z; weight: 1; align: end; maxLines: 1 }
     }
   }
 
@@ -349,9 +382,9 @@ if __name__ == "__main__":
     Row {
       gap: 7
       align: center
-      Text { text: "●"; font: mono; color: dot; fontSize: 8 }
-      Text { text: label; font: mono; color: muted; fontSize: 12; width: 76; maxLines: 1 }
-      Text { text: value; font: mono; color: tint; fontSize: 12; maxLines: 1; padding: [6, 2]; background: alpha(foreground, 0.07); radius: 3 * corners }
+      Text { text: "●"; font: mono; color: dot; fontSize: 8 * z }
+      Text { text: label; font: mono; color: muted; fontSize: 12 * z; width: 76 * z; maxLines: 1 }
+      Text { text: value; font: mono; color: tint; fontSize: 12 * z; maxLines: 1; padding: [6, 2]; background: alpha(foreground, 0.07); radius: 3 * corners }
     }
   }
 
@@ -362,8 +395,8 @@ if __name__ == "__main__":
       padding: [6, 2]
       background: alpha(foreground, 0.07)
       radius: 3 * corners
-      Text { text: "●"; font: mono; color: dot; fontSize: 7 }
-      Text { text: label; font: mono; fontSize: 10; maxLines: 1 }
+      Text { text: "●"; font: mono; color: dot; fontSize: 7 * z }
+      Text { text: label; font: mono; fontSize: 10 * z; maxLines: 1 }
     }
   }
 
@@ -380,9 +413,60 @@ if __name__ == "__main__":
     }
   }
 
+  // A thin line between sections in the full layout
+  component Rule() {
+    Box { height: 1; fill: width; background: alpha(border, 0.6) }
+  }
+
+  // The settings button: a gear drawn as teeth around a ring
+  component Gear(lit) {
+    Canvas {
+      size: 18
+      let c = width / 2
+      let col = lit ? accent : foreground
+      for i in range(8) {
+        rotate(i * 45, c, c) {
+          rect(c - 1.7, 0.5, 3.4, 4.5, radius: 0.8, fill: col)
+        }
+      }
+      circle(c, c, width * 0.3, stroke: col, width: 2.6)
+    }
+  }
+
+  // One option in settings, lit when it's on; act says what a tap does
+  component Opt(label, lit, act) {
+    Text {
+      text: label; font: mono; fontSize: 12 * z; padding: [10, 3]; radius: 3 * corners
+      color: lit ? accent : muted
+      background: lit ? alpha(accent, 0.18) : alpha(foreground, 0.07)
+      onTap: {
+        if act == "cards" { layout = "cards" }
+        else if act == "full" { layout = "full" }
+        else if act == "normal" { compact = false }
+        else if act == "compact" { compact = true }
+        else if act == "graphs" { graphs = !graphs }
+        else if act == "fans" { showFans = !showFans }
+        else if act == "load" { showLoad = !showLoad }
+        else if act == "temps" { showTemps = !showTemps }
+        else if act == "pins" { showPins = !showPins }
+        else if act == "macros" { showMacros = !showMacros }
+      }
+    }
+  }
+
+  // A settings row: a dot, a label, then its options
+  component SetRow(label) {
+    Row {
+      align: center
+      gap: 7
+      Text { text: "●"; font: mono; color: accent; fontSize: 8 * z }
+      Text { text: label; font: mono; color: muted; fontSize: 12 * z; width: 76 * z; maxLines: 1 }
+    }
+  }
+
   component Graph(series, colors, lo = 0, hi = 100) {
     Canvas {
-      height: 70
+      height: graphH
       fill: width
       let rng = max(hi - lo, 0.001)
       rect(0, 0, width, height, radius: 3 * corners, fill: alpha(foreground, 0.05))
@@ -402,39 +486,54 @@ if __name__ == "__main__":
   // ── layout ─────────────────────────────────────────────
   Column {
     fill: true
-    gap: 8
+    gap: 0
 
-    // ── header: name, refresh, ip ──
+   Column {
+    weight: 1
+    fill: width
+    gap: full ? 0 : 8
+    background: full ? win : alpha(background, 0)
+    frost: full ? tileFrost : 0
+    border: full ? borderWidth : 0
+    borderColor: on ? accent : border
+    radius: 8 * corners
+
+    // ── header: name, refresh, settings, ip ──
     Column {
       gap: 6
-      padding: [12, 10]
-      background: win
-      frost: tileFrost
-      border: borderWidth
+      padding: secPad
+      background: cardBg
+      frost: cardFrost
+      border: cardBorder
       borderColor: on ? accent : border
       radius: 8 * corners
       Row {
         align: center
         gap: 8
-        Text { text: "▌"; font: mono; color: accent; fontSize: 16 }
+        Text { text: "▌"; font: mono; color: accent; fontSize: 16 * z }
         Text {
           text: ip == "" ? "klipper" : ((k.ip == ip ? k.name : null) ?? "Fetching Printer Name...")
-          font: mono; bold: true; fontSize: 17; color: accent; weight: 1; maxLines: 1
+          font: mono; bold: true; fontSize: 17 * z; color: accent; weight: 1; maxLines: 1
           onLongPress: egg = !egg
         }
         Text {
-          text: "[ ↻ ]"; font: mono; color: foreground; fontSize: 13; padding: [6, 4]
-          onTap: { nonce = nonce + 1; sent = null }
+          text: "[ ↻ ]"; font: mono; color: foreground; fontSize: 13 * z; padding: [6, 4]
+          onTap: { nonce = nonce + 1; sent = null; sentName = null }
+        }
+        Box {
+          padding: [4, 4]
+          onTap: settings = !settings
+          Gear { lit: settings }
         }
       }
       if egg && contains(lower(k.name ?? ""), "vt") || egg && contains(lower(k.name ?? ""), "dent") {
-        Text { text: "  Trident is <3"; font: mono; color: magenta; fontSize: 11 }
+        Text { text: "  Trident is <3"; font: mono; color: magenta; fontSize: 11 * z }
       }
       Row {
         align: center
         gap: 7
-        Text { text: "●"; font: mono; color: on ? green : red; fontSize: 8 }
-        Text { text: "ip addr"; font: mono; color: muted; fontSize: 12; width: 76 }
+        Text { text: "●"; font: mono; color: on ? green : red; fontSize: 8 * z }
+        Text { text: "ip addr"; font: mono; color: muted; fontSize: 12 * z; width: 76 * z }
         Row {
           weight: 1
           align: center
@@ -444,12 +543,12 @@ if __name__ == "__main__":
           border: 1
           borderColor: alpha(foreground, 0.15)
           radius: 3 * corners
-          Text { text: "›"; font: mono; color: accent; fontSize: 13 }
+          Text { text: "›"; font: mono; color: accent; fontSize: 13 * z }
           Input {
             weight: 1
             text: ip == "" ? "" : (port == 7125 ? ip : "${ip}:${port}")
             placeholder: "printer ip[:port]…"
-            fontSize: 13
+            fontSize: 13 * z
             underline: false
             onSubmit: {
               if contains(value, ":") {
@@ -463,42 +562,111 @@ if __name__ == "__main__":
           }
         }
       }
+
+      // ── settings ──
+      if settings {
+        Column {
+          gap: 6
+          padding: [0, 6, 0, 2]
+          Head { label: "SETTINGS" }
+          Row {
+            align: center
+            gap: 6
+            SetRow { label: "layout" }
+            Opt { label: "cards"; lit: !full; act: "cards" }
+            Opt { label: "full"; lit: full; act: "full" }
+          }
+          Row {
+            align: center
+            gap: 6
+            SetRow { label: "density" }
+            Opt { label: "normal"; lit: !compact; act: "normal" }
+            Opt { label: "compact"; lit: compact; act: "compact" }
+          }
+          Row {
+            align: center
+            gap: 6
+            SetRow { label: "graphs" }
+            Opt { label: graphs ? "shown" : "hidden"; lit: graphs; act: "graphs" }
+          }
+          Row {
+            align: top
+            gap: 6
+            SetRow { label: "sections" }
+            Flow {
+              weight: 1
+              gap: 6
+              Opt { label: "fans"; lit: showFans; act: "fans" }
+              Opt { label: "load"; lit: showLoad; act: "load" }
+              Opt { label: "temps"; lit: showTemps; act: "temps" }
+              Opt { label: "pins"; lit: showPins; act: "pins" }
+              Opt { label: "macros"; lit: showMacros; act: "macros" }
+            }
+          }
+          Row {
+            align: center
+            gap: 6
+            SetRow { label: "web ui" }
+            Row {
+              weight: 1
+              align: center
+              gap: 4
+              padding: [8, 2]
+              background: chip
+              border: 1
+              borderColor: alpha(foreground, 0.15)
+              radius: 3 * corners
+              Text { text: "›"; font: mono; color: accent; fontSize: 13 * z }
+              Input {
+                weight: 1
+                text: webui
+                placeholder: "port, host or url (default http://ip)"
+                fontSize: 12 * z
+                underline: false
+                onSubmit: webui = trim(value)
+              }
+            }
+          }
+        }
+      }
     }
+
+    if full { Rule {} }
 
     // ── monitor ──
     Column {
       weight: 1
       scroll: true
       onPull: nonce = nonce + 1
-      gap: 8
+      gap: full ? 0 : 8
 
       if !on {
         Column {
           gap: 6
           padding: [12, 12]
-          background: win
-          frost: tileFrost
-          border: borderWidth
+          background: cardBg
+          frost: cardFrost
+          border: cardBorder
           borderColor: border
           radius: 8 * corners
           Head { label: "OFFLINE" }
           Text {
-            font: mono; fontSize: 12; color: muted
+            font: mono; fontSize: 12 * z; color: muted
             text: ip == "" ? "> enter the printer's ip above and press enter" : k == null ? "> starting bridge…" : k.error != "" && k.error != null ? "> ${k.error}" : "> connecting to ${ip}:${port}…"
           }
           if ip != "" && k.klippy != null && k.klippy != "ready" {
-            Text { text: "> klippy: ${k.klippy}"; font: mono; fontSize: 12; color: yellow }
+            Text { text: "> klippy: ${k.klippy}"; font: mono; fontSize: 12 * z; color: yellow }
           }
-          Text { text: "_"; font: mono; color: accent; fontSize: 12; opacity: 0.8 }
+          Text { text: "_"; font: mono; color: accent; fontSize: 12 * z; opacity: 0.8 }
         }
       } else {
         // TEMPERATURES
         Column {
           gap: 4
-          padding: [12, 10]
-          background: win
-          frost: tileFrost
-          border: borderWidth
+          padding: secPad
+          background: cardBg
+          frost: cardFrost
+          border: cardBorder
           borderColor: border
           radius: 8 * corners
           Head { label: "TEMPERATURES" }
@@ -507,13 +675,15 @@ if __name__ == "__main__":
           Heater { label: "chamber"; h: k.chamber; warm: 57; hot: 70 }
         }
 
+        if full { Rule {} }
+
         // PRINT STATUS
         Column {
           gap: 4
-          padding: [12, 10]
-          background: win
-          frost: tileFrost
-          border: borderWidth
+          padding: secPad
+          background: cardBg
+          frost: cardFrost
+          border: cardBorder
           borderColor: border
           radius: 8 * corners
           Head { label: "PRINT STATUS"; note: k.layers ? "layer ${k.layer}/${k.layers}" : "" }
@@ -527,8 +697,8 @@ if __name__ == "__main__":
             }
             if done {
               Text {
-                text: "[ hold to clear ]"; font: mono; fontSize: 11; color: magenta; padding: [6, 3]
-                onLongPress: sent = run("python3 -c ${sh(bridge)} --gcode ${sh(ip)} ${int(port)} SDCARD_RESET_FILE")
+                text: "[ hold to clear ]"; font: mono; fontSize: 11 * z; color: magenta; padding: [6, 3]
+                onLongPress: { sent = null; sentName = "SDCARD_RESET_FILE"; sentAt = now; sent = run("python3 -c ${sh(bridge)} --gcode ${sh(ip)} ${int(port)} SDCARD_RESET_FILE") }
               }
             }
           }
@@ -538,10 +708,10 @@ if __name__ == "__main__":
             align: center
             let cells = 18
             let full = int(clamp(pct / 100 * cells, 0, cells))
-            Text { text: "●"; font: mono; color: blue; fontSize: 8 }
-            Text { text: "progress"; font: mono; color: muted; fontSize: 12; width: 76 }
+            Text { text: "●"; font: mono; color: blue; fontSize: 8 * z }
+            Text { text: "progress"; font: mono; color: muted; fontSize: 12 * z; width: 76 * z }
             Text {
-              font: mono; fontSize: 12; maxLines: 1
+              font: mono; fontSize: 12 * z; maxLines: 1
               spans: [
                 {text: "[", color: muted},
                 {text: pad("", full, "█"), color: pct >= 100 ? green : blue},
@@ -557,13 +727,14 @@ if __name__ == "__main__":
         }
 
         // FAN SPEEDS
-        if len(k.fans ?? []) > 0 {
+        if showFans && len(k.fans ?? []) > 0 {
+          if full { Rule {} }
           Column {
             gap: 6
-            padding: [12, 10]
-            background: win
-            frost: tileFrost
-            border: borderWidth
+            padding: secPad
+            background: cardBg
+            frost: cardFrost
+            border: cardBorder
             borderColor: border
             radius: 8 * corners
             Head { label: "FAN SPEEDS" }
@@ -573,37 +744,41 @@ if __name__ == "__main__":
                 Pill { label: "${lower(f.name)}  ${f.v}%"; dot: fanColors[i % 5] }
               }
             }
-            Graph { series: k.fanHist; colors: fanColors }
+            if graphs { Graph { series: k.fanHist; colors: fanColors } }
           }
         }
 
         // SYSTEM LOAD
-        Column {
-          gap: 6
-          padding: [12, 10]
-          background: win
-          frost: tileFrost
-          border: borderWidth
-          borderColor: border
-          radius: 8 * corners
-          Head { label: "SYSTEM LOAD" }
-          Flow {
-            gap: 4
-            for m, i in k.sys ?? [] key m.name {
-              Pill { label: m.name == "host cpu" ? "host cpu  ${k.hostCpu == null ? "----" : fixed(k.hostCpu, 1)}%" : "${lower(m.name)}  ${fixed(m.v, 1)}%"; dot: sysColors[i % 4] }
+        if showLoad {
+          if full { Rule {} }
+          Column {
+            gap: 6
+            padding: secPad
+            background: cardBg
+            frost: cardFrost
+            border: cardBorder
+            borderColor: border
+            radius: 8 * corners
+            Head { label: "SYSTEM LOAD" }
+            Flow {
+              gap: 4
+              for m, i in k.sys ?? [] key m.name {
+                Pill { label: m.name == "host cpu" ? "host cpu  ${k.hostCpu == null ? "----" : fixed(k.hostCpu, 1)}%" : "${lower(m.name)}  ${fixed(m.v, 1)}%"; dot: sysColors[i % 4] }
+              }
             }
+            if graphs { Graph { series: k.sysHist ?? []; colors: sysColors; lo: sysLo; hi: sysHi } }
           }
-          Graph { series: k.sysHist ?? []; colors: sysColors; lo: sysLo; hi: sysHi }
         }
 
         // SYSTEM TEMPS
-        if len(k.sensors ?? []) > 0 {
+        if showTemps && len(k.sensors ?? []) > 0 {
+          if full { Rule {} }
           Column {
             gap: 6
-            padding: [12, 10]
-            background: win
-            frost: tileFrost
-            border: borderWidth
+            padding: secPad
+            background: cardBg
+            frost: cardFrost
+            border: cardBorder
             borderColor: border
             radius: 8 * corners
             Head { label: "SYSTEM TEMPS" }
@@ -613,18 +788,19 @@ if __name__ == "__main__":
                 Pill { label: "${lower(s.name)}  ${s.v}°C"; dot: senColors[i % 4] }
               }
             }
-            Graph { series: k.sensorHist; colors: senColors; hi: senHi }
+            if graphs { Graph { series: k.sensorHist; colors: senColors; hi: senHi } }
           }
         }
 
         // OUTPUT PINS
-        if len(k.pins ?? []) > 0 {
+        if showPins && len(k.pins ?? []) > 0 {
+          if full { Rule {} }
           Column {
             gap: 4
-            padding: [12, 10]
-            background: win
-            frost: tileFrost
-            border: borderWidth
+            padding: secPad
+            background: cardBg
+            frost: cardFrost
+            border: cardBorder
             borderColor: border
             radius: 8 * corners
             Head { label: "OUTPUT PINS" }
@@ -635,13 +811,14 @@ if __name__ == "__main__":
         }
 
         // MACROS
-        if len(k.macros ?? []) > 0 {
+        if showMacros && len(k.macros ?? []) > 0 {
+          if full { Rule {} }
           Column {
             gap: 4
-            padding: [12, 10]
-            background: win
-            frost: tileFrost
-            border: borderWidth
+            padding: secPad
+            background: cardBg
+            frost: cardFrost
+            border: cardBorder
             borderColor: border
             radius: 8 * corners
             Head { label: "MACROS"; note: "hold to run" }
@@ -649,12 +826,12 @@ if __name__ == "__main__":
               Row {
                 gap: 7
                 align: center
-                padding: [8, 7]
+                padding: compact ? [8, 4] : [8, 7]
                 background: chip
                 radius: 3 * corners
-                onLongPress: { haptic("light"); sent = run("python3 -c ${sh(bridge)} --gcode ${sh(ip)} ${int(port)} ${sh(m)}") }
-                Text { text: "▸"; font: mono; color: orange; fontSize: 12 }
-                Text { text: lower(m); font: mono; fontSize: 12; weight: 1; maxLines: 1 }
+                onLongPress: { haptic("light"); sent = null; sentName = m; sentAt = now; sent = run("python3 -c ${sh(bridge)} --gcode ${sh(ip)} ${int(port)} ${sh(m)}") }
+                Text { text: "▸"; font: mono; color: orange; fontSize: 12 * z }
+                Text { text: lower(m); font: mono; fontSize: 12 * z; weight: 1; maxLines: 1 }
               }
             }
           }
@@ -663,27 +840,30 @@ if __name__ == "__main__":
       Spacer { height: 2 }
     }
 
+    if full { Rule {} }
+
     // ── status bar ──
     Row {
       gap: 6
       align: center
       padding: [10, 6]
-      background: win
-      frost: tileFrost
-      border: borderWidth
+      background: cardBg
+      frost: cardFrost
+      border: cardBorder
       borderColor: border
       radius: 8 * corners
-      onTap: if on { url("http://${ip}") }
-      Text { text: "●"; font: mono; color: on ? green : red; fontSize: 8 }
+      onTap: if on { url(webTarget) }
+      Text { text: "●"; font: mono; color: on ? green : red; fontSize: 8 * z }
       Text {
-        weight: 1; font: mono; fontSize: 11; maxLines: 1
+        weight: 1; font: mono; fontSize: 11 * z; maxLines: 1
         color: on ? green : red
         text: on ? "ws  ${ip}:${port}" : "disconnected — enter ip and press enter"
       }
-      if sent != null {
-        Text { text: trim(sent) == "" ? "sent" : sub(trim(sent), 0, 24); font: mono; fontSize: 10; color: startsWith(trim(sent), "ok") ? green : red; maxLines: 1 }
+      if sentShow {
+        Text { text: sentErr ? "✗ ${lower(sentName)}" : "→ ${lower(sentName)}"; font: mono; fontSize: 10 * z; color: sentErr ? red : accent; maxLines: 1 }
       }
     }
+   }
     Spacer { height: screenInset }
   }
 }

@@ -1,0 +1,192 @@
+widget "letreiro" {
+  meta { owl: 13; description: "Letreiro digital de LEDs: texto rolando em pixels, com emojis, cores, tamanho, velocidade e pisca-pisca. Toque para editar"; version: "1.0"; license: "MIT"; category: "fun" }
+  page: 4
+  order: 2
+  size: 6x2
+  minSize: 2x1
+  padding: 0
+
+  // Tudo o que dá para mudar fica salvo. Cores são texto "#rrggbb", porque
+  // valores persistidos não podem ser cores.
+  state txt = "OLÁ 😀 BEM-VINDO ❤️" persist
+  state fg = "#ff3b30" persist
+  state bg = "#000000" persist
+  state led = 4 persist            // tamanho de um LED em dp; a fonte tem 8 LEDs de altura
+  state speed = 14 persist         // LEDs por segundo
+  state dir = "left" persist       // left, right, static
+  state blink = "off" persist      // off, slow, fast
+  // Idioma: "auto" segue o do celular (português, inglês ou espanhol; os outros ficam em inglês).
+  source sys = android.system every 1h
+  state lang = "auto" persist
+  let phone = sub(lower(sys.locale ?? "en"), 0, 2)
+  let L = lang != "auto" ? lang : contains(["pt", "es"], phone) ? phone : "en"
+  let T = get({
+    pt: {title: "letreiro", text: "texto", placeholder: "escreva o letreiro…", upper: "MAIÚSCULAS", clear: "apagar", fg: "cor da letra", bg: "cor do fundo",
+      other: "outra cor: #rrggbb", size: "tamanho da fonte", speed: "velocidade", dir: "direção", left: "← esquerda", right: "direita →", still: "parado",
+      blink: "piscar", no: "não", slow: "lento", fast: "rápido", dots: "pontos de LED", smooth: "liso", language: "idioma", auto: "auto"},
+    en: {title: "led sign", text: "text", placeholder: "write the sign…", upper: "UPPERCASE", clear: "clear", fg: "text color", bg: "background color",
+      other: "other color: #rrggbb", size: "font size", speed: "speed", dir: "direction", left: "← left", right: "right →", still: "still",
+      blink: "blink", no: "no", slow: "slow", fast: "fast", dots: "LED dots", smooth: "smooth", language: "language", auto: "auto"},
+    es: {title: "letrero", text: "texto", placeholder: "escribe el letrero…", upper: "MAYÚSCULAS", clear: "borrar", fg: "color de la letra", bg: "color del fondo",
+      other: "otro color: #rrggbb", size: "tamaño de la fuente", speed: "velocidad", dir: "dirección", left: "← izquierda", right: "derecha →", still: "quieto",
+      blink: "parpadeo", no: "no", slow: "lento", fast: "rápido", dots: "puntos LED", smooth: "liso", language: "idioma", auto: "auto"}
+  }, L)
+  state grid = true persist        // mostra a grade entre os LEDs
+  state fgHex = ""
+  state cheia = false              // a tela aberta é o letreiro em tela cheia, não o editor
+  state bgHex = ""
+
+  let font = "https://raw.githubusercontent.com/google/fonts/main/ofl/pressstart2p/PressStart2P-Regular.ttf"
+  // Largura do texto em colunas de LEDs: a fonte é monoespaçada, 8 LEDs por
+  // letra. Seletores de variação e ZWJ dos emojis não ocupam espaço.
+  let textCols = len(matchAll(txt, "[^\\uFE0F\\u200D]")) * 8
+  let colors = ["#ff3b30", "#ff9500", "#ffd60a", "#30d158", "#64d2ff", "#0a84ff", "#bf5af2", "#ff375f", "#ffffff", "#000000"]
+  let backs = ["#000000", "#1c1c1e", "#0b1a2e", "#1a0b2e", "#2e0b0b", "#0b2e14", "#3a3a3c", "#ffd60a", "#ffffff"]
+  let emojis = ["😀", "😂", "😍", "😎", "🥳", "😭", "😡", "👍", "👏", "🙏", "💪", "❤️", "💔", "🔥", "⭐", "✨", "🎉", "🎂", "🎵", "⚽", "🍕", "☕", "🍺", "🌈", "☀️", "🌙", "⚡", "🚀", "💰", "✅", "❌", "⚠️", "➡️", "⬅️", "🆗", "🆕"]
+
+  onTap: { cheia = false; screen() }
+
+  // Fala o texto do letreiro, sem os emojis, com a voz do Google (toca no Android).
+  let dito = trim(replace(txt, "[^\\p{L}\\p{N}\\s.,!?;:'\"-]", ""))
+  let voz = sub(lower(sys.locale ?? "pt-BR"), 0, 2) == "en" ? "en" : sub(lower(sys.locale ?? "pt-BR"), 0, 2) == "es" ? "es" : "pt-BR"
+
+  // O painel de LEDs. Desenha o fundo, os LEDs apagados (a cor do texto bem
+  // fraca), o texto andando de LED em LED, e por cima a grade na cor do fundo,
+  // que recorta tudo, emojis inclusive, em pontos quadrados.
+  // Com girar, desenha deitado (90°), para ler com o celular na horizontal.
+  component Painel(girar = false) {
+    Canvas {
+      let W = girar ? height : width
+      let H = girar ? width : height
+      let p = girar ? max(led, floor(H / 12)) : led
+      let cols = floor(W / p)
+      let rows = floor(H / p)
+      let span = cols + textCols
+      let step = floor(time * speed) % max(span, 1)
+      let x = dir == "static" ? floor((cols - textCols) / 2) * p : dir == "right" ? (step - textCols) * p : (cols - step) * p
+      let y = floor((rows - 8) / 2) * p
+      let lit = blink == "off" || (blink == "slow" ? time % 1.2 < 0.8 : time % 0.5 < 0.3)
+      translate(girar ? width : 0, 0) { rotate(girar ? 90 : 0, 0, 0) {
+          rect(0, 0, W, H, fill: bg)
+          if grid { rect(0, 0, W, H, fill: alpha(fg, 0.12)) }
+          if lit {
+            text(txt, x, y + 4 * p, size: p * 8, color: fg, font: font)
+            if dir != "static" && span > 0 {
+              // segunda cópia, para a volta não ficar vazia em painéis largos
+              text(txt, dir == "right" ? x - span * p : x + span * p, y + 4 * p, size: p * 8, color: fg, font: font)
+            }
+          }
+          if grid {
+            for i in range(cols + 1) { line(i * p, 0, i * p, H, stroke: bg, width: max(1, p * 0.3)) }
+            for j in range(rows + 1) { line(0, j * p, W, j * p, stroke: bg, width: max(1, p * 0.3)) }
+          }
+      } }
+    }
+  }
+
+  component Chip(label, on) {
+    Text { text: label; fill: width; align: center; maxLines: 1; padding: [8, 6]; radius: 14 * corners; background: on ? accent : surface; color: on ? background : foreground; border: 1; borderColor: on ? accent : border }
+  }
+
+  component Swatch(c, on) {
+    Box { size: 34; radius: 17; background: c; border: on ? 3 : 1; borderColor: on ? accent : muted }
+  }
+
+  component Botao(icone) {
+    Text { text: icone; fontSize: 13; align: center; size: 28; padding: [0, 5]; radius: 14; background: alpha("#000000", 0.7); color: "#ffffff" }
+  }
+
+  Box { fill: true
+    Painel { fill: true }
+    Box { fill: true; align: bottomEnd
+    Row { gap: 6; padding: 4
+      Box { onTap: { haptic(); if dito != "" { sound("https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${enc(voz)}&q=${enc(dito)}") } }; Botao { icone: "🔊" } }
+      Box { onTap: { haptic(); cheia = true; screen() }; Botao { icone: "⛶" } }
+    }
+    }
+  }
+
+  screen {
+    title: T.title
+    if cheia {
+      Box { fill: true; background: bg; onTap: close()
+        Painel { fill: true; girar: true }
+      }
+    } else {
+    Column {
+      scroll: true
+      gap: 12
+      padding: 12
+
+      Box { height: 140; fill: width; radius: 8 * corners; clip: true
+        Painel { fill: true }
+      }
+
+      Text { text: T.language; style: label }
+      Row { gap: 8
+        for o in ["auto", "pt", "en", "es"] key o {
+          Box { weight: 1; onTap: lang = o; Chip { label: o == "auto" ? T.auto : o; on: lang == o } }
+        }
+      }
+
+      Text { text: T.text; style: label }
+      Row { gap: 8
+        Input { text: txt; placeholder: T.placeholder; weight: 1; onChange: txt = value
+          onSubmit: { haptic(); if dito != "" { sound("https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${enc(voz)}&q=${enc(dito)}") } } }
+        Box { onTap: { haptic(); if dito != "" { sound("https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${enc(voz)}&q=${enc(dito)}") } }
+          Box { size: 44; radius: 22; background: surface; border: 1; borderColor: border; align: center
+            Text { text: "🔊"; fontSize: 20; align: center }
+          }
+        }
+      }
+      Grid { columns: 9; gap: 2
+        for e in emojis {
+          Text { text: e; fontSize: 22; align: center; padding: [0, 6]; onTap: txt = txt + e }
+        }
+      }
+      Row { gap: 8
+        Box { weight: 1; onTap: txt = upper(txt); Chip { label: T.upper; on: false } }
+        Box { weight: 1; onTap: txt = ""; Chip { label: T.clear; on: false } }
+      }
+
+      Text { text: T.fg; style: label }
+      Flow { gap: 8
+        for c in colors { Box { size: 34; onTap: fg = c; Swatch { c: c; on: fg == c } } }
+      }
+      Input { text: fgHex; placeholder: T.other; onSubmit: { if len(match(value, "^#[0-9a-fA-F]{6}$") ?? []) > 0 { fg = value } } }
+
+      Text { text: T.bg; style: label }
+      Flow { gap: 8
+        for c in backs { Box { size: 34; onTap: bg = c; Swatch { c: c; on: bg == c } } }
+      }
+      Input { text: bgHex; placeholder: T.other; onSubmit: { if len(match(value, "^#[0-9a-fA-F]{6}$") ?? []) > 0 { bg = value } } }
+
+      Row { Text { text: T.size; style: label; weight: 1 }  Text { text: "${led * 8}"; style: muted } }
+      Slider { value: led; min: 2; max: 12; step: 1; live: true; onChange: led = value }
+
+      Row { Text { text: T.speed; style: label; weight: 1 }  Text { text: "${speed}"; style: muted } }
+      Slider { value: speed; min: 2; max: 60; step: 1; live: true; onChange: speed = value }
+
+      Text { text: T.dir; style: label }
+      Row { gap: 8
+        Box { weight: 1; onTap: dir = "left"; Chip { label: T.left; on: dir == "left" } }
+        Box { weight: 1; onTap: dir = "right"; Chip { label: T.right; on: dir == "right" } }
+        Box { weight: 1; onTap: dir = "static"; Chip { label: T.still; on: dir == "static" } }
+      }
+
+      Text { text: T.blink; style: label }
+      Row { gap: 8
+        Box { weight: 1; onTap: blink = "off"; Chip { label: T.no; on: blink == "off" } }
+        Box { weight: 1; onTap: blink = "slow"; Chip { label: T.slow; on: blink == "slow" } }
+        Box { weight: 1; onTap: blink = "fast"; Chip { label: T.fast; on: blink == "fast" } }
+      }
+
+      Text { text: "LEDs"; style: label }
+      Row { gap: 8
+        Box { weight: 1; onTap: grid = true; Chip { label: T.dots; on: grid } }
+        Box { weight: 1; onTap: grid = false; Chip { label: T.smooth; on: !grid } }
+      }
+    }
+    }
+  }
+}

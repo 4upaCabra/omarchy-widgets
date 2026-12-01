@@ -1,5 +1,5 @@
 widget "Alphabet Menu" {
-  meta { owl: 24; description: "An alphabetical app menu with search, favorites, folders, and quick navigation from either edge"; version: "1.0"; license: "MIT"; category: "system" }
+  meta { owl: 24; description: "An alphabetical app menu with search, favorites, folders, and quick navigation from either edge"; version: "1.0.1"; license: "MIT"; category: "system" }
   size: 1x1
   minSize: 1x1
 
@@ -219,7 +219,7 @@ widget "Alphabet Menu" {
           }
           Text {
             visible: !newFolder
-            text: "+ Папка"
+            text: str.addFolder
             color: accent
             padding: [8, 10]
             onTap: { folderName = ""; newFolder = true }

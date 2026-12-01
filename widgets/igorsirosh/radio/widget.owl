@@ -1,10 +1,10 @@
 widget "radio" {
   size: 5x2
   minSize: 3x2
-  meta { owl: 24; description: "Favorites-first internet radio player with station logos and live MP3 search"; version: "1.2"; license: "MIT"; category: "media" }
+  meta { owl: 24; description: "Favorites-first internet radio player with station logos and live MP3 search"; version: "1.2.1"; license: "MIT"; category: "media" }
   fps: busy != "" ? 30 : (playing ? 12 : 1)
 
-  requires { pacman: ["mpg123", "libpulse", "procps-ng", "util-linux", "coreutils", "grep", "bash"] }
+  requires { pacman: ["mpg123", "libpulse", "util-linux", "coreutils", "grep", "bash"] }
 
   strings {
     en {
@@ -46,17 +46,12 @@ widget "radio" {
   source sys = android.system every 1h
   let localCc = upper(match(sys.locale ?? "", "[A-Za-z]{2}$") ?? "US")
 
-  source alive = cmd('d=~/.cache/owl-radio; [ -f $d/pid ] && kill -0 $(cat $d/pid) 2>/dev/null && echo on || echo off') every 3s
+  source alive = cmd('d=~/.cache/owl-radio; [ -f $d/pid ] && kill -0 $(cat $d/pid) 2>/dev/null && echo on || echo off') every 5s
   source now = file("~/.cache/owl-radio/now")
 
-  state favorites = [
-    {name: "Наше Радио", url: "http://nashe.streamr.ru/nashe-128.mp3", icon: "https://www.nashe.ru/favicons/apple-touch-icon.png"},
-    {name: "Дорожное", url: "http://dorognoe.hostingradio.ru:8000/dorognoe", icon: ""},
-    {name: "Европа+", url: "http://ep128.hostingradio.ru:8030/ep128", icon: ""},
-    {name: "1000 Хит", url: "https://stream.1000hit.ru:8000/stream128", icon: ""}
-  ] persist
+  state favorites = [] persist
 
-  state current = {name: "Наше Радио", url: "http://nashe.streamr.ru/nashe-128.mp3", icon: "https://www.nashe.ru/favicons/apple-touch-icon.png"} persist
+  state current = null persist
   state search = ""
   state tab = "fav"
   state busy = ""
@@ -101,8 +96,8 @@ widget "radio" {
   let artSize = clamp((tileHeight ?? 130) - 24, 56, 132)
   let hasIcon = current != null && current.icon != null && startsWith(current.icon, "https://") && !contains(current.icon, "radiogalaxy") && !contains(current.icon, "radiorecord.ru/local")
 
-  let playScript = 'd=~/.cache/owl-radio; mkdir -p $d; [ -f $d/pid ] && kill -9 -- -$(cat $d/pid) 2>/dev/null; pkill -9 -x mpg123 2>/dev/null; echo $$ > $d/pid; : > $d/now; mpg123 -v -o pulse --timeout 8 -b 1024 --preload 0.2 "$1" 2>&1 | stdbuf -oL tr "\r" "\n" | grep --line-buffered -a "^ICY-META" > $d/now; [ "$(cat $d/pid 2>/dev/null)" = $$ ] && rm -f $d/pid'
-  let stopCmd = 'd=~/.cache/owl-radio; [ -f $d/pid ] && kill -9 -- -$(cat $d/pid) 2>/dev/null; pkill -9 -x mpg123 2>/dev/null; rm -f $d/pid; : > $d/now'
+  let playScript = 'd=~/.cache/owl-radio; mkdir -p $d; [ -f $d/pid ] && kill -9 -- -$(cat $d/pid) 2>/dev/null; echo $$ > $d/pid; : > $d/now; mpg123 -v -o pulse --timeout 8 -b 1024 --preload 0.2 "$1" 2>&1 | stdbuf -oL tr "\r" "\n" | grep --line-buffered -a "^ICY-META" > $d/now; [ "$(cat $d/pid 2>/dev/null)" = $$ ] && rm -f $d/pid'
+  let stopCmd = 'd=~/.cache/owl-radio; [ -f $d/pid ] && kill -9 -- -$(cat $d/pid) 2>/dev/null; rm -f $d/pid; : > $d/now'
 
   onTap: screen()
 

@@ -1,0 +1,5 @@
+# Showcase screens for Block Rush (scripts/store-previews.sh).
+wait = 0; still = true; mode = "title"; modal = "none"; bestScore = 1094
+mode = "play"; modal = "none"; score = 480; combo = 3; sinceLastClear = 1
+mode = "title"; modal = "settings"
+mode = "over"; modal = "none"; score = 1280; bestScore = 1280; maxCombo = 5; totalLines = 24; isNewBest = true

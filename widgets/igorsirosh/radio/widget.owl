@@ -1,0 +1,409 @@
+widget "radio" {
+  size: 5x2
+  minSize: 3x2
+  meta { owl: 24; description: "Favorites-first internet radio player with station logos and live MP3 search"; version: "1.2"; license: "MIT"; category: "media" }
+  fps: busy != "" ? 30 : (playing ? 12 : 1)
+
+  requires { pacman: ["mpg123", "libpulse", "procps-ng", "util-linux", "coreutils", "grep", "bash"] }
+
+  strings {
+    en {
+      radio: "radio"
+      screenTitle: "radio · favorites"
+      playing: "playing"
+      stopped: "stopped"
+      starting: "starting…"
+      stopping: "stopping…"
+      notSelected: "not selected"
+      favTab: n => "Favorites (${n})"
+      searchTab: "Search"
+      searchHint: "Search MP3 stations…"
+      popular: "Popular stations"
+      loading: "Loading…"
+      nothingFound: "Nothing found"
+      addHint: "tap to add stations"
+      emptyFav: "List is empty. Open Search to add stations."
+    }
+    ru {
+      radio: "радио"
+      screenTitle: "радио · избранное"
+      playing: "играет"
+      stopped: "остановлено"
+      starting: "запускаю…"
+      stopping: "останавливаю…"
+      notSelected: "не выбрано"
+      favTab: n => "Избранное (${n})"
+      searchTab: "Поиск станций"
+      searchHint: "Поиск MP3-станций…"
+      popular: "Популярные станции"
+      loading: "Загружаю…"
+      nothingFound: "Ничего не найдено"
+      addHint: "нажми, чтобы добавить станции"
+      emptyFav: "Список пуст. Открой «Поиск станций», чтобы добавить."
+    }
+  }
+
+  source sys = android.system every 1h
+  let localCc = upper(match(sys.locale ?? "", "[A-Za-z]{2}$") ?? "US")
+
+  source alive = cmd('d=~/.cache/owl-radio; [ -f $d/pid ] && kill -0 $(cat $d/pid) 2>/dev/null && echo on || echo off') every 3s
+  source now = file("~/.cache/owl-radio/now")
+
+  state favorites = [
+    {name: "Наше Радио", url: "http://nashe.streamr.ru/nashe-128.mp3", icon: "https://www.nashe.ru/favicons/apple-touch-icon.png"},
+    {name: "Дорожное", url: "http://dorognoe.hostingradio.ru:8000/dorognoe", icon: ""},
+    {name: "Европа+", url: "http://ep128.hostingradio.ru:8030/ep128", icon: ""},
+    {name: "1000 Хит", url: "https://stream.1000hit.ru:8000/stream128", icon: ""}
+  ] persist
+
+  state current = {name: "Наше Радио", url: "http://nashe.streamr.ru/nashe-128.mp3", icon: "https://www.nashe.ru/favicons/apple-touch-icon.png"} persist
+  state search = ""
+  state tab = "fav"
+  state busy = ""
+  state busyTicks = 0
+
+  every 1s {
+    if busyTicks > 0 {
+      busyTicks = busyTicks - 1
+      if busyTicks == 0 { busy = "" }
+    }
+  }
+
+  on alive {
+    if (busy == "starting" && value == "on") || (busy == "stopping" && value == "off") {
+      busy = ""
+      busyTicks = 0
+    }
+  }
+
+  source found = http(tab == "search" ? (trim(search) != "" ? "https://de1.api.radio-browser.info/json/stations/search?name=${enc(trim(search))}&countrycode=${enc(localCc)}&codec=MP3&order=clickcount&reverse=true&hidebroken=true&limit=25" : "https://de1.api.radio-browser.info/json/stations/search?countrycode=${enc(localCc)}&codec=MP3&order=clickcount&reverse=true&hidebroken=true&limit=25") : null) every 6h json
+  source iconLookup = http(current != null && (current.icon == null || current.icon == "" || current.icon == "none" || contains(current.icon, "radiogalaxy") || contains(current.icon, "radiorecord.ru/local")) ? "https://de1.api.radio-browser.info/json/stations/search?name=${enc(current.name)}&countrycode=${enc(localCc)}&order=clickcount&reverse=true&limit=15" : null) every 24h json
+
+  on iconLookup first {
+    if value != null && current != null && (current.icon == null || current.icon == "" || current.icon == "none" || contains(current.icon, "radiogalaxy") || contains(current.icon, "radiorecord.ru/local")) {
+      let hit = find(value, s => s.favicon != null && startsWith(s.favicon, "https://") && !contains(s.favicon, "radiogalaxy") && !contains(s.favicon, "radiorecord.ru/local"))
+      let hp = find(value, s => s.homepage != null && contains(s.homepage, "://"))
+      let host = hp != null ? split(split(hp.homepage, "://")[1], "/")[0] : ""
+      let ico = hit != null ? hit.favicon : (host != "" ? "https://www.google.com/s2/favicons?domain=${enc(host)}&sz=128" : "noicon")
+      let updated = {name: current.name, url: current.url, icon: ico}
+      current = updated
+      favorites = favorites.map(f => f.url == updated.url ? updated : f)
+    }
+  }
+
+  let playing = busy == "starting" ? true : busy == "stopping" ? false : (alive == "on")
+  let icy = last(lines(now ?? "")) ?? ""
+  let track = contains(icy, "StreamTitle='") ? trim(split(split(icy, "StreamTitle='")[1], "';")[0]) : ""
+  let statusText = busy == "starting" ? str.starting : busy == "stopping" ? str.stopping : playing ? (track != "" ? track : str.playing) : str.stopped
+
+  let idx = current != null ? indexOf(favorites.map(f => f.url), current.url) : -1
+  let posLabel = len(favorites) > 0 ? (idx >= 0 ? "${idx + 1}/${len(favorites)}" : "★ ${len(favorites)}") : "0"
+  let artSize = clamp((tileHeight ?? 130) - 24, 56, 132)
+  let hasIcon = current != null && current.icon != null && startsWith(current.icon, "https://") && !contains(current.icon, "radiogalaxy") && !contains(current.icon, "radiorecord.ru/local")
+
+  let playScript = 'd=~/.cache/owl-radio; mkdir -p $d; [ -f $d/pid ] && kill -9 -- -$(cat $d/pid) 2>/dev/null; pkill -9 -x mpg123 2>/dev/null; echo $$ > $d/pid; : > $d/now; mpg123 -v -o pulse --timeout 8 -b 1024 --preload 0.2 "$1" 2>&1 | stdbuf -oL tr "\r" "\n" | grep --line-buffered -a "^ICY-META" > $d/now; [ "$(cat $d/pid 2>/dev/null)" = $$ ] && rm -f $d/pid'
+  let stopCmd = 'd=~/.cache/owl-radio; [ -f $d/pid ] && kill -9 -- -$(cat $d/pid) 2>/dev/null; pkill -9 -x mpg123 2>/dev/null; rm -f $d/pid; : > $d/now'
+
+  onTap: screen()
+
+  component PlayDisc(on, big = false) {
+    Box {
+      size: big ? 44 : 38
+      onTap: {
+        haptic()
+        if on {
+          busy = "stopping"
+          busyTicks = 3
+          run(stopCmd)
+        } else if current != null {
+          busy = "starting"
+          busyTicks = 3
+          run("setsid -f bash -c ${sh(playScript)} owl-radio ${sh(current.url)} </dev/null >/dev/null 2>&1")
+        }
+      }
+      Canvas {
+        let cx = width / 2
+        let cy = height / 2
+        let d = min(width, height)
+        circle(cx, cy, d / 2 - (busy != "" ? 3 : 0), fill: current == null ? muted : (busy != "" ? alpha(foreground, 0.7) : foreground))
+        if busy != "" {
+          arc(cx, cy, d / 2 - 1.5, time * 360, 110, stroke: accent, width: 2.2, cap: "round")
+        }
+        if on {
+          rect(cx - d * 0.14, cy - d * 0.14, d * 0.28, d * 0.28, radius: d * 0.04, fill: background)
+        } else {
+          path([[cx - d * 0.11, cy - d * 0.2], [cx + d * 0.21, cy], [cx - d * 0.11, cy + d * 0.2]], closed: true, fill: background)
+        }
+      }
+    }
+  }
+
+  component StepBtn(dir) {
+    Box {
+      size: 32
+      onTap: {
+        if len(favorites) > 0 {
+          haptic()
+          let cur = idx >= 0 ? idx : 0
+          let nextIdx = (cur + dir + len(favorites)) % len(favorites)
+          let st = favorites[nextIdx]
+          current = st
+          busy = "starting"
+          busyTicks = 3
+          run("setsid -f bash -c ${sh(playScript)} owl-radio ${sh(st.url)} </dev/null >/dev/null 2>&1")
+        }
+      }
+      Canvas {
+        let cx = width / 2
+        let cy = height / 2
+        let d = min(width, height)
+        let c = len(favorites) > 0 ? foreground : muted
+        path([[cx - d * 0.19 * dir, cy - d * 0.2], [cx + d * 0.1 * dir, cy], [cx - d * 0.19 * dir, cy + d * 0.2]], closed: true, fill: c)
+        rect(dir > 0 ? cx + d * 0.1 : cx - d * 0.18, cy - d * 0.2, d * 0.08, d * 0.4, radius: d * 0.03, fill: c)
+      }
+    }
+  }
+
+  component Bars() {
+    Canvas {
+      width: 14
+      height: 12
+      for i in range(3) {
+        let h = 3 + (sin(time * (5 + i * 1.7) + i * 2) * 0.5 + 0.5) * (height - 3)
+        rect(i * 5, height - h, 3, h, radius: 1, fill: accent)
+      }
+    }
+  }
+
+  Row {
+    fill: true
+    gap: 12
+    align: center
+    Box {
+      size: artSize
+      padding: hasIcon ? 6 : 0
+      radius: 12 * corners
+      background: linear(0, 0, 1, 1, [alpha(accent, 0.22), alpha(foreground, 0.08)])
+      align: center
+      if hasIcon {
+        Image { src: current.icon; fill: true; fit: contain }
+      } else {
+        Text { text: "♪"; fontSize: artSize * 0.38; color: alpha(foreground, 0.55) }
+      }
+    }
+
+    Column {
+      weight: 1
+      fill: height
+      justify: spaceBetween
+      Column {
+        fill: width
+        gap: 3
+        Row {
+          fill: width
+          justify: spaceBetween
+          align: center
+          Text { text: "${str.radio} · ${posLabel} ↗"; fontSize: 12; color: muted; maxLines: 1 }
+          if playing && busy == "" {
+            Bars {}
+          }
+        }
+        Text { text: current != null ? current.name : str.radio; fontSize: 18; bold: true; maxLines: 1 }
+        Text { text: statusText; fontSize: 13; color: (playing || busy != "") ? accent : muted; maxLines: 1 }
+      }
+
+      Row {
+        fill: width
+        justify: center
+        align: center
+        gap: 8
+        StepBtn { dir: -1 }
+        PlayDisc { on: playing }
+        StepBtn { dir: 1 }
+      }
+    }
+  }
+
+  screen {
+    title: str.screenTitle
+    Column {
+      fill: true
+      padding: [16, 12]
+      gap: 12
+
+      Row {
+        fill: width
+        gap: 12
+        align: center
+        padding: 12
+        radius: 14 * corners
+        background: alpha(foreground, 0.06)
+        PlayDisc { on: playing; big: true }
+        if current != null && current.icon != null && current.icon != "" && startsWith(current.icon, "https://") {
+          Box {
+            size: 46
+            padding: 3
+            radius: 10 * corners
+            background: alpha(foreground, 0.06)
+            align: center
+            Image { src: current.icon; fill: true; fit: contain }
+          }
+        }
+        Column {
+          weight: 1
+          gap: 2
+          Text { text: current != null ? current.name : str.notSelected; style: title; maxLines: 1 }
+          Text { text: statusText; style: body; color: (playing || busy != "") ? accent : muted; maxLines: 2 }
+        }
+      }
+
+      Row {
+        fill: width
+        gap: 8
+        Button {
+          text: str.favTab(len(favorites))
+          weight: 1
+          color: tab == "fav" ? accent : null
+          onTap: tab = "fav"
+        }
+        Button {
+          text: str.searchTab
+          weight: 1
+          color: tab == "search" ? accent : null
+          onTap: tab = "search"
+        }
+      }
+
+      if tab == "fav" {
+        Column {
+          fill: width
+          weight: 1
+          gap: 6
+          scroll: true
+          for st in favorites {
+            let active = current != null && current.url == st.url
+            Row {
+              fill: width
+              gap: 8
+              align: center
+              padding: [12, 10]
+              radius: 12 * corners
+              background: active ? alpha(accent, 0.16) : alpha(foreground, 0.05)
+              if st.icon != null && st.icon != "" && startsWith(st.icon, "https://") {
+                Image { src: st.icon; size: 28; radius: 6 * corners; fit: contain }
+              }
+              Box {
+                weight: 1
+                onTap: {
+                  haptic()
+                  current = st
+                  busy = "starting"
+                  busyTicks = 3
+                  run("setsid -f bash -c ${sh(playScript)} owl-radio ${sh(st.url)} </dev/null >/dev/null 2>&1")
+                }
+                Column {
+                  fill: width
+                  gap: 2
+                  Text { text: st.name; style: body; color: active ? accent : foreground; bold: active; maxLines: 1 }
+                  Text { text: st.url; style: small; color: muted; maxLines: 1 }
+                }
+              }
+              Button {
+                text: "✕"
+                onTap: favorites = favorites.filter(f => f.url != st.url)
+              }
+            }
+          }
+          if len(favorites) == 0 {
+            Text { text: str.emptyFav; style: body; color: muted }
+          }
+        }
+      } else {
+        Column {
+          fill: width
+          weight: 1
+          gap: 8
+          Row {
+            fill: width
+            gap: 6
+            align: center
+            Input {
+              weight: 1
+              text: search
+              placeholder: str.searchHint
+              onChange: search = value
+              onSubmit: search = value
+            }
+            if search != "" {
+              Button {
+                text: "✕"
+                onTap: search = ""
+              }
+            }
+          }
+          if trim(search) == "" {
+            Text { text: str.popular; style: small; color: muted }
+          }
+          Column {
+            fill: width
+            weight: 1
+            gap: 6
+            scroll: true
+            let results = (found ?? []).filter(s => s.url_resolved != "" && startsWith(s.url_resolved, "http"))
+            for s in results {
+              let saved = any(favorites, f => f.url == s.url_resolved)
+              let directIcon = (s.favicon != null && startsWith(s.favicon, "https://") && !contains(s.favicon, "radiogalaxy") && !contains(s.favicon, "radiorecord.ru/local")) ? s.favicon : ""
+              let hpHost = (s.homepage != null && contains(s.homepage, "://")) ? split(split(s.homepage, "://")[1], "/")[0] : ""
+              let favIcon = directIcon != "" ? directIcon : (hpHost != "" ? "https://www.google.com/s2/favicons?domain=${enc(hpHost)}&sz=128" : "")
+              let item = {name: trim(s.name), url: s.url_resolved, icon: favIcon}
+              Row {
+                fill: width
+                gap: 8
+                align: center
+                padding: [12, 10]
+                radius: 12 * corners
+                background: alpha(foreground, 0.05)
+                if favIcon != "" {
+                  Image { src: favIcon; size: 28; radius: 6 * corners; fit: contain }
+                }
+                Box {
+                  weight: 1
+                  onTap: {
+                    haptic()
+                    current = item
+                    busy = "starting"
+                    busyTicks = 3
+                    run("setsid -f bash -c ${sh(playScript)} owl-radio ${sh(s.url_resolved)} </dev/null >/dev/null 2>&1")
+                  }
+                  Column {
+                    fill: width
+                    gap: 2
+                    Text { text: trim(s.name); style: body; maxLines: 1 }
+                    Text { text: "${s.countrycode ?? ''} · ${s.bitrate ?? 0} kbps"; style: small; color: muted; maxLines: 1 }
+                  }
+                }
+                Button {
+                  text: saved ? "★" : "+"
+                  color: saved ? accent : null
+                  onTap: {
+                    if saved {
+                      favorites = favorites.filter(f => f.url != s.url_resolved)
+                    } else {
+                      favorites = favorites + [item]
+                    }
+                  }
+                }
+              }
+            }
+            if found == null {
+              Text { text: str.loading; style: body; color: muted }
+            }
+            if found != null && len(results) == 0 {
+              Text { text: str.nothingFound; style: body; color: muted }
+            }
+          }
+        }
+      }
+    }
+  }
+}

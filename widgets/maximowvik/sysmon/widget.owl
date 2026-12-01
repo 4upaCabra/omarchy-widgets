@@ -1,5 +1,5 @@
 widget "sysmon" {
-  meta { description: "Real-time system overview: CPU, memory, swap, disk, battery, network, VPN"; version: "1.0"; license: "MIT"; category: "system"; owl: 23 }
+  meta { description: "Real-time system overview: CPU, memory, swap, disk, battery, network, VPN; VPN button for the Happ app"; version: "1.1"; license: "MIT"; category: "system"; owl: 23 }
   size: 6x6
   minSize: 4x4
   requires { pacman: ["procps-ng", "btop", "iputils", "iproute2"] }
@@ -18,13 +18,13 @@ widget "sysmon" {
       down_speed: "↓"
       up_speed: "↑"
       procs: "procs"
-      vpn_on: "disable VPN"
-      vpn_off: "enable VPN"
-      vpn_active: "VPN active · {name} (Happ)"
+      vpn_on: "disable Happ"
+      vpn_off: "enable Happ"
+      vpn_active: "VPN active (Happ)"
       vpn_inactive: "enable {name} (Happ)"
-      vpn_ping: "ping {peer} · {ping}ms"
-      vpn_ping_wait: "ping {peer} · ping …"
-      vpn_not_found: "client not found"
+      vpn_ping: "ping 1.1.1.1 · {ping}ms"
+      vpn_ping_wait: "ping 1.1.1.1 · …"
+      vpn_not_found: "off"
       vpn_name: "VPN"
     }
     ru {
@@ -41,13 +41,13 @@ widget "sysmon" {
       down_speed: "↓"
       up_speed: "↑"
       procs: "проц."
-      vpn_on: "выключить VPN"
-      vpn_off: "включить VPN"
-      vpn_active: "VPN включён · {name} (Happ)"
+      vpn_on: "выключить Happ"
+      vpn_off: "включить Happ"
+      vpn_active: "VPN включён (Happ)"
       vpn_inactive: "включить {name} (Happ)"
-      vpn_ping: "пинг {peer} · {ping}мс"
-      vpn_ping_wait: "пинг {peer} · пинг …"
-      vpn_not_found: "клиент не найден"
+      vpn_ping: "пинг 1.1.1.1 · {ping}мс"
+      vpn_ping_wait: "пинг 1.1.1.1 · …"
+      vpn_not_found: "выключен"
       vpn_name: "VPN"
     }
   }
@@ -55,6 +55,7 @@ widget "sysmon" {
   source s = stream("""
     mf=/proc/meminfo
     pingCount=0
+    ping_ms=0
     read -r _ a b c d e f g h _ < /proc/stat; pt=$((a+b+c+d+e+f+g+h)); pi=$((d+e))
     while :; do
       sleep 2
@@ -66,23 +67,24 @@ widget "sysmon" {
       read -r up _ < /proc/uptime
       fs=0; fn=0; for x in /sys/devices/system/cpu/cpu[0-9]*/cpufreq/scaling_cur_freq; do [ -r "$x" ] && { read -r v < "$x"; fs=$((fs+v)); fn=$((fn+1)); }; done
       ps=$(ps -e --no-headers 2>/dev/null | wc -l)
-      vpn=0; vkind="tun"; peer=""; ping_ms=0
+      vpn=0; vkind="tun"
       ip -br addr 2>/dev/null | grep -qE '^tun[0-9]+ .*UP' && vpn=1
       ip route 2>/dev/null | grep -qE '^default.*dev tun' && vpn=1
       if [ $vpn -eq 1 ]; then
         pingCount=$((pingCount + 1))
-        # Peer address from every tick; ping only every 15 ticks (30 s), as a single ping is not cheap.
-        peer=$(ip addr show dev tun0 2>/dev/null | awk '/inet /{print $2}' | cut -d/ -f1 | head -1)
+        # Ping only every 15 ticks (30 s), as a single ping is not cheap.
         if [ $pingCount -ge 15 ]; then
           ping_ms=$(ping -c 1 -W 1 1.1.1.1 2>/dev/null | grep -oP 'time=\K[\d.]+' | head -1)
+          ping_ms=${ping_ms%.*}
           ping_ms=${ping_ms:-0}
           pingCount=0
         fi
       else
         pingCount=0
+        ping_ms=0
       fi
-      printf '{"cpu":%d,"memT":%d,"memU":%d,"swT":%d,"swU":%d,"dT":%d,"dU":%d,"up":%d,"mhz":%d,"cores":%d,"procs":%d,"vpn":%d,"peer":"%s","ping":%d}\n' \
-        $cpu $((mt*1024)) $(((mt-ma)*1024)) $((st*1024)) $(((st-sf)*1024)) $ds $du ${up%.*} $(( fn ? fs/fn/1000 : 0 )) $(nproc) $ps $vpn "$peer" $ping_ms
+      printf '{"cpu":%d,"memT":%d,"memU":%d,"swT":%d,"swU":%d,"dT":%d,"dU":%d,"up":%d,"mhz":%d,"cores":%d,"procs":%d,"vpn":%d,"ping":%d}\n' \
+        $cpu $((mt*1024)) $(((mt-ma)*1024)) $((st*1024)) $(((st-sf)*1024)) $ds $du ${up%.*} $(( fn ? fs/fn/1000 : 0 )) $(nproc) $ps $vpn $ping_ms
     done
   """) json
   source bat = android.battery
@@ -140,7 +142,7 @@ widget "sysmon" {
       justify: spaceAround
       Gauge { label: str.cpu; pct: s.cpu; sub: "${s.cores ?? '…'}× ${s.mhz ?? '…'} MHz"; tint: s.cpu > 90 ? red : s.cpu > 70 ? yellow : accent; weight: 1 }
       Gauge { label: str.ram; pct: memPct; sub: "${fmtBytes(s.memU)}/${fmtBytes(s.memT)}"; tint: memPct > 90 ? red : memPct > 75 ? yellow : green; weight: 1 }
-      Gauge { label: str.disk; pct: diskPct; sub: "${fmtBytes(s.dT - s.dU)} ${str.disk}"; tint: diskPct > 90 ? red : diskPct > 75 ? yellow : blue; weight: 1 }
+      Gauge { label: str.disk; pct: diskPct; sub: "${fmtBytes(s.dT - s.dU)} free"; tint: diskPct > 90 ? red : diskPct > 75 ? yellow : blue; weight: 1 }
     }
     Box {
       weight: 1
@@ -178,7 +180,7 @@ widget "sysmon" {
           maxLines: 1
         }
         Text {
-          text: s.vpn ? (s.ping > 0 ? str.vpn_ping.replace("{peer}", s.peer).replace("{ping}", s.ping) : str.vpn_ping_wait.replace("{peer}", s.peer)) : str.vpn_not_found
+          text: s.vpn ? (s.ping > 0 ? str.vpn_ping.replace("{ping}", s.ping) : str.vpn_ping_wait) : str.vpn_not_found
           fontSize: 10
           color: s.vpn ? cyan : muted
           maxLines: 1

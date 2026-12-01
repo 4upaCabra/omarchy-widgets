@@ -3851,3 +3851,13 @@
 {"a": "lucypyrefeet/hololive-streams", "b": "aypex-agent/cataclysm", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 37, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
 {"a": "lucypyrefeet/hololive-streams", "b": "tr35n3r/super-rugby-nz", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "B"}, "round": 37, "model": "claude-sonnet", "looks": 0.0, "useful": 0.5}
 {"a": "lucypyrefeet/hololive-streams", "b": "simonschubert/today", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 37, "model": "claude-sonnet", "looks": 0.0, "useful": 0.0}
+{"a": "maximowvik/sysmon", "b": "nkr-404-notfound/bitaxe-gamma-monitor", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 38, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "maximowvik/sysmon", "b": "benisetiawan1/uptime-kuma", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 38, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "maximowvik/sysmon", "b": "rat0sh1/private-space", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 38, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "maximowvik/sysmon", "b": "codercat346/taskwatch", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 38, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "maximowvik/sysmon", "b": "mr-ples/script-launcher", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 38, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "maximowvik/sysmon", "b": "jrpixel666/cleaner", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 38, "model": "claude-sonnet", "looks": 0.0, "useful": 0.0}
+{"a": "maximowvik/sysmon", "b": "simonschubert/fetch", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 38, "model": "claude-sonnet", "looks": 0.0, "useful": 0.0}
+{"a": "maximowvik/sysmon", "b": "aypex-agent/cataclysm", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 38, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "maximowvik/sysmon", "b": "abinanthankv/vacuum", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 38, "model": "claude-sonnet", "looks": 0.5, "useful": 1.0}
+{"a": "maximowvik/sysmon", "b": "simonschubert/today", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 38, "model": "claude-sonnet", "looks": 0.0, "useful": 0.0}

@@ -1,8 +1,8 @@
 app "block rush" {
   meta {
     owl: 23
-    description: "Block Rush: 8x8 block puzzle with glossy beveled pieces, combo streaks, multi-line clear bonuses, and procedural audio SFX"
-    version: "1.0"
+    description: "8x8 block puzzle with glossy beveled pieces, combo streaks, multi-line clear bonuses, and procedural audio SFX"
+    version: "1.0.1"
     license: "MIT"
     category: "games"
   }
@@ -17,7 +17,7 @@ app "block rush" {
       modal = "pause"
     }
   }
-  fps: (animActive || dragging >= 0 || overPendingAt > 0) ? 60 : (modes.saver ? 10 : 20)
+  fps: (animActive || dragging >= 0 || overPendingAt > 0) ? 60 : (mode == "title" ? (modes.saver ? 0 : 10) : 0)
   icon: """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">

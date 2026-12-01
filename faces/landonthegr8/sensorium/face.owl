@@ -5,7 +5,7 @@ face "sensorium" {
   meta {
     owl: 21
     description: "An orbital sensor array: 17 live readings from the phone's motion, battery, charger, radio and this Arch system on a rotating orbit; tap one and it morphs into the reactor core with its own trace"
-    version: "1.0"
+    version: "1.0.1"
     license: "MIT"
     category: "system"
   }
@@ -27,10 +27,10 @@ face "sensorium" {
 
   // The Arch side. Busy ticks and all ticks, sampled once a run: the load is the change since the
   // run before, through prev(), so no shell is held open waiting.
-  source cpu = cmd("awk '/^cpu /{b=$2+$3+$4+$6+$7+$8; print b, b+$5; exit}' /proc/stat") every 3s
-  source freq = cmd("paste -d' ' /sys/devices/system/cpu/cpu*/cpufreq/scaling_cur_freq") every 2s
+  source cpu = cmd("awk '/^cpu /{b=$2+$3+$4+$6+$7+$8; print b, b+$5; exit}' /proc/stat") every 5s
+  source freq = cmd("paste -d' ' /sys/devices/system/cpu/cpu*/cpufreq/scaling_cur_freq") every 5s
   source fmax = cmd("paste -d' ' /sys/devices/system/cpu/cpu*/cpufreq/cpuinfo_max_freq") every 30m
-  source mem = cmd("awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} END{print t*1024, (t-a)*1024}' /proc/meminfo") every 5s
+  source mem = cmd("awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} END{print t*1024, (t-a)*1024}' /proc/meminfo") every 10s
   source disk = cmd("df -B1 --output=used,avail,pcent / | tail -1") every 2m
 
   // ── state ─────────────────────────────────────────────────────────────────
@@ -60,7 +60,7 @@ face "sensorium" {
     if morph < 1 { morph = min(1, morph + dt * 2.2) }
   }
 
-  fps: modes.saver ? 8 : morph < 1 ? 48 : 30
+  fps: morph < 1 ? 48 : (modes.saver ? 2 : 10)
 
   // ── geometry ──────────────────────────────────────────────────────────────
   let padX = 12
@@ -174,7 +174,7 @@ face "sensorium" {
      ok: vSig != null,   norm: clamp(vSig / 4, 0, 1),                 text: vSig == null ? "—" : "${vSig}/4"},
     {id: "vol",   ring: 1, base: 306, rx: rx2, ry: ry2, color: accent,         label: "VOLUME", full: "MEDIA VOLUME",    src: "android.volume · level",
      ok: vVol != null,   norm: clamp(vVol / 100, 0, 1),               text: vVol == null ? "—" : "${round(vVol)}%"},
-    {id: "gps",   ring: 1, base: 342, rx: rx2, ry: ry2, color: white,          label: "FIX",   full: "LOCATION ACCURACY", src: "android.location",
+    {id: "gps",   ring: 1, base: 342, rx: rx2, ry: ry2, color: foreground,     label: "FIX",   full: "LOCATION ACCURACY", src: "android.location",
      ok: vGps != null,   norm: vGps == null ? 0 : clamp(1 - vGps / 3000, 0, 1),
      text: vGps == null ? "OFF" : vGps >= 1000 ? "${fixed(vGps / 1000, 1)}km" : "${round(vGps)}m"}
   ]
@@ -437,15 +437,15 @@ face "sensorium" {
           text: "◎ GRANT LOCATION"
           fontSize: 8
           letterSpacing: 1
-          color: white
+          color: foreground
           padding: [6, 3]
           radius: 3 * corners
           border: borderWidth
-          borderColor: alpha(white, 0.5)
+          borderColor: alpha(foreground, 0.5)
           onTap: location("request")
         }
       } else {
-        Text { text: "◎ ${fixed(here.lat, 3)}, ${fixed(here.lon, 3)}"; fontSize: 8; font: mono; color: alpha(white, 0.9) }
+        Text { text: "◎ ${fixed(here.lat, 3)}, ${fixed(here.lon, 3)}"; fontSize: 8; font: mono; color: alpha(foreground, 0.9) }
       }
       Spacer { weight: 1 }
       Text { text: "${sim.carrier ?? "no sim"} · ${sys.cpu.soc ?? "—"} · hold ▸ btop"; fontSize: 7; color: muted; maxLines: 1 }

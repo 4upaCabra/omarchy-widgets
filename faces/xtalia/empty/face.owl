@@ -1,0 +1,7 @@
+face "empty" {
+  // An invisible face: nothing drawn at all, so home's wallpaper shows through.
+  // A face has no tile frame and no background of its own, which makes this page disappear.
+  meta { owl: 10; description: "A blank face: an empty page with nothing on it"; version: "1.0"; license: "MIT"; category: "productivity" }
+
+  Box { }
+}

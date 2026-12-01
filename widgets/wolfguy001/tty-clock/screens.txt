@@ -1,0 +1,4 @@
+# The tile, then the full-screen clock and the settings.
+wait = 0
+screen = true; view = "clock"
+view = "settings"

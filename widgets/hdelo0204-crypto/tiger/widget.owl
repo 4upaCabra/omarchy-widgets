@@ -1,0 +1,415 @@
+widget "tiger" {
+  meta { owl: 19; description: "A pixel tiger under a tree in grass and bamboo. Pet, tickle, scritch, feed it meat, shake the leaves; it naps in the grass and hides under a leaf when it rains"; version: "1.0"; license: "MIT"; category: "pets" }
+  size: 3x3
+  minSize: 2x2
+  padding: 0
+
+  // A tiger drawn from `now`, `time` and a little state, after the red panda.
+  // It dozes in the grass at night (22 to 7) and after five minutes without
+  // company; a tap then only makes it peek, a second tap wakes it. Awake, a tap
+  // on it is a pet, another tap right after a tickle, a drag a scritch, a tap on
+  // the meat a meal, a tap in the leaves a shake, and a tap anywhere else makes
+  // it look there. When it rains (wttr.in) it shelters under a leaf; a tap on the
+  // trunk cycles rain: with the weather, always, never.
+  //
+  // Battery: everything idle steps on the 1 s clock, so the tile redraws once a
+  // second. The frame clock `time` is only read for a few seconds after a tap or
+  // drag, and while it rains, and `fps` keeps even that low. Layout that doesn't
+  // move (leaves, grass, bamboo, rain columns) is worked out once per tile size,
+  // not every frame. The weather is a few bytes once an hour, and isn't fetched
+  // at all unless rain follows the weather.
+  source now = clock every 1s
+  source modes = android.modes
+
+  state born = 0 persist             // Unix seconds of the first tap
+  state fed = 0 persist              // Unix seconds
+  state pets = 0 persist
+  state lastTap = 0 persist          // last time someone played with it
+  state wakeUntil = 0 persist        // woken by a double tap until then
+  state rainMode = "auto" persist    // auto (with the weather), on or off; tap the trunk to cycle
+  // The last tap: in Canvas `time`, in Unix seconds, where, and what it did.
+  state tapAt = -100
+  state tapNow = 0
+  state tapX = 0
+  state tapY = 0
+  state tapKind = ""
+  // Scritching: a drag, with how far it has gone sideways.
+  state dragAt = -100
+  state dragNow = 0
+  state dragX = 0
+
+  // Real rain where the phone is (by IP), as one line of text. Paused (null URL) unless rain is automatic.
+  source wx = http(rainMode == "auto" ? "https://wttr.in/?format=%C" : null) every 1h timeout 10s status
+
+  // ---- Mood ------------------------------------------------------------------
+  let hour = num(fmtTime(now, "H"))
+  let night = hour != null && (hour >= 22 || hour < 7)   // not night while the clock is still loading
+  let idle = now - lastTap > 5 * 60
+  let asleep = (night || idle) && now >= wakeUntil
+  let hungry = fed > 0 && now - fed > 6 * 3600
+  let day = born > 0 ? floor((now - born) / 86400) + 1 : 1
+  let sky = wx != null && wx.ok ? lower(wx.out ?? "") : ""
+  let realRain = contains(sky, "rain") || contains(sky, "drizzle") || contains(sky, "shower") || contains(sky, "sleet")
+  let raining = rainMode == "on" || rainMode == "auto" && realRain
+  // A tap or drag is fresh for a few seconds: only then (and in rain) does `time` animate.
+  let fresh = now - tapNow < 6 || now - dragNow < 3
+  fps: modes != null && modes.saver ? 8 : fresh ? 30 : 15
+
+  // ---- Geometry --------------------------------------------------------------
+  // One art pixel `p`, in dp; everything sits on that grid.
+  let W = tileWidth ?? 300
+  let H = tileHeight ?? 300
+  let p = clamp(floor(min(W / 30, H / 27)), 2, 9)
+  let s = p + 0.5
+  let textH = 16
+  let groundY = floor((H - textH - 2 * p) / p) * p       // top of the grass
+  let bx = floor((W / 2 - 10 * p) / p) * p               // the tiger's left edge
+  let by = groundY - 15 * p                   // its top, paws in the grass
+  let meatX = W - 6 * p
+  let meatY = groundY - 2 * p
+
+  // ---- Sprites: one letter per art pixel, "." is empty ------------------------
+  // Sitting up and looking at you. Eyes and mouth are drawn on, so they can move.
+  let tigerArt = [
+    ".kk..........kk.",
+    "kwwoo......oowwk",
+    ".ooookokkokoooo.",
+    ".okoooookkoooko.",
+    ".kowwwooooowwwok",
+    ".owwwwwoowwwwwo.",
+    "kowwwwwoowwwwwok",
+    "kowkwwwwwwwwkwok",
+    ".owwwwwnnwwwwwo.",
+    ".kwwwwwwwwwwwwk.",
+    "...owwwwwwwwo...",
+    "...okowwwwoko...",
+    "..okoowwwwooko..",
+    "..kooowwwwoooko.",
+    "..okooowwooooko.",
+    "..ff.ff...ff.ff."
+  ]
+  // The tail, ringed with a black tip, curling up beside the body.
+  let tailArt = [
+    "..kk.",
+    ".kkk.",
+    ".ooo.",
+    ".kkk.",
+    "..ooo",
+    "..kko",
+    "..ooo",
+    "..oo."
+  ]
+  // Asleep: curled up in the grass, head on its paws, tail wrapped round the front.
+  let lieArt = [
+    ".kk..............",
+    "kwwo.ooookooooko.",
+    "oooooookooookoooo",
+    "owwoookooookooooo",
+    "owwwwoooookooooko",
+    "wwwnwwwwwwwwwwwoo",
+    ".ffff..ookkookkoo"
+  ]
+  let meatArt = [".mm.b", "mMmbb", ".mm.b"]   // a drumstick
+  let heartArt = [".h.h.", "hhhhh", "hhhhh", ".hhh.", "..h.."]
+  let leafArt = ["lll", "lLl", "lll"]
+  // A big leaf, held up as an umbrella.
+  let brollyArt = [
+    "...llllll...",
+    ".llLLLLLLll.",
+    "lLLLLLLLLLLl",
+    "......s....."
+  ]
+
+  // ---- Colors: the fur keeps its own, whatever the theme --------------------
+  let tigerOrange = #e07a1f
+  let cream = #f6ead6
+  let ink = #1a1008
+  let amber = #ffd45a
+  let leaf = mix(green, background, 0.2)
+  let leafLight = mix(green, foreground, 0.25)
+  let leafDark = mix(green, background, 0.45)
+  let grass = mix(green, background, 0.35)
+  let bark = mix(#c78a4a, background, 0.6)
+  let barkDark = mix(#c78a4a, background, 0.75)
+  let stalk = mix(#9bbf4a, background, 0.25)
+  let stalkDark = mix(#9bbf4a, background, 0.5)
+  let fur = {o: tigerOrange, w: cream, k: ink, n: #e8808a}
+  let paws = {f: cream}
+  let pal = {
+    o: tigerOrange, w: cream, k: ink, f: cream, n: fur.n,
+    h: #e8506a, l: leafLight, L: leaf, s: leafDark,
+    m: #a8432c, M: #d9735a, b: #efe6d2
+  }
+
+  // ---- Scenery worked out once per tile size --------------------------------
+  // Leaf clusters across the top, scattered by a little arithmetic.
+  let canopy = range(14).map(k => {
+    x: floor((W * ((k * 37) % 23) / 23) / p) * p, y: ((k * 5) % 4) * p - p,
+    w: (k % 3 == 0 ? 4 : 3) * p, h: (k % 3 == 0 ? 3 : 2) * p,
+    c: k % 2 == 0 ? leaf : leafDark
+  })
+  // Bamboo stalks at the back right: x, top, and where the leaf tufts grow.
+  let bamboo = [
+    {x: W - 9 * p, top: floor((H * 0.18) / p) * p},
+    {x: W - 4 * p, top: floor((H * 0.1) / p) * p}
+  ].map(b => {x: b.x, top: b.top, nodes: range(b.top + 3 * p, groundY, 5 * p)})
+  // Grass blades along the ground; every third sways.
+  let blades = range(floor(W / (2 * p)) + 1).map(k => {
+    x: k * 2 * p + (k % 2) * p, h: (1 + (k * 7) % 3) * p, sways: k % 3 == 0
+  })
+  let drops = range(26).map(k => {x: floor((W * ((k * 53) % 29) / 29) / p) * p, speed: 1.1 + (k % 3) * 0.25, phase: k * 0.37})
+  let splashes = range(7).map(k => {x: floor((W * ((k * 31) % 17) / 17) / p) * p, phase: k * 0.6})
+  let stars = range(5).map(k => {x: floor((W * (0.2 + 0.15 * k)) / p) * p, y: (7 + (k * 7) % 5) * p, phase: k * 1.9})
+  let moon = range(25).map(c => {i: c % 5 - 2, j: floor(c / 5) - 2})
+    .filter(d => d.i * d.i + d.j * d.j <= 5 && (d.i + 1) * (d.i + 1) + (d.j + 1) * (d.j + 1) > 4)
+
+  Canvas {
+    onTap: {
+      // What this tap does, decided before any state changes.
+      tapKind = x < 4 * p ? "rain"
+        : asleep ? (now - tapNow <= 3 && tapKind == "peek" ? "wake" : "peek")
+        : x >= meatX - p && y >= meatY - 3 * p ? "feed"
+        : x >= bx - p && x < bx + 20 * p && y >= by - 2 * p ? (now - tapNow <= 2 && (tapKind == "pet" || tapKind == "tickle") ? "tickle" : "pet")
+        : y < by ? "shake" : "look"
+      pets = tapKind == "pet" || tapKind == "tickle" ? pets + 1 : pets
+      fed = tapKind == "feed" ? now : fed
+      wakeUntil = tapKind == "wake" ? now + 120 : wakeUntil
+      rainMode = tapKind != "rain" ? rainMode : rainMode == "auto" ? "on" : rainMode == "on" ? "off" : "auto"
+      lastTap = tapKind == "peek" || tapKind == "rain" ? lastTap : now
+      born = born > 0 ? born : now
+      tapAt = time
+      tapNow = now
+      tapX = x
+      tapY = y
+    }
+    onDrag: {
+      dragX = clamp((time - dragAt < 0.5 ? dragX : 0) + dx, -60, 60)
+      dragAt = time
+      dragNow = now
+      lastTap = asleep ? lastTap : now
+    }
+
+    // Seconds since the last tap. The wall clock is checked first, so `time` is
+    // only read while a tap is fresh; and since `time` restarts with the frame
+    // clock (after the page was off screen), the wall clock has the final say.
+    let since = now - tapNow < 6 && time >= tapAt ? time - tapAt : 1000
+    let scritch = !asleep && now - dragNow < 3 && time >= dragAt && time - dragAt < 0.7 ? 1 - max(time - dragAt - 0.3, 0) / 0.4 : 0
+    let sway = round(sin(now * 0.9)) * p
+
+    // ---- Night sky: a crescent moon and a few twinkling stars ----
+    if night {
+      for d in moon { rect(W - 8 * p + d.i * p, 9 * p + d.j * p, s, s, fill: yellow) }
+      for st in stars { rect(st.x, st.y, p, p, fill: alpha(foreground, 0.3 + 0.5 * abs(sin(now * 0.8 + st.phase)))) }
+    }
+
+    // ---- Bamboo, behind everything else ----
+    for b in bamboo {
+      rect(b.x, b.top, 2 * p, groundY - b.top, fill: stalk)
+      rect(b.x + p, b.top, p, groundY - b.top, fill: stalkDark)
+      for ny in b.nodes { rect(b.x - (p / 2), ny, 3 * p, p / 2, fill: stalkDark) }
+      rect(b.x - 3 * p + sway, b.top + 2 * p, 3 * p, p, radius: p, fill: leafLight)
+      rect(b.x + 2 * p - sway, b.top + 5 * p, 3 * p, p, radius: p, fill: leaf)
+      rect(b.x + 2 * p + sway, b.top, 2 * p, p, radius: p, fill: leafLight)
+    }
+
+    // ---- The tree: a trunk up the left edge and its leaves along the top ----
+    rect(0, 0, 4 * p, groundY + p, fill: bark)
+    rect(p, 0, p, groundY + p, fill: barkDark)
+    rect(3 * p, 0, p, groundY + p, fill: mix(bark, foreground, 0.1))
+    for c in canopy {
+      rect(c.x, c.y, c.w, c.h, radius: p, fill: c.c)
+      rect(c.x + p, c.y, p, p, fill: leafLight)
+    }
+
+    // ---- Grass ----
+    rect(0, groundY, W, H - textH - groundY, fill: grass)
+    for g in blades {
+      let gx = g.sways ? g.x + (sway > 0 ? p : 0) : g.x
+      rect(gx, groundY - g.h, p, g.h, fill: g.sways ? leafLight : grass)
+    }
+
+    // ---- Meat on the grass; gone while it's being eaten ----
+    let eatingNow = tapKind == "feed" && since < 2.6
+    if !eatingNow { sprite(meatArt, meatX, meatY, p, palette: pal) }
+
+    // ---- Falling leaves after a shake ----
+    if tapKind == "shake" && since < 2.4 {
+      for k in range(7) {
+        let t = since - k * 0.12
+        if t > 0 && t < 2 {
+          let lx = floor((W * (0.12 + 0.13 * k) + sin(t * 5 + k) * 2 * p) / p) * p
+          let ly = floor((2 * p + t * t * 16 * p + t * 10 * p) / p) * p
+          layer(1 - t / 2) { sprite(leafArt, lx, min(ly, groundY - 2 * p), p, palette: k % 2 == 0 ? {l: leaf, L: leafLight} : {l: leafDark, L: leaf}) }
+        }
+      }
+    }
+
+    // ---- Rain: streaks in their own columns, splashes in the grass ----
+    if raining {
+      let wet = alpha(mix(blue, foreground, 0.3), 0.55)
+      for d in drops { rect(d.x, floor((((time * d.speed + d.phase) % 1) * (H - textH)) / p) * p, s, 3 * p, fill: wet) }
+      for sp in splashes {
+        if (time * 2.5 + sp.phase) % 1 < 0.3 { rect(sp.x, groundY - p, p, p, fill: alpha(foreground, 0.5)) }
+      }
+    }
+
+    if asleep {
+      // ---- Curled up asleep. Its back rises with each breath; the tail tip flicks. ----
+      let breath = floor(now / 2) % 2 == 1
+      let dx = floor((W / 2 - 10 * p) / p) * p
+      let top = groundY - 6 * p
+      let peek = tapKind == "peek" && since < 2.5
+      if raining { sprite(brollyArt.take(3), dx + 2 * p, top - 4 * p, p, palette: pal) }
+      sprite(lieArt, dx, top, p, palette: fur)
+      sprite(lieArt, dx, top, p, palette: paws)
+      if breath { rect(dx + 6 * p, top, 10 * p, p, fill: tigerOrange) }
+      rect(dx + 17 * p, top + (floor(now / 3) % 2 == 0 ? 5 : 6) * p, p, p, fill: ink)
+      if peek {
+        // One eye opens a crack, then it dozes off again.
+        rect(dx + 2 * p, top + 3 * p, s, (since < 1.8 ? 2 : 1) * p, fill: ink)
+      } else {
+        rect(dx + p, top + 4 * p, 2 * p, s, fill: ink)
+        for k in range(3) {
+          let t = ((now + k * 2) % 6) / 6
+          text("z", dx + 5 * p + t * 4 * p, top - 2 * p - t * 8 * p, size: (2 + t * 2) * p, bold: true, color: alpha(foreground, 1 - t))
+        }
+      }
+    } else {
+      let petting = since < 2.5 && tapKind == "pet"
+      let tickling = since < 2.2 && tapKind == "tickle"
+      let startled = since < 1.6 && tapKind == "shake"
+      let looking = since < 2.5 && tapKind == "look"
+      let waking = since < 2.2 && tapKind == "wake"
+      let chomping = eatingNow && since > 0.7
+      let happy = petting || scritch > 0 || chomping
+      // A hop when petted; otherwise a one-pixel breath. Paws stay in the grass.
+      let hop = petting ? round(abs(sin(since * 7)) * 2 * max(1.4 - since, 0)) * p : 0
+      let breath = (now % 2) * p
+      // Tickled, it wriggles side to side; scritched, it leans into the hand. Whole pixels, so no seams.
+      let shimmy = tickling ? [0, 1, 0, -1][floor(since * 12) % 4] * p : scritch > 0 ? sign(dragX) * p : 0
+      let bodyX = bx + shimmy
+      let bodyY = by - hop
+      let ey = bodyY + breath
+
+      // ---- Body: tail (its tip flicks, faster when pleased), fur, paws ----
+      let flick = [0, 1, 1, 0, -1, -1][(petting || scritch > 0 ? floor(since * 10) : now) % 6] * p
+      sprite(tailArt.take(4), bodyX + 14 * p + flick, bodyY + 7 * p + breath, p, palette: pal)
+      sprite(tailArt.drop(4), bodyX + 14 * p, bodyY + 11 * p + breath, p, palette: pal)
+      if raining {
+        sprite(brollyArt, bodyX + 2 * p, bodyY - 4 * p + breath, p, palette: pal)
+        rect(bodyX + 8 * p, ey, p, 11 * p, fill: leafDark)
+      }
+      sprite(tigerArt, bodyX, ey, p, palette: fur)
+      sprite(tigerArt, bodyX, bodyY, p, palette: paws)
+      // An ear twitches now and then.
+      if now % 7 == 0 { rect(bodyX + 13 * p, ey - p, 2 * p, p, fill: ink) }
+
+      // ---- Face: eyes in the white patches (columns 3-5 and 10-12, rows 5-6), mouth under the nose ----
+      if waking {
+        // A yawn: eyes squeezed shut, mouth wide, fangs showing.
+        for e in [3, 10] { rect(bodyX + e * p, ey + 6 * p, 3 * p, s, fill: ink) }
+        rect(bodyX + 7 * p, ey + 9 * p, 2 * p, 2 * p, fill: ink)
+        rect(bodyX + 7 * p, ey + 9 * p, s / 2, p / 2, fill: cream)
+        rect(bodyX + 9 * p - s / 2, ey + 9 * p, s / 2, p / 2, fill: cream)
+      } else if tickling {
+        // Squeezed shut (x x) and giggling.
+        for e in [3, 10] {
+          for c in [[0, 5], [2, 5], [1, 6], [0, 7], [2, 7]] { rect(bodyX + (e + c[0]) * p, ey + c[1] * p, s, s, fill: ink) }
+        }
+        if floor(since * 8) % 2 == 0 { rect(bodyX + 7 * p, ey + 9 * p, 2 * p, s, fill: ink) }
+      } else if happy {
+        // Content: eyes closed in two little arcs, cheeks blushing.
+        for e in [3, 10] {
+          for c in [[0, 6], [1, 5], [2, 6]] { rect(bodyX + (e + c[0]) * p, ey + c[1] * p, s, s, fill: ink) }
+        }
+        for cx in [2, 12] { rect(bodyX + cx * p, ey + 8 * p, 2 * p, p, fill: alpha(#ff7a88, 0.5)) }
+      } else if startled {
+        // Wide eyes and a start.
+        for e in [3, 10] {
+          rect(bodyX + e * p, ey + 4 * p, 3 * p, 3 * p, fill: ink)
+          rect(bodyX + (e + 1) * p, ey + 5 * p, s, s, fill: amber)
+        }
+        text("!", bodyX + 8 * p, bodyY - 3 * p, size: 4 * p, bold: true, color: amber, align: center)
+      } else if now % 7 == 3 {
+        // A blink.
+        for e in [3, 10] { rect(bodyX + e * p, ey + 6 * p, 3 * p, s, fill: ink) }
+      } else {
+        // Looking around, or at the last tap, or up at a meaty thought. Amber eyes, dark pupils.
+        let lx = looking ? sign(tapX - (bodyX + 8 * p)) : hungry ? 1 : [0, 1, 0, -1][floor(now / 3) % 4]
+        let ly = looking ? (tapY < ey + 5 * p ? -1 : tapY > ey + 12 * p ? 1 : 0) : hungry ? -1 : 0
+        for e in [3, 10] {
+          let ex = bodyX + (e + (lx + 1) / 2) * p
+          let eyY = ey + (5 + (ly + 1) / 2) * p
+          rect(ex, eyY, 2 * p, 2 * p, fill: amber)
+          rect(ex + (lx < 0 ? 0 : p), eyY, s, 2 * p, fill: ink)
+        }
+      }
+
+      // ---- Eating: the drumstick flies over, then it's chomped and bits fall ----
+      if eatingNow && since <= 0.7 {
+        let t = since / 0.7
+        sprite(meatArt, lerp(meatX, bx + 5 * p, t), lerp(meatY, by + 10 * p, t) - sin(rad(t * 180)) * 6 * p, p, palette: pal)
+      }
+      if chomping {
+        let f = since - 0.7
+        sprite(meatArt, bodyX + 5 * p, ey + 10 * p, p, palette: pal)
+        if floor(since * 6) % 2 == 0 { rect(bodyX + 7 * p, ey + 9 * p, 2 * p, s, fill: ink) }
+        for k in range(3) {
+          rect(bodyX + (6 + k * 2) * p + (k - 1) * f * 6 * p, ey + 12 * p + f * f * 20 * p, p, p, fill: pal.m)
+        }
+      }
+
+      // ---- Little effects around it ----
+      if petting {
+        // Hearts float up.
+        for k in range(3) {
+          let t = since - k * 0.35
+          if t > 0 && t < 1.8 {
+            layer(1 - t / 1.8) { sprite(heartArt, floor((bx + [-2, 6, 13][k] * p + sin(t * 5 + k) * p) / p) * p, floor((by - t * 6 * p) / p) * p, p, palette: pal) }
+          }
+        }
+      }
+      if tickling {
+        for k in range(2) {
+          let t = (since * 0.7 + k / 2) % 1
+          text("hehe", bx + (k == 0 ? -2 : 15) * p, by + 4 * p - t * 6 * p, size: 2 * p, bold: true, color: alpha(foreground, 1 - t))
+        }
+      }
+      if scritch > 0 {
+        // Sparkles circle it.
+        for k in range(4) {
+          let t = (time * 1.5 + k / 4) % 1
+          let ang = k * 90 + time * 60
+          rect(floor((bx + 8 * p + cos(rad(ang)) * 10 * p) / p) * p, floor((by + 5 * p + sin(rad(ang)) * 7 * p) / p) * p, p, p, fill: alpha(amber, (1 - t) * scritch))
+        }
+      }
+      if looking {
+        text("?", bx + 8 * p, by - 3 * p, size: 3 * p, bold: true, color: alpha(foreground, 1 - since / 2.5), align: center)
+      }
+      if hungry && !eatingNow {
+        // A thought bubble with a drumstick in it.
+        let cloud = mix(background, foreground, 0.22)
+        let tx = bx + 16 * p
+        rect(tx - p, by + 5 * p, p, p, fill: cloud)
+        rect(tx, by + 3 * p, p, p, fill: cloud)
+        rect(tx + p, by - 3 * p, 7 * p, 5 * p, radius: p, fill: cloud)
+        sprite(meatArt, tx + 2 * p, by - 2 * p, p, palette: pal)
+      }
+    }
+
+    // ---- What it's up to, along the bottom ----
+    let recent = since < 2.5
+    let status = recent && tapKind == "rain" ? "rain ${rainMode == "auto" ? "with the weather" : rainMode}"
+      : asleep ? (night ? "zzz · asleep in the grass" : "napping · tap twice to wake")
+      : recent && tapKind == "pet" ? "purr · ♥︎${pets}"
+      : recent && tapKind == "tickle" ? "hehehe"
+      : recent && tapKind == "feed" ? "nom nom meat"
+      : recent && tapKind == "shake" ? "who shook the tree?!"
+      : recent && tapKind == "wake" ? "yawn… good morning"
+      : scritch > 0 ? "scritches · purrrr"
+      : hungry ? "hungry · tap the meat"
+      : raining ? "day ${day} · ♥︎${pets} · rain"
+      : "day ${day} · ♥︎${pets}"
+    text(status, W / 2, H - textH / 2, size: 11, align: center, color: muted)
+  }
+}

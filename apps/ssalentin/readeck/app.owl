@@ -2,7 +2,7 @@ app "readeck" {
   edge: true
   statusBar: true
 
-  meta { owl: 18; description: "A Readeck client for a server or an export: lists, labels, search, a reader with pictures, notes and bulk changes. Summary and tidy-up use Claude Code, which sends the text to Anthropic"; version: "2.4.3"; license: "MIT"; category: "news" }
+  meta { owl: 18; description: "A Readeck client for a server or an export: lists, labels, search, a reader with pictures, notes and bulk changes. Summary and tidy-up use Claude Code, which sends the text to Anthropic"; version: "2.5.0"; license: "MIT"; category: "news" }
 
   title: ""
   back: readId != "" || showMenu || showSearch || showAdd || picking || view == "setup" || view == "all" || label != ""
@@ -1057,8 +1057,11 @@ echo ready""") every 1h
   // The reader's text size, in points, and where you got to in each article (a map
   // from its id to a paragraph number), kept so an article opens where you left it.
   state textSize = 17 persist
-  // [{id, i}] — how far into each article you got, so it opens where you left it.
+  // [{id, f}] — how far into each article you got (0 to 1), so it opens where you left it.
   state where = [] persist
+  // How far down the open article the reader is scrolled, 0 to 1. The reader scrolls
+  // itself (a drag moves this), so the progress bar can follow it continuously.
+  state readFrac = 0
   // Whether taps pick bookmarks for a bulk change, and which are picked.
   state picking = false
   state picked = []
@@ -1274,6 +1277,12 @@ echo ready""") every 1h
     }
   }
 
+  // Opening an article goes back to where it was left here, else to how far Readeck says.
+  on readId {
+    readFrac = (find(where, w => w.id == value) ?? {}).f ?? ((all.find(b => b.id == value) ?? {}).prog ?? 0) / 100
+    if readFrac >= 1 { readFrac = 0 }
+  }
+
   // A single change with a server goes out from the phone itself, so no process on
   // the Linux side can die between the tap and the server: the queue's `current`
   // says what to send, and the answer lands in `opResult`.
@@ -1340,19 +1349,9 @@ echo ready""") every 1h
   let summary = trim(madeSummary ?? "")
   let prettied = lines(madePretty).map(l => parseJson(l)).filter(p => p != null)
   let para = pretty && len(prettied) > 0 ? prettied : plain
-  // The reader is paged: `where` keeps the paragraph each article was left at, and a
-  // page is `pageLen` of them. A long piece opens where it was left, and the pager
-  // moves a page at a time instead of leaving the whole article to scroll from the top.
-  let pageLen = 12
-  let atNow = find(where, w => w.id == readId) ?? {id: readId, i: 0}
-  let pageStart = clamp(pageLen * floor(atNow.i / pageLen), 0, max(0, len(para) - 1))
-  let pageCount = max(1, ceil(len(para) / pageLen))
-  let pageNo = floor(pageStart / pageLen) + 1
-  // The detail column is keyed by this: a new page, a new article or switching to or
-  // from reading builds it again, which starts its scroll at the top of the reader.
-  let viewKey = readId + ":" + (reading ? "read:" : "details:") + "${pageNo}"
-  let shown = drop(para, pageStart).take(pageLen)
-  let readPct = len(para) == 0 ? 0 : (pageStart + len(shown)) / len(para) * 100
+  // The detail column is keyed by this: a new article or switching to or from reading
+  // builds it again, which starts its scroll at the top.
+  let viewKey = readId + ":" + (reading ? "read:" : "details:")
   let needle = lower(trim(query))
   // What's typed but not sent yet: the list narrows on titles, sites and labels as you
   // type (no command runs), and only Enter looks through the articles' own text.
@@ -1383,6 +1382,32 @@ echo ready""") every 1h
   let all = parsed.map(b => merge(b, get(override, "${b.id}", {}))).filter(b => b.is_deleted != true).map(b => {id: "${b.id}", title: b.title ?? "", url: b.url ?? "", site: b.site_name ?? "", fav: b.is_marked == true, arch: b.is_archived == true, prog: b.read_progress, labels: join(b.labels ?? [], ", "), note: b.note ?? "", desc: b.description ?? "", authors: join(b.authors ?? [], ", "), lang: b.lang ?? "", mins: b.reading_time, words: b.word_count, when: b.published ?? b.created, added: b.created, icon: b.site_icon ?? "", thumb: b.thumbnail ?? b.image ?? "", dtype: b.document_type ?? ""})
 
   let item = all.find(b => b.id == readId) ?? {}
+  let hlList = get(hl, readId, [])
+  let pgap = readGap == 0 ? 4 : readGap == 1 ? 8 : 14
+  // The reader is one long page that scrolls itself: nothing can measure laid-out text,
+  // so each paragraph's height is worked out from its length, the font and the width
+  // (average glyph width `cw` and line height `lh`, as fractions of the font size).
+  let readW = (screenWidth ?? 400) - 36
+  let cw = readFont == "serif" ? 0.5 : 0.49
+  let lh = 1.16
+  let paraH = range(len(para)).map(i =>
+    para[i].k == "img" ? 220
+    : para[i].k == "h" ? max(1, ceil(len(para[i].t) * (textSize + 4) * cw * 1.06 / (readW - (hlList.any(x => x == i) ? 20 : 4)))) * (textSize + 4) * lh + pgap + 8
+    : para[i].k == "q" ? max(1, ceil(len(para[i].t) * textSize * cw / (readW - 24))) * textSize * lh + 19
+    : para[i].k == "li" ? max(1, ceil(len(para[i].t) * textSize * cw / (readW - (hlList.any(x => x == i) ? 20 : 4) - max(18, textSize) - 8))) * textSize * lh + (hlList.any(x => x == i) ? 20 : 4) + 2
+    : para[i].k == "pre" ? sum(lines(para[i].t), l => max(1, ceil(len(l) * max(12, textSize - 4) * 0.6 / (readW - 24)))) * max(12, textSize - 4) * lh + 22
+    : para[i].k == "fig" ? max(1, ceil(len(para[i].t) * 12 * 0.49 / (readW - 4))) * 12 * lh + (hlList.any(x => x == i) ? 16 : 4)
+    : hlList.any(x => x == i) ? max(1, ceil(len(para[i].t) * textSize * cw / (readW - 24))) * textSize * lh + 19
+    : max(1, ceil(len(para[i].t) * textSize * cw / (readW - 4))) * textSize * lh + 4)
+  // The title block above the text, the tip under it and the finish button at the end.
+  let headH = 12 * lh + 8 + max(1, ceil(len(item.title ?? "") * 24 * cw * 1.08 / readW)) * 24 * lh + (item.authors != "" || item.words != null ? 8 + 12.5 * lh : 0) + (item.desc != "" ? 8 + max(1, ceil(len(item.desc ?? "") * 15 * cw / readW)) * 15 * lh : 0) + 8 + 1
+  let tailH = (len(hlList) == 0 ? 11 * lh + 8 + pgap + 6 : 0) + 72 + (screenInset ?? 0)
+  let contentH = 28 + headH + sum(paraH) + len(para) * (pgap + 6) + pgap + 6 + tailH
+  // The reader's window: the screen under its 44dp bar and the 2dp progress line.
+  let viewH = (screenHeight ?? 800) - 46
+  let maxScroll = max(0, contentH - viewH)
+  let readPct = len(para) == 0 ? 0 : maxScroll <= 0 ? 100 : clamp(readFrac, 0, 1) * 100
+  let minsLeft = item.mins != null ? ceil(item.mins * (1 - readPct / 100)) : null
   // The label picked (every bookmark with it, archived or not), else the tab's bookmarks;
   // then the words searched for, in the page's facts and in the articles' own text.
   let tabbed = label != "" ? all.filter(b => contains(lower(", " + b.labels + ","), ", " + lower(label) + ","))
@@ -1858,8 +1883,6 @@ echo ready""") every 1h
     background: background
 
     if readId != "" && len(all) > 0 {
-      let hlList = get(hl, readId, [])
-      let pgap = readGap == 0 ? 4 : readGap == 1 ? 8 : 14
 
       if reading {
         // Distraction-Free Reader (strictly mutually exclusive with Article Info).
@@ -1891,7 +1914,7 @@ echo ready""") every 1h
               Image { src: icBack; size: 20; tint: foreground }
             }
             Text {
-              text: len(para) > 0 ? "${pageNo} / ${pageCount} · ${round(readPct)}%" : item.site
+              text: len(para) > 0 ? "${round(readPct)}%${minsLeft != null && readPct < 100 ? " · ${minsLeft} min left" : ""}" : item.site
               font: sans
               fontSize: 12.5
               fontWeight: 500
@@ -1901,7 +1924,7 @@ echo ready""") every 1h
               align: center
               maxLines: 1
             }
-            Box {
+            Column {
               padding: [10, 5]
               radius: 7 * corners
               background: showTypo ? chipBg : surfaceBg
@@ -2043,34 +2066,51 @@ echo ready""") every 1h
               Image { src: icInfo; size: 19; tint: subFg }
             }
           }
-          Progress { value: readPct; fill: width; height: 2; color: accent; track: surfaceBg; radius: 0 }
+          Progress { value: readPct; fill: width; height: 2; color: accent; track: surfaceBg; radius: 0; animate value: spring() }
 
-          for k in [viewKey] key k {
+          // One long page in a clipped window. It scrolls itself, by `readFrac`, so the
+          // progress bar follows it: a drag moves it with the finger, and a flick glides on.
+          Box {
+            weight: 1
+            fill: width
+            clip: true
             Column {
+              fill: true
               scroll: true
-              weight: 1
-              fill: width
-              padding: [18, 14]
-              gap: pgap + 6
-              if len(para) == 0 {
-                Column {
-                  gap: 12
-                  padding: [4, 10]
-                  Text { text: item.dtype == "video" ? "A video, saved for later: watch it in the browser." : item.dtype == "image" ? "A picture, saved for later: see it in the browser." : offline ? "This article's text isn't saved. Import an export of your library to read it here." : article != null && trim(article) == "" ? "This page has no readable text: open it in the browser." : "Fetching the article…"; font: sans; fontSize: 14; color: subFg }
-                  if item.dtype == "video" || item.dtype == "image" || (article != null && trim(article) == "") {
-                    Box {
-                      padding: [14, 9]
-                      radius: 8 * corners
-                      background: chipBg
-                      border: 1
-                      borderColor: alpha(accent, 0.35)
-                      onTap: url(item.url)
-                      Text { text: "Open in Browser ↗"; font: sans; fontSize: 13; fontWeight: 600; color: accent; maxLines: 1 }
-                    }
+              Column {
+                fill: width
+                padding: [18, 14]
+                gap: pgap + 6
+                offset: [0, -clamp(readFrac, 0, 1) * maxScroll]
+                animate offset: spring()
+                drag: vertical
+                onDrag: {
+                  if maxScroll > 0 { readFrac = clamp(readFrac - dy / maxScroll, 0, 1) }
+                }
+                onDragEnd: {
+                  if maxScroll > 0 {
+                    readFrac = clamp(readFrac - vy * 0.35 / maxScroll, 0, 1)
+                    where = drop(where.filter(w => w.id != readId), max(0, len(where) - 199)) + [{id: readId, f: readFrac}]
                   }
                 }
-              } else {
-                if pageNo == 1 {
+                if len(para) == 0 {
+                  Column {
+                    gap: 12
+                    padding: [4, 10]
+                    Text { text: item.dtype == "video" ? "A video, saved for later: watch it in the browser." : item.dtype == "image" ? "A picture, saved for later: see it in the browser." : offline ? "This article's text isn't saved. Import an export of your library to read it here." : article != null && trim(article) == "" ? "This page has no readable text: open it in the browser." : "Fetching the article…"; font: sans; fontSize: 14; color: subFg }
+                    if item.dtype == "video" || item.dtype == "image" || (article != null && trim(article) == "") {
+                      Box {
+                        padding: [14, 9]
+                        radius: 8 * corners
+                        background: chipBg
+                        border: 1
+                        borderColor: alpha(accent, 0.35)
+                        onTap: url(item.url)
+                        Text { text: "Open in Browser ↗"; font: sans; fontSize: 13; fontWeight: 600; color: accent; maxLines: 1 }
+                      }
+                    }
+                  }
+                } else {
                   Column {
                     fill: width
                     gap: 8
@@ -2097,177 +2137,146 @@ echo ready""") every 1h
                     }
                     Box { height: 1; fill: width; background: hairline }
                   }
-                }
 
-                for p, i in shown key pageStart + i {
-                  let pidx = pageStart + i
-                  let isHl = hlList.any(x => x == pidx)
-                  if p.k == "h" {
-                    Text {
-                      text: p.t
-                      font: readFont
-                      fontSize: textSize + 4
-                      fontWeight: 700
-                      letterSpacing: -0.1
-                      color: foreground
-                      padding: [isHl ? 10 : 2, pgap + 6, isHl ? 10 : 2, 2]
-                      radius: 6 * corners
-                      background: isHl ? alpha(accent, 0.16) : null
-                      onLongPress: { hl = set(hl, readId, isHl ? hlList.filter(x => x != pidx) : hlList + [pidx]); haptic() }
-                    }
-                  } else if p.k == "q" {
-                    Box {
-                      fill: width
-                      radius: 6 * corners
-                      clip: true
-                      background: accent
-                      padding: [3, 0, 0, 0]
-                      onLongPress: { hl = set(hl, readId, isHl ? hlList.filter(x => x != pidx) : hlList + [pidx]); haptic() }
+                  for p, i in para key i {
+                    let pidx = i
+                    let isHl = hlList.any(x => x == pidx)
+                    if p.k == "h" {
+                      Text {
+                        text: p.t
+                        font: readFont
+                        fontSize: textSize + 4
+                        fontWeight: 700
+                        letterSpacing: -0.1
+                        color: foreground
+                        padding: [isHl ? 10 : 2, pgap + 6, isHl ? 10 : 2, 2]
+                        radius: 6 * corners
+                        background: isHl ? alpha(accent, 0.16) : null
+                        onLongPress: { hl = set(hl, readId, isHl ? hlList.filter(x => x != pidx) : hlList + [pidx]); haptic() }
+                      }
+                    } else if p.k == "q" {
                       Box {
                         fill: width
-                        background: isHl ? mix(background, accent, 0.14) : mix(background, foreground, 0.05)
-                        padding: [12, 8]
-                        Text { text: p.t; font: readFont; fontSize: textSize; italic: true; color: isHl ? foreground : subFg; fill: width }
+                        radius: 6 * corners
+                        clip: true
+                        background: accent
+                        padding: [3, 0, 0, 0]
+                        onLongPress: { hl = set(hl, readId, isHl ? hlList.filter(x => x != pidx) : hlList + [pidx]); haptic() }
+                        Box {
+                          fill: width
+                          background: isHl ? mix(background, accent, 0.14) : mix(background, foreground, 0.05)
+                          padding: [12, 8]
+                          Text { text: p.t; font: readFont; fontSize: textSize; italic: true; color: isHl ? foreground : subFg; fill: width }
+                        }
                       }
-                    }
-                  } else if p.k == "li" {
-                    Row {
-                      fill: width
-                      gap: 8
-                      align: top
-                      padding: [isHl ? 10 : 2, 3]
-                      radius: 6 * corners
-                      background: isHl ? alpha(accent, 0.16) : null
-                      onLongPress: { hl = set(hl, readId, isHl ? hlList.filter(x => x != pidx) : hlList + [pidx]); haptic() }
-                      Text { text: "•"; font: readFont; fontSize: textSize; fontWeight: 700; color: accent; width: max(18, textSize); align: center }
-                      Text { text: p.t; font: readFont; fontSize: textSize; color: isHl ? foreground : bodyFg; weight: 1 }
-                    }
-                  } else if p.k == "pre" {
-                    Box {
-                      fill: width
-                      padding: [12, 10]
-                      radius: 8 * corners
-                      background: isHl ? mix(background, accent, 0.14) : surfaceBg
-                      border: 1
-                      borderColor: isHl ? alpha(accent, 0.45) : hairline
-                      onLongPress: { hl = set(hl, readId, isHl ? hlList.filter(x => x != pidx) : hlList + [pidx]); haptic() }
-                      Text { text: p.t; font: mono; fontSize: max(12, textSize - 4); color: foreground; fill: width }
-                    }
-                  } else if p.k == "img" {
-                    Box {
-                      fill: width
-                      height: 220
-                      radius: 8 * corners
-                      clip: true
-                      background: cardBg
-                      border: 1
-                      borderColor: isHl ? accent : hairline
-                      onLongPress: { hl = set(hl, readId, isHl ? hlList.filter(x => x != pidx) : hlList + [pidx]); haptic() }
-                      Image { src: p.t; fill: true; fit: contain }
-                    }
-                  } else if p.k == "fig" {
-                    Text {
-                      text: p.t
-                      font: sans
-                      fontSize: 12
-                      italic: true
-                      letterSpacing: 0.1
-                      color: subFg
-                      padding: [isHl ? 8 : 2, 2]
-                      radius: 6 * corners
-                      background: isHl ? alpha(accent, 0.16) : null
-                      onLongPress: { hl = set(hl, readId, isHl ? hlList.filter(x => x != pidx) : hlList + [pidx]); haptic() }
-                    }
-                  } else if isHl {
-                    Box {
-                      fill: width
-                      radius: 6 * corners
-                      clip: true
-                      background: accent
-                      padding: [3, 0, 0, 0]
-                      onLongPress: { hl = set(hl, readId, hlList.filter(x => x != pidx)); haptic() }
+                    } else if p.k == "li" {
+                      Row {
+                        fill: width
+                        gap: 8
+                        align: top
+                        padding: [isHl ? 10 : 2, 3]
+                        radius: 6 * corners
+                        background: isHl ? alpha(accent, 0.16) : null
+                        onLongPress: { hl = set(hl, readId, isHl ? hlList.filter(x => x != pidx) : hlList + [pidx]); haptic() }
+                        Text { text: "•"; font: readFont; fontSize: textSize; fontWeight: 700; color: accent; width: max(18, textSize); align: center }
+                        Text { text: p.t; font: readFont; fontSize: textSize; color: isHl ? foreground : bodyFg; weight: 1 }
+                      }
+                    } else if p.k == "pre" {
                       Box {
                         fill: width
-                        background: mix(background, accent, 0.14)
-                        padding: [12, 8]
-                        Text { text: p.t; font: readFont; fontSize: textSize; color: foreground; fill: width }
+                        padding: [12, 10]
+                        radius: 8 * corners
+                        background: isHl ? mix(background, accent, 0.14) : surfaceBg
+                        border: 1
+                        borderColor: isHl ? alpha(accent, 0.45) : hairline
+                        onLongPress: { hl = set(hl, readId, isHl ? hlList.filter(x => x != pidx) : hlList + [pidx]); haptic() }
+                        Text { text: p.t; font: mono; fontSize: max(12, textSize - 4); color: foreground; fill: width }
                       }
-                    }
-                  } else {
-                    Text {
-                      text: p.t
-                      font: readFont
-                      fontSize: textSize
-                      color: bodyFg
-                      fill: width
-                      padding: [2, 2]
-                      onLongPress: { hl = set(hl, readId, hlList + [pidx]); haptic() }
+                    } else if p.k == "img" {
+                      Box {
+                        fill: width
+                        height: 220
+                        radius: 8 * corners
+                        clip: true
+                        background: cardBg
+                        border: 1
+                        borderColor: isHl ? accent : hairline
+                        onLongPress: { hl = set(hl, readId, isHl ? hlList.filter(x => x != pidx) : hlList + [pidx]); haptic() }
+                        Image { src: p.t; fill: true; fit: contain }
+                      }
+                    } else if p.k == "fig" {
+                      Text {
+                        text: p.t
+                        font: sans
+                        fontSize: 12
+                        italic: true
+                        letterSpacing: 0.1
+                        color: subFg
+                        padding: [isHl ? 8 : 2, 2]
+                        radius: 6 * corners
+                        background: isHl ? alpha(accent, 0.16) : null
+                        onLongPress: { hl = set(hl, readId, isHl ? hlList.filter(x => x != pidx) : hlList + [pidx]); haptic() }
+                      }
+                    } else if isHl {
+                      Box {
+                        fill: width
+                        radius: 6 * corners
+                        clip: true
+                        background: accent
+                        padding: [3, 0, 0, 0]
+                        onLongPress: { hl = set(hl, readId, hlList.filter(x => x != pidx)); haptic() }
+                        Box {
+                          fill: width
+                          background: mix(background, accent, 0.14)
+                          padding: [12, 8]
+                          Text { text: p.t; font: readFont; fontSize: textSize; color: foreground; fill: width }
+                        }
+                      }
+                    } else {
+                      Text {
+                        text: p.t
+                        font: readFont
+                        fontSize: textSize
+                        color: bodyFg
+                        fill: width
+                        padding: [2, 2]
+                        onLongPress: { hl = set(hl, readId, hlList + [pidx]); haptic() }
+                      }
                     }
                   }
-                }
 
-                if len(hlList) == 0 && pageNo == 1 {
-                  Text { text: "Tip: long-press any paragraph to highlight"; font: sans; fontSize: 11; color: muted; align: center; fill: width; padding: [0, 4] }
+                  if len(hlList) == 0 {
+                    Text { text: "Tip: long-press any paragraph to highlight"; font: sans; fontSize: 11; color: muted; align: center; fill: width; padding: [0, 4] }
+                  }
+                  // The end of the article: mark it read.
+                  Row {
+                    fill: width
+                    height: 64
+                    align: center
+                    justify: center
+                    if item.prog != 100 {
+                      Column {
+                        padding: [16, 9]
+                        radius: 8 * corners
+                        background: alpha(green, 0.14)
+                        border: 1
+                        borderColor: alpha(green, 0.4)
+                        onTap: {
+                          wants = wants + [toJson({mode: "change", id: item.id, json: "{\"read_progress\":100}", patch: {read_progress: 100}})]
+                          haptic()
+                        }
+                        Text { text: "✓ Finish & Mark Read"; font: sans; fontSize: 13; fontWeight: 600; color: green; maxLines: 1 }
+                      }
+                    } else {
+                      Text { text: "✓ Read"; font: sans; fontSize: 13; fontWeight: 600; color: green; maxLines: 1 }
+                    }
+                  }
+                  Spacer { height: screenInset }
                 }
               }
             }
           }
 
-          // Calm Bottom Paging Bar.
-          Box { height: 1; fill: width; background: hairline }
-          Row {
-            fill: width
-            height: 52
-            padding: [16, 0]
-            align: center
-            justify: spaceBetween
-            background: background
-            Box {
-              padding: [12, 7]
-              radius: 8 * corners
-              background: pageNo > 1 ? surfaceBg : null
-              border: pageNo > 1 ? 1 : 0
-              borderColor: border
-              onTap: {
-                if pageNo > 1 {
-                  where = where.filter(w => w.id != readId) + [{id: readId, i: max(0, pageStart - pageLen)}]
-                  haptic()
-                }
-              }
-              Text { text: "‹ Prev"; font: sans; fontSize: 13.5; fontWeight: pageNo > 1 ? 600 : 500; color: pageNo > 1 ? foreground : muted; maxLines: 1 }
-            }
-            Text { text: "Page ${pageNo} of ${pageCount}"; font: sans; fontSize: 12; fontWeight: 500; color: subFg; maxLines: 1 }
-            if pageNo < pageCount {
-              Box {
-                padding: [14, 7]
-                radius: 8 * corners
-                background: chipBg
-                border: 1
-                borderColor: alpha(accent, 0.4)
-                onTap: {
-                  where = where.filter(w => w.id != readId) + [{id: readId, i: pageStart + pageLen}]
-                  haptic()
-                }
-                Text { text: "Next ›"; font: sans; fontSize: 13.5; fontWeight: 600; color: accent; maxLines: 1 }
-              }
-            } else if item.prog != 100 {
-              Box {
-                padding: [12, 7]
-                radius: 8 * corners
-                background: alpha(green, 0.14)
-                border: 1
-                borderColor: alpha(green, 0.4)
-                onTap: {
-                  wants = wants + [toJson({mode: "change", id: item.id, json: "{\"read_progress\":100}", patch: {read_progress: 100}})]
-                  haptic()
-                }
-                Text { text: "✓ Finish & Mark Read"; font: sans; fontSize: 12.5; fontWeight: 600; color: green; maxLines: 1 }
-              }
-            } else {
-              Text { text: "✓ Read"; font: sans; fontSize: 13; fontWeight: 600; color: green; padding: [10, 7]; maxLines: 1 }
-            }
-          }
-          Spacer { height: screenInset }
         }
       } else {
         // Article Info & Inline Edit (mutually exclusive from Reader).
@@ -2458,7 +2467,7 @@ echo ready""") every 1h
                   fill: width
                   align: center
                   Text { text: "READING PROGRESS"; font: sans; fontSize: 11; fontWeight: 700; letterSpacing: 0.8; color: subFg; weight: 1; maxLines: 1 }
-                  Text { text: "${int(item.prog ?? 0)}%${len(para) > 0 ? " · Page ${pageNo} of ${pageCount}" : ""}"; font: sans; fontSize: 13; fontWeight: 700; color: accent; maxLines: 1 }
+                  Text { text: "${int(item.prog ?? 0)}%"; font: sans; fontSize: 13; fontWeight: 700; color: accent; maxLines: 1 }
                 }
                 Slider {
                   value: item.prog ?? 0

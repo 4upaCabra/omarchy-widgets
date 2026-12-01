@@ -2,7 +2,7 @@ app "block rush" {
   meta {
     owl: 23
     description: "8x8 block puzzle with glossy beveled pieces, combo streaks, multi-line clear bonuses, and procedural audio SFX"
-    version: "1.0.2"
+    version: "1.0.3"
     license: "MIT"
     category: "games"
   }
@@ -263,35 +263,39 @@ app "block rush" {
       // 1. STATIC BOARD & DOCK FRAME (never redraws during drag or FX)
       Canvas {
         fill: true
-        rect(boardX - 4, boardY - 4, boardSize + 8, boardSize + 8, radius: 18, fill: alpha(black, 0.28))
-        rect(boardX, boardY, boardSize, boardSize, radius: 15, fill: #0D1433, stroke: alpha(#5D77D8, 0.45), width: 1.5)
-        let rad = max(3, cellSize * 0.14)
-        for r in range(8) {
-          for c in range(8) {
-            let bx = gridX + c * step
-            let by = gridY + r * step
-            rect(bx, by, cellSize, cellSize, radius: rad, fill: #17214C, stroke: #090E24, width: 1.5)
+        translate(shakeX, shakeY) {
+          rect(boardX - 4, boardY - 4, boardSize + 8, boardSize + 8, radius: 18, fill: alpha(black, 0.28))
+          rect(boardX, boardY, boardSize, boardSize, radius: 15, fill: #0D1433, stroke: alpha(#5D77D8, 0.45), width: 1.5)
+          let rad = max(3, cellSize * 0.14)
+          for r in range(8) {
+            for c in range(8) {
+              let bx = gridX + c * step
+              let by = gridY + r * step
+              rect(bx, by, cellSize, cellSize, radius: rad, fill: #17214C, stroke: #090E24, width: 1.5)
+            }
           }
+          rect(dockX, dockY, dockW, dockH, radius: 16, fill: alpha(#0C1330, 0.68), stroke: alpha(#5D77D8, 0.22), width: 1)
         }
-        rect(dockX, dockY, dockW, dockH, radius: 16, fill: alpha(#0C1330, 0.68), stroke: alpha(#5D77D8, 0.22), width: 1)
       }
 
       // 2. PLACED BOARD BLOCKS (redraws only when board changes)
       Canvas {
         fill: true
-        let rad = max(3, cellSize * 0.14)
-        for r in range(8) {
-          for c in range(8) {
-            let val = board[r * 8 + c]
-            if val > 0 {
-              let bx = gridX + c * step
-              let by = gridY + r * step
-              let pal = COLS[val]
-              rect(bx, by, cellSize, cellSize, radius: rad, fill: pal.dark)
-              rect(bx, by, cellSize - 1.5, cellSize - 1.5, radius: rad, fill: pal.light)
-              rect(bx + 1.8, by + 1.8, cellSize - 3.6, cellSize - 3.6, radius: max(2, rad - 1), fill: pal.main)
-              rect(bx + cellSize * 0.18, by + cellSize * 0.18, cellSize * 0.64, cellSize * 0.64, radius: max(2, rad * 0.58), fill: pal.mid)
-              rect(bx + cellSize * 0.22, by + cellSize * 0.20, cellSize * 0.26, cellSize * 0.11, radius: 2, fill: alpha(white, 0.36))
+        translate(shakeX, shakeY) {
+          let rad = max(3, cellSize * 0.14)
+          for r in range(8) {
+            for c in range(8) {
+              let val = board[r * 8 + c]
+              if val > 0 {
+                let bx = gridX + c * step
+                let by = gridY + r * step
+                let pal = COLS[val]
+                rect(bx, by, cellSize, cellSize, radius: rad, fill: pal.dark)
+                rect(bx, by, cellSize - 1.5, cellSize - 1.5, radius: rad, fill: pal.light)
+                rect(bx + 1.8, by + 1.8, cellSize - 3.6, cellSize - 3.6, radius: max(2, rad - 1), fill: pal.main)
+                rect(bx + cellSize * 0.18, by + cellSize * 0.18, cellSize * 0.64, cellSize * 0.64, radius: max(2, rad * 0.58), fill: pal.mid)
+                rect(bx + cellSize * 0.22, by + cellSize * 0.20, cellSize * 0.26, cellSize * 0.11, radius: 2, fill: alpha(white, 0.36))
+              }
             }
           }
         }

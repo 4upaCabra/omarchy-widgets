@@ -1,5 +1,5 @@
 app "Omarchy Real" {
-  meta { owl: 16; description: "Sets up and controls a nested Omarchy session: installs its own scripts, then launches and stops only that session"; version: "1.4"; license: "MIT"; category: "system" }
+  meta { owl: 16; description: "Sets up and controls a nested Omarchy session: installs its own scripts, then launches and stops only that session"; version: "1.4.1"; license: "MIT"; category: "system" }
   title: str.appTitle
   icon: """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
     <rect width="256" height="256" rx="56" fill="#1A1B26"/>
@@ -158,17 +158,17 @@ OMARCHY_REAL_SESSION_EOF
 set -u
 
 APP="$HOME/.local/share/omarchy-real"
-R=$XDG_RUNTIME_DIR
+R=${XDG_RUNTIME_DIR:-}
 [ -n "$R" ] || R=/run/user/$(id -u)
 export XDG_RUNTIME_DIR=$R
-PREFIX=$OMARCHY_REAL_PREFIX
+PREFIX=${OMARCHY_REAL_PREFIX:-}
 [ -n "$PREFIX" ] || PREFIX=$APP
 export PATH="$PREFIX/bin:$APP/bin:$PATH"
 LOG=$R/omarchy-real/input-refresh.log
 mkdir -p "$R/omarchy-real"
 
 log() { printf '[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >>"$LOG" 2>/dev/null || true; }
-debug() { [ -n "$OMARCHY_REAL_INPUT_REFRESH_DEBUG" ] && log "$@" || true; }
+debug() { [ -n "${OMARCHY_REAL_INPUT_REFRESH_DEBUG:-}" ] && log "$@" || true; }
 
 # Wait for the live nested compositor and its event socket.
 SOCKET=""

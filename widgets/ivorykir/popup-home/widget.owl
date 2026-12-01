@@ -2,7 +2,7 @@ widget "popup home" {
   // A home screen that pops up from one button, as a stock launcher's home would look: a 4×5 grid of apps over a dock
   // of 5, with folders and tabs, so the apps you use stay at hand without filling the pages. Hold an icon to pick it up,
   // then tap where it goes: an empty slot moves it, an app makes a folder of both, a folder takes it in.
-  meta { owl: 16; description: "A pop-up home screen behind one 1×1 button: your apps in a 4×5 grid over a dock, folders, tabs and search as you type, keeping your pages clean"; version: "1.0"; license: "MIT"; category: "productivity" }
+  meta { owl: 16; description: "A pop-up home screen behind one 1×1 button: your apps in a 4×5 grid over a dock, folders, tabs and search as you type, keeping your pages clean"; version: "1.0.1"; license: "MIT"; category: "productivity" }
   size: 1x1
 
   strings {
@@ -65,7 +65,7 @@ widget "popup home" {
             padding: [4, 4]
             onTap: {
               if pickFolder {
-                slots = set(full, picking, merge(full[picking], {apps: flatten([full[picking].apps, [a.key]])}))
+                slots = set(full, picking, merge(full[picking], {apps: unique(flatten([full[picking].apps, [a.key]]))}))
               } else {
                 slots = set(full, picking, {k: "app", key: a.key})
               }
@@ -199,7 +199,10 @@ widget "popup home" {
             slots = set(set(full, i, h), held, null)
             held = -1
           } else if c.k == "folder" && h.k == "app" {
-            slots = set(set(full, i, merge(c, {apps: flatten([c.apps, [h.key]])})), held, null)
+            slots = set(set(full, i, merge(c, {apps: unique(flatten([c.apps, [h.key]]))})), held, null)
+            held = -1
+          } else if c.k == "app" && h.k == "app" && c.key == h.key {
+            slots = set(full, held, null)
             held = -1
           } else if c.k == "app" && h.k == "app" {
             slots = set(set(full, i, {k: "folder", name: str.folder, apps: [c.key, h.key]}), held, null)

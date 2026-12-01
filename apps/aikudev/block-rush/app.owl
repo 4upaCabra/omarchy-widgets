@@ -2,7 +2,7 @@ app "block rush" {
   meta {
     owl: 23
     description: "8x8 block puzzle with glossy beveled pieces, combo streaks, multi-line clear bonuses, and procedural audio SFX"
-    version: "1.0.1"
+    version: "1.0.2"
     license: "MIT"
     category: "games"
   }
@@ -190,7 +190,7 @@ app "block rush" {
   // Active drag state & exact ghost / clear preview (shared identically by Canvas & drop)
   let dragPiece = mode == "play" && dragging >= 0 && dragging < 3 && !tray[dragging].used ? tray[dragging] : null
   let dragShape = dragPiece != null ? SHAPES[dragPiece.sid] : null
-  let dragEase = dragShape != null ? clamp((gt - dragStartAt) * 14, 0, 1) : 0
+  let dragEase = dragShape != null ? clamp(0.80 + (gt - dragStartAt) * 6, 0.80, 1) : 0
   let dragScale = dragShape != null ? lerp(0.54, 0.96, dragEase) : 0.54
   let dragLift = dragShape != null ? lerp(0, 74 + dragShape.h * cellSize * 0.28, dragEase) : 0
   let dragCX = dragFX
@@ -216,7 +216,7 @@ app "block rush" {
   let reportText = "Block Rush Bug Report\nKind: ${bugKind}\nScore: ${score} | Best: ${bestScore}\nLines: ${totalLines} | Max Combo: ${maxCombo} | Filled: ${filledCount}/64\nScreen: ${round(W)}x${round(H)}\nDetails: ${bugNote == "" ? "(none)" : bugNote}"
 
   every frame {
-    if !still {
+    if !still && (mode == "play" || animActive) {
     let fdt = min(dt, 0.045)
     gt = gt + fdt
     if len(parts) > 0 {
@@ -241,64 +241,98 @@ app "block rush" {
   Box {
     fill: true
     clip: true
-    background: #141B3D
+    background: linear(0, 0, 0, 1, [#172048, #243166, #131938])
 
-    // MAIN FULL-SCREEN GAMEPLAY + TITLE CANVAS
-    Canvas {
-      fill: true
-      translate(shakeX, shakeY) {
-        // Royal indigo gradient backdrop
-        rect(0, 0, width, height, fill: linear(0, 0, 0, height, [#172048, #243166, #131938]))
-
-        if mode == "title" {
-          // Gentle animated mosaic backdrop of beveled blocks behind the Title card
-          for idx in range(12) {
-            let fx = ((idx * 173 + 47) % 100) / 100 * width
-            let fy = ((idx * 97 + 31) % 100) / 100 * height + sin(time * (0.7 + (idx % 3) * 0.2) + idx) * 12
-            let bs = 26 + (idx % 3) * 8
-            let pal = COLS[1 + (idx % 7)]
-            let r = max(4, bs * 0.16)
-            rotate(sin(time * 0.4 + idx) * 10 + (idx * 19 % 36) - 18, fx, fy) {
-              rect(fx - bs / 2, fy - bs / 2, bs, bs, radius: r, fill: alpha(pal.main, 0.22))
-              rect(fx - bs / 2 + bs * 0.18, fy - bs / 2 + bs * 0.18, bs * 0.64, bs * 0.64, radius: max(2, r * 0.6), fill: alpha(pal.light, 0.20))
-            }
+    if mode == "title" {
+      // Gentle animated mosaic backdrop of beveled blocks behind the Title card
+      Canvas {
+        fill: true
+        for idx in range(12) {
+          let fx = ((idx * 173 + 47) % 100) / 100 * width
+          let fy = ((idx * 97 + 31) % 100) / 100 * height + sin(time * (0.7 + (idx % 3) * 0.2) + idx) * 12
+          let bs = 26 + (idx % 3) * 8
+          let pal = COLS[1 + (idx % 7)]
+          let r = max(4, bs * 0.16)
+          rotate(sin(time * 0.4 + idx) * 10 + (idx * 19 % 36) - 18, fx, fy) {
+            rect(fx - bs / 2, fy - bs / 2, bs, bs, radius: r, fill: alpha(pal.main, 0.22))
+            rect(fx - bs / 2 + bs * 0.18, fy - bs / 2 + bs * 0.18, bs * 0.64, bs * 0.64, radius: max(2, r * 0.6), fill: alpha(pal.light, 0.20))
           }
-        } else {
-          // Outer Board Frame
-          rect(boardX - 4, boardY - 4, boardSize + 8, boardSize + 8, radius: 18, fill: alpha(black, 0.28))
-          rect(boardX, boardY, boardSize, boardSize, radius: 15, fill: #0D1433, stroke: alpha(#5D77D8, 0.45), width: 1.5)
+        }
+      }
+    } else {
+      // 1. STATIC BOARD & DOCK FRAME (never redraws during drag or FX)
+      Canvas {
+        fill: true
+        rect(boardX - 4, boardY - 4, boardSize + 8, boardSize + 8, radius: 18, fill: alpha(black, 0.28))
+        rect(boardX, boardY, boardSize, boardSize, radius: 15, fill: #0D1433, stroke: alpha(#5D77D8, 0.45), width: 1.5)
+        let rad = max(3, cellSize * 0.14)
+        for r in range(8) {
+          for c in range(8) {
+            let bx = gridX + c * step
+            let by = gridY + r * step
+            rect(bx, by, cellSize, cellSize, radius: rad, fill: #17214C, stroke: #090E24, width: 1.5)
+          }
+        }
+        rect(dockX, dockY, dockW, dockH, radius: 16, fill: alpha(#0C1330, 0.68), stroke: alpha(#5D77D8, 0.22), width: 1)
+      }
 
-          // 8x8 Grid Slots + Placed Blocks + Ghost & Clear Previews
-          let pulse = 0.5 + 0.5 * sin(gt * 14)
-          let hotPal = dragPiece != null ? COLS[dragPiece.col] : COLS[1]
-          for r in range(8) {
-            for c in range(8) {
+      // 2. PLACED BOARD BLOCKS (redraws only when board changes)
+      Canvas {
+        fill: true
+        let rad = max(3, cellSize * 0.14)
+        for r in range(8) {
+          for c in range(8) {
+            let val = board[r * 8 + c]
+            if val > 0 {
               let bx = gridX + c * step
               let by = gridY + r * step
-              let val = board[r * 8 + c]
-              let rad = max(3, cellSize * 0.14)
-              let isGhost = previewOn && contains(ghostKeys, r * 8 + c)
-              let isLineHot = previewOn && (contains(previewRows, r) || contains(previewCols, c))
+              let pal = COLS[val]
+              rect(bx, by, cellSize, cellSize, radius: rad, fill: pal.dark)
+              rect(bx, by, cellSize - 1.5, cellSize - 1.5, radius: rad, fill: pal.light)
+              rect(bx + 1.8, by + 1.8, cellSize - 3.6, cellSize - 3.6, radius: max(2, rad - 1), fill: pal.main)
+              rect(bx + cellSize * 0.18, by + cellSize * 0.18, cellSize * 0.64, cellSize * 0.64, radius: max(2, rad * 0.58), fill: pal.mid)
+              rect(bx + cellSize * 0.22, by + cellSize * 0.20, cellSize * 0.26, cellSize * 0.11, radius: 2, fill: alpha(white, 0.36))
+            }
+          }
+        }
+      }
 
-              if val == 0 && !isGhost {
-                // Recessed empty cell socket
-                rect(bx, by, cellSize, cellSize, radius: rad, fill: isLineHot ? alpha(hotPal.light, 0.25) : #17214C, stroke: #090E24, width: 1.5)
-              } else if val > 0 {
-                let pal = isLineHot ? hotPal : COLS[val]
-                rect(bx, by, cellSize, cellSize, radius: rad, fill: pal.dark)
-                rect(bx, by, cellSize - 1.5, cellSize - 1.5, radius: rad, fill: pal.light)
-                rect(bx + 1.8, by + 1.8, cellSize - 3.6, cellSize - 3.6, radius: max(2, rad - 1), fill: pal.main)
-                rect(bx + cellSize * 0.18, by + cellSize * 0.18, cellSize * 0.64, cellSize * 0.64, radius: max(2, rad * 0.58), fill: pal.mid)
-                rect(bx + cellSize * 0.22, by + cellSize * 0.20, cellSize * 0.26, cellSize * 0.11, radius: 2, fill: alpha(white, isLineHot ? 0.62 : 0.36))
-                if isLineHot {
-                  rect(bx, by, cellSize, cellSize, radius: rad, fill: alpha(white, 0.14 + pulse * 0.18), stroke: alpha(white, 0.75), width: 1.5)
-                }
-              } else if isGhost {
-                // Translucent ghost footprint on valid landing spot
-                let pal = hotPal
-                rect(bx, by, cellSize, cellSize, radius: rad, fill: alpha(pal.main, 0.38))
-                rect(bx + 2, by + 2, cellSize - 4, cellSize - 4, radius: max(2, rad - 1), fill: alpha(pal.light, 0.24), stroke: alpha(pal.light, 0.85), width: 1.5)
+      // 3. DYNAMIC LAYER: HOT LINES, GHOST, TRAY, DRAGGED PIECE, FLASHES, PARTICLES & POPUPS
+      Canvas {
+        fill: true
+        translate(shakeX, shakeY) {
+          let hotPal = dragPiece != null ? COLS[dragPiece.col] : COLS[1]
+          let rad = max(3, cellSize * 0.14)
+
+          // Highlight rows & columns ready to clear when snapped
+          if previewOn && (len(previewRows) > 0 || len(previewCols) > 0) {
+            for r in previewRows {
+              for c in range(8) {
+                let bx = gridX + c * step
+                let by = gridY + r * step
+                rect(bx, by, cellSize, cellSize, radius: rad, fill: alpha(hotPal.light, 0.34), stroke: alpha(white, 0.78), width: 1.5)
               }
+            }
+            for c in previewCols {
+              for r in range(8) {
+                if !contains(previewRows, r) {
+                  let bx = gridX + c * step
+                  let by = gridY + r * step
+                  rect(bx, by, cellSize, cellSize, radius: rad, fill: alpha(hotPal.light, 0.34), stroke: alpha(white, 0.78), width: 1.5)
+                }
+              }
+            }
+          }
+
+          // Translucent ghost footprint on valid landing spot
+          if previewOn && len(ghostKeys) > 0 {
+            for k in ghostKeys {
+              let r = floor(k / 8)
+              let c = k % 8
+              let bx = gridX + c * step
+              let by = gridY + r * step
+              rect(bx, by, cellSize, cellSize, radius: rad, fill: alpha(hotPal.main, 0.40))
+              rect(bx + 2, by + 2, cellSize - 4, cellSize - 4, radius: max(2, rad - 1), fill: alpha(hotPal.light, 0.26), stroke: alpha(hotPal.light, 0.88), width: 1.5)
             }
           }
 
@@ -318,8 +352,7 @@ app "block rush" {
             }
           }
 
-          // Bottom 3-Slot Piece Dock
-          rect(dockX, dockY, dockW, dockH, radius: 16, fill: alpha(#0C1330, 0.68), stroke: alpha(#5D77D8, 0.22), width: 1)
+          // Bottom 3-Slot Tray Pieces (skip actively dragged slot)
           for sIdx in range(3) {
             let item = tray[sIdx]
             if !item.used && sIdx != dragging {
@@ -333,17 +366,15 @@ app "block rush" {
               let ph = sh.h * curSlotStep - 1.8 * dealPop
               let startX = cx - pw * 0.5
               let startY = cy - ph * 0.5
-              let rad = max(2.5, curSlotCell * 0.16)
+              let sRad = max(2.5, curSlotCell * 0.16)
               let ta = overPendingAt > 0 ? 0.42 : 1.0
               for p in sh.cells {
                 let bx = startX + p[1] * curSlotStep
                 let by = startY + p[0] * curSlotStep
-                rect(bx + 1, by + 2.5, curSlotCell, curSlotCell, radius: rad, fill: alpha(black, 0.28 * ta))
-                rect(bx, by, curSlotCell, curSlotCell, radius: rad, fill: alpha(pal.dark, ta))
-                rect(bx, by, curSlotCell - 1.2, curSlotCell - 1.2, radius: rad, fill: alpha(pal.light, ta))
-                rect(bx + 1.4, by + 1.4, curSlotCell - 2.8, curSlotCell - 2.8, radius: max(1.8, rad - 1), fill: alpha(pal.main, ta))
-                rect(bx + curSlotCell * 0.18, by + curSlotCell * 0.18, curSlotCell * 0.64, curSlotCell * 0.64, radius: max(1.5, rad * 0.58), fill: alpha(pal.mid, ta))
-                rect(bx + curSlotCell * 0.22, by + curSlotCell * 0.20, curSlotCell * 0.26, curSlotCell * 0.11, radius: 1.5, fill: alpha(white, 0.38 * ta))
+                rect(bx, by, curSlotCell, curSlotCell, radius: sRad, fill: alpha(pal.dark, ta))
+                rect(bx, by, curSlotCell - 1.2, curSlotCell - 1.2, radius: sRad, fill: alpha(pal.light, ta))
+                rect(bx + 1.4, by + 1.4, curSlotCell - 2.8, curSlotCell - 2.8, radius: max(1.8, sRad - 1), fill: alpha(pal.main, ta))
+                rect(bx + curSlotCell * 0.18, by + curSlotCell * 0.18, curSlotCell * 0.64, curSlotCell * 0.64, radius: max(1.5, sRad * 0.58), fill: alpha(pal.mid, ta))
               }
             }
           }
@@ -355,16 +386,15 @@ app "block rush" {
             let dStep = step * dragScale
             let originX = dragCX - (dragShape.w - 1) * 0.5 * dStep - dCell * 0.5
             let originY = dragCY - (dragShape.h - 1) * 0.5 * dStep - dCell * 0.5
-            let rad = max(3, dCell * 0.14)
+            let dRad = max(3, dCell * 0.14)
             for p in dragShape.cells {
               let bx = originX + p[1] * dStep
               let by = originY + p[0] * dStep
-              rect(bx + 3, by + 8, dCell, dCell, radius: rad, fill: alpha(black, 0.36))
-              rect(bx, by, dCell, dCell, radius: rad, fill: pal.dark)
-              rect(bx, by, dCell - 1.5, dCell - 1.5, radius: rad, fill: pal.light)
-              rect(bx + 1.8, by + 1.8, dCell - 3.6, dCell - 3.6, radius: max(2, rad - 1), fill: pal.main)
-              rect(bx + dCell * 0.18, by + dCell * 0.18, dCell * 0.64, dCell * 0.64, radius: max(2, rad * 0.58), fill: pal.mid)
-              rect(bx + dCell * 0.22, by + dCell * 0.20, dCell * 0.26, dCell * 0.11, radius: 2, fill: alpha(white, 0.44))
+              rect(bx + 3, by + 8, dCell, dCell, radius: dRad, fill: alpha(black, 0.34))
+              rect(bx, by, dCell, dCell, radius: dRad, fill: pal.dark)
+              rect(bx, by, dCell - 1.5, dCell - 1.5, radius: dRad, fill: pal.light)
+              rect(bx + 1.8, by + 1.8, dCell - 3.6, dCell - 3.6, radius: max(2, dRad - 1), fill: pal.main)
+              rect(bx + dCell * 0.18, by + dCell * 0.18, dCell * 0.64, dCell * 0.64, radius: max(2, dRad * 0.58), fill: pal.mid)
             }
           }
 

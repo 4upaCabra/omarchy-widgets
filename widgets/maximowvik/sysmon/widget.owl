@@ -1,0 +1,189 @@
+widget "sysmon" {
+  meta { description: "Real-time system overview: CPU, memory, swap, disk, battery, network, VPN"; version: "1.0"; license: "MIT"; category: "system"; owl: 23 }
+  size: 6x6
+  minSize: 4x4
+  requires { pacman: ["procps-ng", "btop", "iputils", "iproute2"] }
+  strings {
+    en {
+      system: "system"
+      up: "up"
+      cpu: "CPU"
+      ram: "RAM"
+      disk: "disk"
+      swap: "swap"
+      battery: "battery"
+      charging: "battery ⚡"
+      temp: "°C"
+      watts: "W"
+      down_speed: "↓"
+      up_speed: "↑"
+      procs: "procs"
+      vpn_on: "disable VPN"
+      vpn_off: "enable VPN"
+      vpn_active: "VPN active · {name} (Happ)"
+      vpn_inactive: "enable {name} (Happ)"
+      vpn_ping: "ping {peer} · {ping}ms"
+      vpn_ping_wait: "ping {peer} · ping …"
+      vpn_not_found: "client not found"
+      vpn_name: "VPN"
+    }
+    ru {
+      system: "система"
+      up: "up"
+      cpu: "CPU"
+      ram: "RAM"
+      disk: "диск"
+      swap: "swap"
+      battery: "батарея"
+      charging: "батарея ⚡"
+      temp: "°C"
+      watts: "W"
+      down_speed: "↓"
+      up_speed: "↑"
+      procs: "проц."
+      vpn_on: "выключить VPN"
+      vpn_off: "включить VPN"
+      vpn_active: "VPN включён · {name} (Happ)"
+      vpn_inactive: "включить {name} (Happ)"
+      vpn_ping: "пинг {peer} · {ping}мс"
+      vpn_ping_wait: "пинг {peer} · пинг …"
+      vpn_not_found: "клиент не найден"
+      vpn_name: "VPN"
+    }
+  }
+  // One long-running loop: a JSON line every 2 s, CPU from the /proc/stat delta.
+  source s = stream("""
+    mf=/proc/meminfo
+    pingCount=0
+    read -r _ a b c d e f g h _ < /proc/stat; pt=$((a+b+c+d+e+f+g+h)); pi=$((d+e))
+    while :; do
+      sleep 2
+      read -r _ a b c d e f g h _ < /proc/stat; t=$((a+b+c+d+e+f+g+h)); id=$((d+e))
+      dt=$((t-pt)); di=$((id-pi)); pt=$t; pi=$id
+      cpu=$(( dt>0 ? (100*(dt-di))/dt : 0 ))
+      while read -r k v _; do case $k in MemTotal:) mt=$v;; MemAvailable:) ma=$v;; SwapTotal:) st=$v;; SwapFree:) sf=$v;; esac; done < "$mf"
+      read -r ds du < <(df -B1 --output=size,used / | tail -1)
+      read -r up _ < /proc/uptime
+      fs=0; fn=0; for x in /sys/devices/system/cpu/cpu[0-9]*/cpufreq/scaling_cur_freq; do [ -r "$x" ] && { read -r v < "$x"; fs=$((fs+v)); fn=$((fn+1)); }; done
+      ps=$(ps -e --no-headers 2>/dev/null | wc -l)
+      vpn=0; vkind="tun"; peer=""; ping_ms=0
+      ip -br addr 2>/dev/null | grep -qE '^tun[0-9]+ .*UP' && vpn=1
+      ip route 2>/dev/null | grep -qE '^default.*dev tun' && vpn=1
+      if [ $vpn -eq 1 ]; then
+        pingCount=$((pingCount + 1))
+        # Peer address from every tick; ping only every 15 ticks (30 s), as a single ping is not cheap.
+        peer=$(ip addr show dev tun0 2>/dev/null | awk '/inet /{print $2}' | cut -d/ -f1 | head -1)
+        if [ $pingCount -ge 15 ]; then
+          ping_ms=$(ping -c 1 -W 1 1.1.1.1 2>/dev/null | grep -oP 'time=\K[\d.]+' | head -1)
+          ping_ms=${ping_ms:-0}
+          pingCount=0
+        fi
+      else
+        pingCount=0
+      fi
+      printf '{"cpu":%d,"memT":%d,"memU":%d,"swT":%d,"swU":%d,"dT":%d,"dU":%d,"up":%d,"mhz":%d,"cores":%d,"procs":%d,"vpn":%d,"peer":"%s","ping":%d}\n' \
+        $cpu $((mt*1024)) $(((mt-ma)*1024)) $((st*1024)) $(((st-sf)*1024)) $ds $du ${up%.*} $(( fn ? fs/fn/1000 : 0 )) $(nproc) $ps $vpn "$peer" $ping_ms
+    done
+  """) json
+  source bat = android.battery
+  source pw = android.power every 2s
+  source net = android.network every 2s
+  state down = 0
+  state upl = 0
+  on net {
+    if old != null && value.uptime > old.uptime && value.rx >= old.rx && value.tx >= old.tx {
+      down = (value.rx - old.rx) / (value.uptime - old.uptime)
+      upl = (value.tx - old.tx) / (value.uptime - old.uptime)
+    }
+  }
+  let memPct = s.memT ? s.memU / s.memT * 100 : null
+  let swPct = s.swT ? s.swU / s.swT * 100 : 0
+  let diskPct = s.dT ? s.dU / s.dT * 100 : null
+  let vpnPct = s.vpn ? 100 : 0
+  let vpnName = str.vpn_name
+  let cpuHist = history(s.cpu, 60)
+  let memHist = history(memPct, 60)
+  onTap: terminal("btop")
+  component Gauge(label, pct, sub, tint) {
+    Column {
+      align: center
+      gap: 2
+      Box {
+        align: center
+        Ring { value: pct ?? 0; max: 100; size: 64; thickness: 6; color: tint; track: alpha(tint, 0.15); start: 225; sweep: 270; animate value: spring() }
+        Text { text: pct == null ? "…" : "${round(pct)}%"; fontSize: 15; bold: true; align: center }
+      }
+      Text { text: label; style: label; align: center }
+      Text { text: sub; fontSize: 10; color: muted; align: center; maxLines: 1 }
+    }
+  }
+  component Bar(label, pct, value, tint) {
+    Column {
+      gap: 2
+      Row {
+        Text { text: label; fontSize: 11; color: muted }
+        Spacer { weight: 1 }
+        Text { text: value; fontSize: 11; font: mono }
+      }
+      Progress { value: pct ?? 0; color: tint; height: 4; fill: width; animate value: spring() }
+    }
+  }
+  Column {
+    gap: 8
+    Row {
+      Text { text: str.system; style: muted }
+      Spacer { weight: 1 }
+      Text { text: s.up ? "${str.up} ${fmtDuration(s.up)}" : "…"; fontSize: 11; color: muted }
+      Text { text: "●"; fontSize: 10; color: s.cpu != null ? green : yellow }
+    }
+    Row {
+      justify: spaceAround
+      Gauge { label: str.cpu; pct: s.cpu; sub: "${s.cores ?? '…'}× ${s.mhz ?? '…'} MHz"; tint: s.cpu > 90 ? red : s.cpu > 70 ? yellow : accent; weight: 1 }
+      Gauge { label: str.ram; pct: memPct; sub: "${fmtBytes(s.memU)}/${fmtBytes(s.memT)}"; tint: memPct > 90 ? red : memPct > 75 ? yellow : green; weight: 1 }
+      Gauge { label: str.disk; pct: diskPct; sub: "${fmtBytes(s.dT - s.dU)} ${str.disk}"; tint: diskPct > 90 ? red : diskPct > 75 ? yellow : blue; weight: 1 }
+    }
+    Box {
+      weight: 1
+      fill: width
+      Sparkline { values: memHist; min: 0; max: 100; color: alpha(green, 0.6); thickness: 1; fill: true }
+      Sparkline { values: cpuHist; min: 0; max: 100; color: accent; area: true; fill: true }
+      Text { text: "${str.cpu} ${s.cpu ?? '…'}%  ·  ${str.ram} ${round(memPct)}%"; fontSize: 10; color: muted }
+    }
+    Bar { label: str.swap; pct: swPct; value: "${fmtBytes(s.swU)} / ${fmtBytes(s.swT)}"; tint: swPct > 80 ? red : magenta }
+    Bar {
+      label: bat.charging ? str.charging : str.battery
+      pct: bat.level
+      value: "${bat.level ?? '…'}%  ${bat.temp ?? '…'}${str.temp}  ${pw.watts != null ? fixed(abs(pw.watts), 1) + str.watts : ''}"
+      tint: bat.level < 20 ? red : bat.charging ? green : yellow
+    }
+    Row {
+      Text { text: "${str.down_speed} ${fmtBytes(down)}/s"; fontSize: 11; font: mono; color: cyan }
+      Text { text: "${str.up_speed} ${fmtBytes(upl)}/s"; fontSize: 11; font: mono; color: orange }
+      Spacer { weight: 1 }
+      Text { text: "${s.procs ?? '…'} ${str.procs}"; fontSize: 11; color: muted }
+    }
+    Row {
+      Button {
+        text: s.vpn ? str.vpn_on : str.vpn_off
+        color: s.vpn ? red : green
+        onTap: url(s.vpn ? "happ://disconnect_without_ui" : "happ://connect_without_ui")
+      }
+      Spacer { weight: 1 }
+      Column {
+        gap: 0
+        Text {
+          text: s.vpn ? str.vpn_active.replace("{name}", vpnName) : str.vpn_inactive.replace("{name}", vpnName)
+          fontSize: 11
+          color: s.vpn ? green : yellow
+          maxLines: 1
+        }
+        Text {
+          text: s.vpn ? (s.ping > 0 ? str.vpn_ping.replace("{peer}", s.peer).replace("{ping}", s.ping) : str.vpn_ping_wait.replace("{peer}", s.peer)) : str.vpn_not_found
+          fontSize: 10
+          color: s.vpn ? cyan : muted
+          maxLines: 1
+        }
+      }
+    }
+  }
+}

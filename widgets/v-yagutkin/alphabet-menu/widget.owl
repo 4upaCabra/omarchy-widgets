@@ -1,0 +1,422 @@
+widget "Alphabet Menu" {
+  meta { owl: 24; description: "An alphabetical app menu with search, favorites, folders, and quick navigation from either edge"; version: "1.0"; license: "MIT"; category: "system" }
+  size: 1x1
+  minSize: 1x1
+
+  source drawer = android.drawer
+
+  strings {
+    en {
+      all: "All"
+      favorites: "Favorites"
+      folders: "Folders"
+      back: "‹ Back"
+      chooseFolder: "Choose folder"
+      addFolder: "+ Folder"
+      folderName: "Folder name"
+      create: "Create"
+      duplicateFolder: "A folder with this name already exists"
+      noFolders: "No folders yet"
+      search: "Search apps"
+      noResults: "No apps found"
+      noFavorites: "No favorites yet"
+      emptyFolder: "This folder is empty"
+      open: "Open"
+      unfavorite: "Remove from favorites"
+      favorite: "Add to favorites"
+      manageFolders: "Manage folders"
+      appInfo: "Permissions and notifications"
+      uninstall: "Uninstall app"
+      remove: "Remove from menu"
+    }
+    ru {
+      all: "Все"
+      favorites: "Избранное"
+      folders: "Папки"
+      back: "‹ Назад"
+      chooseFolder: "Выбрать папку"
+      addFolder: "+ Папка"
+      folderName: "Название папки"
+      create: "Создать"
+      duplicateFolder: "Папка с таким именем уже есть"
+      noFolders: "Папок пока нет"
+      search: "Поиск приложений"
+      noResults: "Приложения не найдены"
+      noFavorites: "Избранное пока пусто"
+      emptyFolder: "В папке пока нет приложений"
+      open: "Открыть"
+      unfavorite: "Убрать из избранного"
+      favorite: "Закрепить в избранном"
+      manageFolders: "Добавить в папку или убрать"
+      appInfo: "Разрешения и уведомления"
+      uninstall: "Удалить приложение"
+      remove: "Удалить из меню"
+    }
+  }
+  state search = ""
+  state letter = ""
+  state menuKey = ""
+  state favorites = [] persist
+  state folders = {} persist
+  state tab = "all"
+  state folder = ""
+  state folderName = ""
+  state newFolder = false
+  state assigning = ""
+  let folderNames = sortBy(keys(folders), name => lower(name))
+  let nameDraft = trim(folderName)
+  let duplicateName = any(folderNames, name => lower(name) == lower(nameDraft))
+  let apps = sortBy(drawer.apps ?? [], a => lower(a.name))
+  let letters = unique(apps.map(a => upper(take(trim(a.name), 1)))).filter(c => c != "")
+  state activeEdge = ""
+  state edgeY = 0
+  let expanded = cols >= 5 && rows >= 6
+  let term = trim(search)
+  let choosingFolder = assigning != "" || (tab == "folders" && folder == "")
+  let indexEnabled = tab == "all" && term == "" && !choosingFolder
+  let collection = tab == "favorites" ? apps.filter(a => contains(favorites, a.key)) : tab == "folders" ? apps.filter(a => contains(get(folders, folder, []), a.key)) : apps
+  let shown = term != "" ? rank(collection, term) : !indexEnabled || letter == "" ? collection : collection.filter(a => upper(take(trim(a.name), 1)) == letter)
+
+  onTap: {
+    if !expanded {
+      activeEdge = ""
+      menuKey = ""
+      assigning = ""
+      newFolder = false
+      folder = ""
+      tab = "all"
+      search = ""
+      letter = ""
+      screen()
+    }
+  }
+
+  if expanded {
+    AppMenu { embedded: true; indexHeight: max(1, (tileHeight ?? 400) - 136) }
+  } else if cols < 4 {
+    Box {
+      fill: true
+      align: center
+      Text { text: "α"; color: accent; fontSize: 28 }
+    }
+  } else {
+    Row {
+      fill: true
+      align: center
+      padding: [14, 0]
+      gap: 10
+      Text { text: "α"; color: accent; fontSize: 22 }
+      Text { text: "Alphabet Menu"; weight: 1; fontSize: 16; maxLines: 1 }
+      Text { text: "›"; color: muted; fontSize: 22 }
+    }
+  }
+
+  screen {
+    title: "Alphabet Menu"
+    AppMenu { embedded: false; indexHeight: max(1, (screenHeight ?? 400) - 160) }
+  }
+
+  component Edge(side, indexHeight) {
+    Box {
+      visible: indexEnabled && len(letters) > 0
+      width: 24
+      fill: height
+      background: transparent
+      onTouch: {
+        if len(touches) == 0 {
+          if activeEdge == side { activeEdge = "" }
+        } else if len(letters) > 0 {
+          edgeY = clamp(first(touches).y, 0, indexHeight)
+          activeEdge = side
+          let index = clamp(floor(edgeY * len(letters) / indexHeight), 0, len(letters) - 1)
+          let nextLetter = letters[index]
+          if nextLetter != letter {
+            letter = nextLetter
+            haptic("light")
+          }
+        }
+      }
+    }
+  }
+
+  component Snake(touchEdge, direction, letterStep) {
+    Column {
+      width: 108
+      align: center
+      gap: 0
+      opacity: activeEdge == touchEdge && indexEnabled ? 1 : 0
+      animate opacity: tween(80ms, "out")
+      for c, i in letters key c {
+        // The bend uses the current touch position directly.
+        Box {
+          width: 26
+          height: letterStep
+          align: center
+          offset: [direction * (-40 + (activeEdge == touchEdge ? 72 * pow(max(0, 1 - abs((i + 0.5) * letterStep - edgeY) / 125), 2) : 0)), 0]
+          background: letter == c ? accent : surface
+          radius: 8 * corners
+          Text {
+            text: c
+            color: letter == c ? background : foreground
+            fontSize: min(letter == c ? 17 : 12, max(6, letterStep - 1))
+            maxLines: 1
+          }
+        }
+      }
+    }
+  }
+
+  component AppMenu(embedded, indexHeight) {
+    Column {
+      fill: true
+      padding: [12, 8]
+      gap: 8
+      Row {
+        visible: embedded
+        fill: width
+        align: center
+        Text { text: "Alphabet Menu"; weight: 1; color: accent; maxLines: 1 }
+        Text { text: "⤢"; color: accent; padding: [12, 6]; onTap: screen() }
+      }
+      Row {
+        visible: assigning == ""
+        fill: width
+        gap: 4
+        for item in [{id: "all", label: str.all}, {id: "favorites", label: str.favorites}, {id: "folders", label: str.folders}] {
+          Text {
+            text: item.label
+            weight: 1
+            align: center
+            color: tab == item.id ? accent : foreground
+            background: tab == item.id ? surface : transparent
+            padding: [0, 10]
+            onTap: {
+              tab = item.id
+              folder = ""
+              letter = ""
+              search = ""
+              newFolder = false
+            }
+          }
+        }
+      }
+      if choosingFolder {
+        Row {
+          fill: width
+          align: center
+          gap: 4
+          Text {
+            visible: assigning != ""
+            text: str.back
+            color: accent
+            padding: [8, 10]
+            onTap: { assigning = ""; newFolder = false }
+          }
+          Text {
+            text: assigning != "" ? str.chooseFolder : str.folders
+            weight: 1
+            maxLines: 1
+          }
+          Text {
+            visible: !newFolder
+            text: "+ Папка"
+            color: accent
+            padding: [8, 10]
+            onTap: { folderName = ""; newFolder = true }
+          }
+        }
+        Row {
+          visible: newFolder
+          fill: width
+          align: center
+          Input {
+            weight: 1
+            text: folderName
+            placeholder: str.folderName
+            onChange: folderName = value
+          }
+          Text {
+            text: str.create
+            color: nameDraft != "" && !duplicateName ? accent : muted
+            padding: [8, 10]
+            onTap: {
+              if nameDraft != "" && !duplicateName {
+                folders = set(folders, nameDraft, assigning == "" ? [] : [assigning])
+                if assigning == "" { folder = nameDraft }
+                assigning = ""
+                newFolder = false
+              }
+            }
+          }
+        }
+        Text { visible: newFolder && duplicateName; text: str.duplicateFolder; color: muted }
+        Text { visible: !newFolder && len(folderNames) == 0; text: str.noFolders; color: muted; padding: 12 }
+        Column {
+          fill: width
+          weight: 1
+          lazy: true
+          for name in folderNames key name {
+            Row {
+              fill: width
+              height: 52
+              align: center
+              background: surface
+              padding: [12, 0]
+              onTap: {
+                if assigning == "" {
+                  folder = name
+                } else {
+                  let members = get(folders, name, [])
+                  folders = set(folders, name, contains(members, assigning) ? members.filter(id => id != assigning) : flatten([members, [assigning]]))
+                  assigning = ""
+                }
+                newFolder = false
+              }
+              Text { text: name; weight: 1; maxLines: 1 }
+              Text { text: assigning == "" ? "›" : contains(get(folders, name, []), assigning) ? "✓" : "+"; color: accent }
+            }
+          }
+        }
+      } else {
+        Input {
+          fill: width
+          text: search
+          placeholder: str.search
+          onChange: search = value
+          onSubmit: {
+            if term != "" && len(shown) > 0 { open(first(shown).key) }
+          }
+        }
+        Row {
+          fill: width
+          visible: folder != ""
+          align: center
+          gap: 6
+          Text {
+            text: "‹ " + folder
+            color: accent
+            background: surface
+            radius: 10 * corners
+            padding: [12, 10]
+            onTap: { letter = ""; folder = ""; search = "" }
+          }
+        }
+        Text { visible: len(shown) == 0; text: term != "" ? str.noResults : tab == "favorites" ? str.noFavorites : tab == "folders" ? str.emptyFolder : str.noResults; color: muted; padding: 12 }
+        Box {
+          align: center
+          fill: width
+          weight: 1
+          Row {
+            fill: true
+            gap: 4
+            Edge { side: "left"; indexHeight: indexHeight }
+            Column {
+              fill: height
+              weight: 1
+              lazy: true
+              gap: 2
+              for app in shown key app.key {
+                Row {
+                  fill: width
+                  height: 52
+                  align: center
+                  gap: 12
+                  opacity: app.paused ? 0.5 : 1
+                  onTap: open(app.key)
+                  onLongPress: {
+                    haptic()
+                    menuKey = app.key
+                  }
+                  Box {
+                    size: 34
+                    radius: 10 * corners
+                    background: surface
+                    align: center
+                    if app.hasIcon {
+                      Image { src: app.icon; size: 27; label: app.label }
+                    } else {
+                      Text { text: app.initials; color: accent; fontSize: 13 }
+                    }
+                  }
+                  Text { text: app.name; weight: 1; fontSize: 17; maxLines: 1 }
+                Text {
+                  visible: embedded
+                  text: "⋯"
+                  color: accent
+                  padding: [10, 8]
+                  onTap: menuKey = app.key
+                }
+                  Popup {
+                    visible: menuKey == app.key
+                    onDismiss: menuKey = ""
+                    width: 258
+                    gap: 0
+                    Text {
+                      text: app.name
+                      fill: width
+                      maxLines: 1
+                      padding: [14, 10]
+                      color: muted
+                    }
+                    Text {
+                      text: str.open
+                      fill: width
+                      padding: [14, 12]
+                      onTap: { menuKey = ""; open(app.key) }
+                    }
+                    Text {
+                      text: contains(favorites, app.key) ? str.unfavorite : str.favorite
+                      fill: width
+                      padding: [14, 12]
+                      onTap: {
+                        menuKey = ""
+                        favorites = contains(favorites, app.key) ? favorites.filter(id => id != app.key) : flatten([favorites, [app.key]])
+                      }
+                    }
+                    Text {
+                      text: str.manageFolders
+                      fill: width
+                      padding: [14, 12]
+                      onTap: { menuKey = ""; assigning = app.key; newFolder = false }
+                    }
+                    Text {
+                      visible: contains(app.actions, "info")
+                      text: str.appInfo
+                      fill: width
+                      padding: [14, 12]
+                      onTap: { menuKey = ""; appAction("info", app.key) }
+                    }
+                    Text {
+                      visible: contains(app.actions, "uninstall") || contains(app.actions, "remove")
+                      text: contains(app.actions, "uninstall") ? str.uninstall : str.remove
+                      color: red
+                      fill: width
+                      padding: [14, 12]
+                      onTap: {
+                        menuKey = ""
+                        if contains(app.actions, "uninstall") {
+                          appAction("uninstall", app.key)
+                        } else if contains(app.actions, "remove") {
+                          appAction("remove", app.key)
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+            Edge { side: "right"; indexHeight: indexHeight }
+          }
+          Row {
+            fill: true
+            gap: 0
+            Snake { touchEdge: "right"; direction: 1; letterStep: indexHeight / max(1, len(letters)) }
+            Spacer { weight: 1 }
+            Snake { touchEdge: "left"; direction: -1; letterStep: indexHeight / max(1, len(letters)) }
+          }
+        }
+      }
+    }
+  }
+
+}

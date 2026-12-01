@@ -1,7 +1,7 @@
 # Omarchy Real
 
 A launcher app for a nested Hyprland + Omarchy session. The app writes its own
-`session.sh`, `screensaver.sh` and `hyprland.lua` into
+`session.sh`, `screensaver.sh`, `input-refresh.sh` and `hyprland.lua` into
 `~/.local/share/omarchy-real/` when you tap **install / refresh default
 scripts**, and its buttons always run those files. Nothing has to be copied by
 hand, no personal path is entered in the app, and the exact shell that runs is
@@ -25,9 +25,14 @@ free `wayland-N` socket without touching the launcher's display, and execs the
 nested Hyprland with the config the app wrote. A small background watcher
 creates and removes one throwaway Wayland output once IPC is up, because some
 launchers never send the initial xdg configure Aquamarine waits for.
-`screensaver.sh` stays alive as the process-group leader until the screensaver
-foot window closes, so "running" means what is on screen. Stop/close ask for
-confirmation and never use `pgrep`/`pkill` patterns.
+`input-refresh.sh` runs for each session: it subscribes to non-consuming tap
+and scroll binds on Hyprland's event socket and polls the pointer position for
+drag/swipe motion, then queues one full-damage frame. The nested config uses
+variable frame rate, so an undamaged surface would otherwise stay stale after
+input; the binds do not swallow clicks. `screensaver.sh` stays alive as the
+process-group leader until the screensaver foot window closes, so "running"
+means what is on screen. Stop/close ask for confirmation and never use
+`pgrep`/`pkill` patterns.
 
 The generated Lua config loads the real Omarchy shell when
 `$OMARCHY_PATH/default/hypr/bootstrap.lua` exists; without it the nested
@@ -36,7 +41,8 @@ desktop still starts. Software rendering is the default. Set
 `OMARCHY_REAL_PREFIX` or `OMARCHY_REAL_OMARCHY_PATH` in the environment only
 if you need to override the defaults.
 
-Packages declared in `requires`: `util-linux` provides `setsid`.
+Packages declared in `requires`: `util-linux` provides `setsid` and `flock`;
+`socat` reads Hyprland's event socket for `input-refresh.sh`.
 
 ## Getting the nested-capable Hyprland
 

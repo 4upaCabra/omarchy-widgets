@@ -4237,3 +4237,13 @@
 {"a": "hdelo0204-crypto/tiger", "b": "aypex-agent/cataclysm", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 40, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
 {"a": "hdelo0204-crypto/tiger", "b": "tr35n3r/super-rugby-nz", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 40, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
 {"a": "hdelo0204-crypto/tiger", "b": "simonschubert/today", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 40, "model": "claude-sonnet", "looks": 0.0, "useful": 0.0}
+{"a": "ivorykir/popup-home", "b": "bloknayrb/app-categories", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 41, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "ivorykir/popup-home", "b": "simple-rail/falar", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "A", "useful": "B"}, "round": 41, "model": "claude-sonnet", "looks": 0.0, "useful": 1.0}
+{"a": "ivorykir/popup-home", "b": "simonschubert/habits", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "A", "useful": "B"}, "round": 41, "model": "claude-sonnet", "looks": 0.0, "useful": 1.0}
+{"a": "ivorykir/popup-home", "b": "iosue-iulianus/vice-tracker", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "A", "useful": "B"}, "round": 41, "model": "claude-sonnet", "looks": 0.0, "useful": 1.0}
+{"a": "ivorykir/popup-home", "b": "simonschubert/calendar", "ab": {"looks": "tie", "useful": "A"}, "ba": {"looks": "tie", "useful": "B"}, "round": 41, "model": "claude-sonnet", "looks": 0.5, "useful": 1.0}
+{"a": "ivorykir/popup-home", "b": "mindlosted/ticktick", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "A", "useful": "A"}, "round": 41, "model": "claude-sonnet", "looks": 0.0, "useful": 0.5}
+{"a": "ivorykir/popup-home", "b": "cipriandrei10/google-calendar", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 41, "model": "claude-sonnet", "looks": 0.0, "useful": 0.0}
+{"a": "ivorykir/popup-home", "b": "aypex-agent/cataclysm", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 41, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "ivorykir/popup-home", "b": "lrdnik0n/outlook", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "A", "useful": "B"}, "round": 41, "model": "claude-sonnet", "looks": 0.0, "useful": 1.0}
+{"a": "ivorykir/popup-home", "b": "simonschubert/today", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 41, "model": "claude-sonnet", "looks": 0.0, "useful": 0.0}

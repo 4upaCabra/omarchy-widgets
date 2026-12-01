@@ -645,7 +645,7 @@ def run(pairs, rnd):
         return run_grok(pairs, rnd)
     os.makedirs(os.path.dirname(VOTES), exist_ok=True)
     votes = []
-    with ThreadPoolExecutor(8) as ex:
+    with ThreadPoolExecutor(int(os.environ.get("RANK_JOBS", 8))) as ex:
         for v in ex.map(lambda p: play(p, rnd), pairs):
             if v:
                 votes.append(v)

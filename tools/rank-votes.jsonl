@@ -4227,3 +4227,13 @@
 {"a": "simonschubert/notifications", "b": "w-m-hill/kanji-of-the-day", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "A", "useful": "B"}, "round": 39, "model": "claude-sonnet", "looks": 0.0, "useful": 1.0}
 {"a": "simple-rail/fita-k7", "b": "simple-rail/toca-discos", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "A", "useful": "A"}, "round": 39, "model": "claude-sonnet", "looks": 0.0, "useful": 0.5}
 {"a": "madhermit/black-mage", "b": "sougstron/yandex-weather", "ab": {"looks": "A", "useful": "B"}, "ba": {"looks": "B", "useful": "A"}, "round": 39, "model": "claude-sonnet", "looks": 1.0, "useful": 0.0}
+{"a": "hdelo0204-crypto/tiger", "b": "tarikyolak/penguin", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 40, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "hdelo0204-crypto/tiger", "b": "simonschubert/owl", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 40, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "hdelo0204-crypto/tiger", "b": "asphyksia/companion", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 40, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "hdelo0204-crypto/tiger", "b": "dimasmds/hootling", "ab": {"looks": "A", "useful": "B"}, "ba": {"looks": "B", "useful": "A"}, "round": 40, "model": "claude-sonnet", "looks": 1.0, "useful": 0.0}
+{"a": "hdelo0204-crypto/tiger", "b": "meaniegit/otter", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 40, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "hdelo0204-crypto/tiger", "b": "ssalentin/red-panda", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 40, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "hdelo0204-crypto/tiger", "b": "hdelo0204-crypto/crocodile", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 40, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "hdelo0204-crypto/tiger", "b": "aypex-agent/cataclysm", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 40, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "hdelo0204-crypto/tiger", "b": "tr35n3r/super-rugby-nz", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 40, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "hdelo0204-crypto/tiger", "b": "simonschubert/today", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 40, "model": "claude-sonnet", "looks": 0.0, "useful": 0.0}

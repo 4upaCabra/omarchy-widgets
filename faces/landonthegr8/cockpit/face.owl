@@ -4,7 +4,7 @@ face "cockpit" {
   meta {
     owl: 13
     description: "A Linux cockpit: CPU load and the live clock of every core, memory and swap, storage, network throughput and the top processes, with a tap into btop"
-    version: "1.0"
+    version: "1.0.1"
     license: "MIT"
     category: "system"
   }
@@ -17,11 +17,11 @@ face "cockpit" {
   // through prev(), so no shell is held open waiting. The first reading has nothing to compare with.
   source cpu = cmd("awk '/^cpu /{b=$2+$3+$4+$6+$7+$8; print b, b+$5; exit}' /proc/stat") every 3s
   // What each core is clocked at now, and the most it can do: the clusters differ (big.LITTLE).
-  source freq = cmd("paste -d' ' /sys/devices/system/cpu/cpu*/cpufreq/scaling_cur_freq") every 2s
+  source freq = cmd("paste -d' ' /sys/devices/system/cpu/cpu*/cpufreq/scaling_cur_freq") every 5s
   source fmax = cmd("paste -d' ' /sys/devices/system/cpu/cpu*/cpufreq/cpuinfo_max_freq") every 30m
   source mem = cmd("awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} /^SwapTotal:/{s=$2} /^SwapFree:/{f=$2} END{print t*1024, (t-a)*1024, s*1024, (s-f)*1024}' /proc/meminfo") every 5s
   source disk = cmd("df -B1 --output=used,avail,pcent / | tail -1") every 2m
-  source top = cmd("ps -eo pcpu=,rss=,comm= --sort=-pcpu | head -6") every 5s
+  source top = cmd("ps -eo pcpu=,rss=,comm= --sort=-pcpu | head -6") every 10s
   source si = cmd('printf "%s %s %s" "$(cut -d. -f1 /proc/uptime)" "$(pacman -Q | wc -l)" "$(pacman -Qu | wc -l)"') every 2m
 
   // The phone's own side: the chip, the battery's temperature, and the bytes in and out.
@@ -139,7 +139,7 @@ face "cockpit" {
         align: center
         gap: 8
         Label { text: "cpu"; weight: 1 }
-        Text { text: cores == null ? "" : "avg ${fixed(avg(cores) / 1000, 2)} GHz"; style: small; color: muted; maxLines: 1 }
+        Text { text: coreCount == 0 ? "" : "avg ${fixed(avg(cores) / 1000, 2)} GHz"; style: small; color: muted; maxLines: 1 }
         Text {
           text: load == null ? "…" : "${round(load)}%"
           fontSize: 30
@@ -152,25 +152,29 @@ face "cockpit" {
         }
       }
       Sparkline { values: loadHist; min: 0; max: 100; color: loadTint; area: true; fill: width; height: 56 }
-      Canvas {
-        height: 78
-        fill: width
-        let n = max(coreCount, 1)
-        let bw = (width - 3 * (n - 1) - 9 * breaks) / n
-        let bh = height - 14
-        for c, i in cores ?? [] {
-          let apart = len(range(i).filter(j => (coreMax ?? [])[j] != (coreMax ?? [])[j + 1]))
-          let x = i * (bw + 3) + apart * 9
-          let frac = clamp(c / ((coreMax ?? [])[i] ?? 3400), 0, 1)
-          rect(x, 0, bw, bh, radius: 3 * corners, fill: alpha(foreground, 0.12))
-          rect(x, bh * (1 - frac), bw, bh * frac, radius: 3 * corners, fill: frac > 0.9 ? accent : mix(blue, accent, frac))
-          text("${fixed(c / 1000, 1)}", x + bw / 2, height - 6, size: 10, align: center, color: muted)
+      if coreCount > 0 {
+        Canvas {
+          height: 78
+          fill: width
+          let n = max(coreCount, 1)
+          let bw = (width - 3 * (n - 1) - 9 * breaks) / n
+          let bh = height - 14
+          for c, i in cores ?? [] {
+            let apart = len(range(i).filter(j => (coreMax ?? [])[j] != (coreMax ?? [])[j + 1]))
+            let x = i * (bw + 3) + apart * 9
+            let frac = clamp(c / ((coreMax ?? [])[i] ?? 3400), 0, 1)
+            rect(x, 0, bw, bh, radius: 3 * corners, fill: alpha(foreground, 0.12))
+            rect(x, bh * (1 - frac), bw, bh * frac, radius: 3 * corners, fill: frac > 0.9 ? accent : mix(blue, accent, frac))
+            text("${fixed(c / 1000, 1)}", x + bw / 2, height - 6, size: 10, align: center, color: muted)
+          }
         }
       }
       Row {
         align: center
         gap: 8
-        Text { text: "${coreCount} cores · ${fixed((peakMhz ?? 0) / 1000, 1)} GHz max"; style: small; color: muted; weight: 1; maxLines: 1 }
+        if coreCount > 0 {
+          Text { text: "${coreCount} cores · ${fixed((peakMhz ?? 0) / 1000, 1)} GHz max"; style: small; color: muted; weight: 1; maxLines: 1 }
+        }
         Text {
           text: bat.temp == null ? "" : "battery ${bat.temp}°C"
           style: small
@@ -386,11 +390,12 @@ face "cockpit" {
           gap: 10
           weight: 1
           fill: height
+          scroll: true
           Memory { }
           Network { }
           Storage { }
           Processes { }
-          Spacer { weight: 1 }
+          Spacer { height: 6 }
           Spacer { height: screenInset }
         }
       }
@@ -399,13 +404,14 @@ face "cockpit" {
         gap: 10
         fill: true
         padding: [14, 10]
+        scroll: true
         Header { }
         Cpu { }
         Memory { }
         Network { }
         Storage { }
         Processes { }
-        Spacer { weight: 1 }
+        Spacer { height: 6 }
         Facts { }
         Footer { }
         // The page runs under the navigation bar; the chips stay above it.

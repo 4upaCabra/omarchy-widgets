@@ -1,0 +1,456 @@
+face "sensorium" {
+  // A whole home page: every sensor this phone will admit to,
+  // drawn as an orbital reactor. Tap a node (or a chip) and it morphs into the core.
+
+  meta {
+    owl: 21
+    description: "An orbital sensor array: 17 live readings from the phone's motion, battery, charger, radio and this Arch system on a rotating orbit; tap one and it morphs into the reactor core with its own trace"
+    version: "1.0"
+    license: "MIT"
+    category: "system"
+  }
+
+  requires { pacman: ["gawk", "btop"] }
+
+  // ── sources ───────────────────────────────────────────────────────────────
+  source now = clock every 1s
+  source m = android.motion                 // accelerometer + gyroscope
+  source bat = android.battery              // level, thermistor, voltage
+  source pw = android.power every 2s        // current, watts
+  source net = android.network every 2s     // rx/tx counters
+  source sim = android.sim                  // signal bars, carrier
+  source vol = android.volume               // media volume
+  source sys = android.system every 30s     // chip, theme
+  source dev = android.device
+  source here = android.location            // only after location("request")
+  source modes = android.modes              // battery saver, for the frame rate
+
+  // The Arch side. Busy ticks and all ticks, sampled once a run: the load is the change since the
+  // run before, through prev(), so no shell is held open waiting.
+  source cpu = cmd("awk '/^cpu /{b=$2+$3+$4+$6+$7+$8; print b, b+$5; exit}' /proc/stat") every 3s
+  source freq = cmd("paste -d' ' /sys/devices/system/cpu/cpu*/cpufreq/scaling_cur_freq") every 2s
+  source fmax = cmd("paste -d' ' /sys/devices/system/cpu/cpu*/cpufreq/cpuinfo_max_freq") every 30m
+  source mem = cmd("awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} END{print t*1024, (t-a)*1024}' /proc/meminfo") every 5s
+  source disk = cmd("df -B1 --output=used,avail,pcent / | tail -1") every 2m
+
+  // ── state ─────────────────────────────────────────────────────────────────
+  state sel = "cpu" persist     // which sensor sits in the core
+  state morph = 1               // 0 → 1 while a newly picked sensor flies in
+  state spin = 23               // orbit angle, degrees
+  state down = null
+  state up = null
+  // The motion sensor fires dozens of times a second: far too fast to read as a number,
+  // and too fast for `on m`, which the launcher holds back past ten times a second. So the
+  // readouts and their traces are sampled once a second, and only the art reads m directly.
+  state sRoll = 0
+  state sPitch = 0
+  state sFace = 1
+
+  every 1s { sRoll = m.roll; sPitch = m.pitch; sFace = m.z }
+
+  on net {
+    if old != null && value.uptime > old.uptime && value.rx >= old.rx && value.tx >= old.tx {
+      down = (value.rx - old.rx) / (value.uptime - old.uptime)
+      up = (value.tx - old.tx) / (value.uptime - old.uptime)
+    }
+  }
+
+  every frame {
+    spin = (spin + dt * 5) % 360
+    if morph < 1 { morph = min(1, morph + dt * 2.2) }
+  }
+
+  fps: modes.saver ? 8 : morph < 1 ? 48 : 30
+
+  // ── geometry ──────────────────────────────────────────────────────────────
+  let padX = 12
+  let canvasW = (tileWidth ?? 390) - padX * 2
+  // The orbits are ellipses: as wide as the phone allows, and as tall as what's left
+  // over once the readouts have their room, so a tall screen holds longer orbits.
+  let rx2 = canvasW / 2 - 58
+  let availH = clamp((tileHeight ?? 880) - 230, 260, 1100)
+  let ry2 = clamp(availH / 2 - 44, rx2 * 0.8, rx2 * 2.1)
+  let canvasH = ry2 * 2 + 88
+  let rx1 = rx2 * 0.6
+  let ry1 = ry2 * 0.6
+  let cx = canvasW / 2
+  let cy = canvasH / 2
+  let rc = clamp(rx1 * 0.5, 30, 44)
+
+  // ── the Arch readings ─────────────────────────────────────────────────────
+  // prev() has to stand alone in a let: it keeps the sample from the run before.
+  let cpuWas = prev(cpu)
+  let before = words(cpuWas ?? "")
+  let after = words(cpu ?? "")
+  let dAll = num(after[1]) - num(before[1])
+  let load = dAll == null || dAll <= 0 ? null : clamp((num(after[0]) - num(before[0])) / dAll * 100, 0, 100)
+  let cores = freq == null ? null : words(freq).map(f => num(f) / 1000000)
+  let coreMax = fmax == null ? null : words(fmax).map(f => num(f) / 1000000)
+  let ghz = cores == null || len(cores) == 0 ? null : max(cores)
+  let ghzTop = coreMax == null || len(coreMax) == 0 ? null : max(coreMax)
+  let memTotal = num(words(mem)[0])
+  let memUsed = num(words(mem)[1])
+  let memPct = memTotal ? memUsed / memTotal * 100 : null
+  let diskPct = num(replace(words(disk)[2] ?? "", "%", ""))
+  let diskFree = num(words(disk)[1])
+
+  // ── one numeric value per sensor ──────────────────────────────────────────
+  let vRoll = m.available ? sRoll : null
+  let vPitch = m.available ? sPitch : null
+  let vFace = m.available ? sFace : null
+  let vTherm = bat.temp
+  let vVolt = bat.voltage
+  let vAmps = pw.current
+  let vWatts = pw.watts
+  let vCell = bat.level
+  let vCpu = load
+  let vGhz = ghz
+  let vMem = memPct
+  let vDisk = diskPct
+  let vDown = down
+  let vUp = up
+  let vSig = sim.available ? sim.signal : null
+  let vVol = vol.level
+  let vGps = here.granted ? here.accuracy : null
+
+  // ── a trace each ──────────────────────────────────────────────────────────
+  let hRoll = history(vRoll, 56)
+  let hPitch = history(vPitch, 56)
+  let hFace = history(vFace, 56)
+  let hTherm = history(vTherm, 56)
+  let hVolt = history(vVolt, 56)
+  let hAmps = history(vAmps, 56)
+  let hWatts = history(vWatts, 56)
+  let hCell = history(vCell, 56)
+  let hCpu = history(vCpu, 56)
+  let hGhz = history(vGhz, 56)
+  let hMem = history(vMem, 56)
+  let hDisk = history(vDisk, 56)
+  let hDown = history(vDown, 56)
+  let hUp = history(vUp, 56)
+  let hSig = history(vSig, 56)
+  let hVol = history(vVol, 56)
+  let hGps = history(vGps, 56)
+
+  let traces = {
+    tiltx: hRoll, tilty: hPitch, face: hFace, therm: hTherm, volt: hVolt, amps: hAmps, watts: hWatts,
+    cpu: hCpu, ghz: hGhz, mem: hMem, disk: hDisk, down: hDown, up: hUp, cell: hCell, sig: hSig,
+    vol: hVol, gps: hGps
+  }
+
+  // ── the array itself ──────────────────────────────────────────────────────
+  // base: where on its ring it sits, in degrees. ring 0 turns one way, ring 1 the other.
+  let sensors = [
+    {id: "tiltx", ring: 0, base: 0,     rx: rx1, ry: ry1, color: cyan,            label: "TILT X", full: "LATERAL TILT",      src: "accelerometer + gyro",
+     ok: vRoll != null,  norm: clamp((vRoll + 90) / 180, 0, 1),        text: vRoll == null ? "—" : "${round(vRoll)}°"},
+    {id: "tilty", ring: 0, base: 51.4,  rx: rx1, ry: ry1, color: bright_cyan,     label: "TILT Y", full: "LONGITUDINAL TILT", src: "accelerometer + gyro",
+     ok: vPitch != null, norm: clamp((vPitch + 90) / 180, 0, 1),       text: vPitch == null ? "—" : "${round(vPitch)}°"},
+    {id: "face",  ring: 0, base: 102.9, rx: rx1, ry: ry1, color: blue,            label: "FACE",   full: "GRAVITY ON Z",      src: "accelerometer",
+     ok: vFace != null,  norm: clamp((vFace + 1) / 2, 0, 1),           text: vFace == null ? "—" : vFace > 0.5 ? "UP" : vFace < -0.5 ? "DOWN" : "EDGE"},
+    {id: "therm", ring: 0, base: 154.3, rx: rx1, ry: ry1, color: orange,          label: "THERM",  full: "BATTERY THERMISTOR", src: "android.battery · temp",
+     ok: vTherm != null, norm: clamp((vTherm - 15) / 35, 0, 1),        text: vTherm == null ? "—" : "${fixed(vTherm, 1)}°"},
+    {id: "volt",  ring: 0, base: 205.7, rx: rx1, ry: ry1, color: yellow,          label: "VOLT",   full: "CELL POTENTIAL",    src: "android.battery · voltage",
+     ok: vVolt != null,  norm: clamp((vVolt - 3.3) / 1.1, 0, 1),       text: vVolt == null ? "—" : "${fixed(vVolt, 2)}V"},
+    {id: "amps",  ring: 0, base: 257.1, rx: rx1, ry: ry1, color: magenta,         label: "AMPS",   full: "CELL CURRENT",      src: "android.power · current",
+     ok: vAmps != null,  norm: clamp(abs(vAmps) / 3000, 0, 1),         text: vAmps == null ? "—" : "${round(vAmps)}"},
+    {id: "watts", ring: 0, base: 308.6, rx: rx1, ry: ry1, color: bright_magenta,  label: "WATTS",  full: "CELL POWER",        src: "android.power · watts",
+     ok: vWatts != null, norm: clamp(abs(vWatts) / 25, 0, 1),          text: vWatts == null ? "—" : "${fixed(vWatts, 1)}W"},
+
+    {id: "cpu",   ring: 1, base: 18,  rx: rx2, ry: ry2, color: red,            label: "CPU",   full: "SOC UTILISATION",   src: "/proc/stat",
+     ok: vCpu != null,   norm: clamp(vCpu / 100, 0, 1),               text: vCpu == null ? "—" : "${round(vCpu)}%"},
+    {id: "ghz",   ring: 1, base: 54,  rx: rx2, ry: ry2, color: bright_red,     label: "CLOCK", full: "FASTEST CORE",      src: "cpufreq · scaling_cur_freq",
+     ok: vGhz != null,   norm: clamp(vGhz / (ghzTop ?? 3.4), 0, 1),   text: vGhz == null ? "—" : "${fixed(vGhz, 2)}G"},
+    {id: "mem",   ring: 1, base: 90,  rx: rx2, ry: ry2, color: purple,         label: "MEM",   full: "MEMORY IN USE",     src: "/proc/meminfo",
+     ok: vMem != null,   norm: clamp(vMem / 100, 0, 1),               text: vMem == null ? "—" : "${round(vMem)}%"},
+    {id: "disk",  ring: 1, base: 126, rx: rx2, ry: ry2, color: brown,          label: "DISK",  full: "ROOT FILESYSTEM",   src: "df /",
+     ok: vDisk != null,  norm: clamp(vDisk / 100, 0, 1),              text: vDisk == null ? "—" : "${round(vDisk)}%"},
+    {id: "down",  ring: 1, base: 162, rx: rx2, ry: ry2, color: bright_blue,    label: "NET IN", full: "BYTES RECEIVED/S", src: "android.network · rx",
+     ok: vDown != null,  norm: clamp(vDown / 2000000, 0, 1),          text: vDown == null ? "—" : fmtBytes(vDown)},
+    {id: "up",    ring: 1, base: 198, rx: rx2, ry: ry2, color: bright_green,   label: "NET OUT", full: "BYTES SENT/S",    src: "android.network · tx",
+     ok: vUp != null,    norm: clamp(vUp / 2000000, 0, 1),            text: vUp == null ? "—" : fmtBytes(vUp)},
+    {id: "cell",  ring: 1, base: 234, rx: rx2, ry: ry2, color: green,          label: "CHARGE", full: "BATTERY LEVEL",   src: "android.battery · level",
+     ok: vCell != null,  norm: clamp(vCell / 100, 0, 1),              text: vCell == null ? "—" : "${round(vCell)}%"},
+    {id: "sig",   ring: 1, base: 270, rx: rx2, ry: ry2, color: bright_yellow,  label: "SIGNAL", full: "RADIO STRENGTH",  src: "android.sim · signal",
+     ok: vSig != null,   norm: clamp(vSig / 4, 0, 1),                 text: vSig == null ? "—" : "${vSig}/4"},
+    {id: "vol",   ring: 1, base: 306, rx: rx2, ry: ry2, color: accent,         label: "VOLUME", full: "MEDIA VOLUME",    src: "android.volume · level",
+     ok: vVol != null,   norm: clamp(vVol / 100, 0, 1),               text: vVol == null ? "—" : "${round(vVol)}%"},
+    {id: "gps",   ring: 1, base: 342, rx: rx2, ry: ry2, color: white,          label: "FIX",   full: "LOCATION ACCURACY", src: "android.location",
+     ok: vGps != null,   norm: vGps == null ? 0 : clamp(1 - vGps / 3000, 0, 1),
+     text: vGps == null ? "OFF" : vGps >= 1000 ? "${fixed(vGps / 1000, 1)}km" : "${round(vGps)}m"}
+  ]
+
+  let cur = sensors.find(s => s.id == sel) ?? first(sensors)
+  let live = count(sensors, s => s.ok)
+  let alert = (vTherm ?? 0) > 42 || (vCpu ?? 0) > 92
+
+  let tr = (get(traces, sel) ?? []).filter(v => v != null)
+  let trLo = len(tr) > 0 ? min(tr) : 0
+  let trHi = len(tr) > 0 ? max(tr) : 1
+  let trFlat = trHi - trLo <= 0
+  let sparkMin = trFlat ? trLo - 1 : trLo
+  let sparkMax = trFlat ? trHi + 1 : trHi
+  let trDelta = len(tr) > 1 ? tr[-1] - tr[-2] : null
+  let trMove = trDelta == null ? "NO TRACE YET" : abs(trDelta) < 0.005 ? "— HOLDING" : trDelta > 0 ? "▲ ${fixed(trDelta, 2)}" : "▼ ${fixed(abs(trDelta), 2)}"
+
+  // ── the page ──────────────────────────────────────────────────────────────
+  padding: 0
+  background: linear(0, 0, 0, 1, [alpha(background, 0.82), alpha(background, 0.5), alpha(background, 0.92)])
+
+  Column {
+    padding: [padX, 6, padX, 0]
+    gap: 4
+
+    // header
+    Row {
+      align: center
+      gap: 8
+      Text { text: "SENSORIUM"; fontSize: 13; fontWeight: 700; letterSpacing: 4; color: foreground }
+      Text { text: "${live}/${len(sensors)} LIVE"; fontSize: 8; letterSpacing: 1; color: alert ? red : green }
+      Spacer { weight: 1 }
+      Text { text: dev.model ?? "—"; fontSize: 8; color: muted; maxLines: 1 }
+      Text { text: fmtTime(now, "HH:mm:ss"); fontSize: 10; font: mono; color: alpha(foreground, 0.8) }
+    }
+
+    // the array
+    Box {
+      width: canvasW
+      height: canvasH
+      Shader {
+        fill: true
+        fallback: transparent
+        uniforms: { tint: cur.color, tilt: [m.x ?? 0, m.y ?? 0], energy: clamp(cur.norm ?? 0, 0, 1) }
+        code: """
+          uniform half4 tint;
+          uniform float2 tilt;
+          uniform float energy;
+          half4 main(float2 p) {
+            float2 uv = (p - size * 0.5) / size.y;
+            uv += tilt * 0.05;
+            float r = length(uv);
+            float a = atan(uv.y, uv.x);
+            float rings = sin(r * 46.0 - time * 1.1);
+            float spokes = sin(a * 16.0 + time * 0.35);
+            float grid = smoothstep(0.90, 1.0, rings) * 0.17 + smoothstep(0.93, 1.0, spokes) * 0.09;
+            float glow = exp(-r * 2.6) * (0.20 + energy * 0.45);
+            float halo = smoothstep(0.52, 0.47, r) * 0.05;
+            float v = glow + grid * smoothstep(0.64, 0.08, r) + halo;
+            return half4(tint.rgb * v, v);
+          }
+        """
+      }
+      Canvas {
+        fill: true
+        ripple: false
+        onLongPress: terminal("btop")
+        onTap: {
+          let picks = sensors
+            .map(s => merge(s, {d: abs(x - (cx + sin(rad(s.base + (s.ring == 0 ? spin : (0 - spin) * 0.62))) * s.rx))
+                                 + abs(y - (cy - cos(rad(s.base + (s.ring == 0 ? spin : (0 - spin) * 0.62))) * s.ry))}))
+            .sortBy(q => q.d)
+          let best = first(picks)
+          if best != null && best.d < 64 && best.id != sel { sel = best.id; morph = 0; haptic() }
+        }
+
+        // stars, placed by hash so they never jump
+        for k in range(26) {
+          circle(hash(k, 1) * width, hash(k, 2) * height, 0.6 + hash(k, 3) * 0.9,
+                 fill: alpha(foreground, 0.10 + hash(k, 4) * 0.14))
+        }
+
+        // parallax: the whole array leans with the phone
+        translate(clamp((m.x ?? 0) * 7, -9, 9), clamp((m.y ?? 0) * 7, -9, 9)) {
+
+          // the two orbits, as tick rings
+          for k in range(72) {
+            let a1 = k * 5 + spin * 0.5
+            line(cx + sin(rad(a1)) * (rx1 - 2), cy - cos(rad(a1)) * (ry1 - 2),
+                 cx + sin(rad(a1)) * (rx1 + 2), cy - cos(rad(a1)) * (ry1 + 2),
+                 stroke: alpha(border, k % 6 == 0 ? 0.75 : 0.3), width: 1)
+          }
+          for k in range(90) {
+            let a2 = k * 4 - spin * 0.31
+            line(cx + sin(rad(a2)) * (rx2 - 2), cy - cos(rad(a2)) * (ry2 - 2),
+                 cx + sin(rad(a2)) * (rx2 + 2), cy - cos(rad(a2)) * (ry2 + 2),
+                 stroke: alpha(border, k % 5 == 0 ? 0.7 : 0.26), width: 1)
+          }
+
+          // a sweep running round the outer orbit: one unbroken trail with a bright head,
+          // since separate segments bead apart where the ellipse runs fastest
+          path(range(24).map(k => [cx + sin(rad(spin * 1.9 - k * 2.4)) * (rx2 + 11),
+                                   cy - cos(rad(spin * 1.9 - k * 2.4)) * (ry2 + 11)]),
+               stroke: alpha(accent, 0.18), width: 6, cap: round)
+          circle(cx + sin(rad(spin * 1.9)) * (rx2 + 11), cy - cos(rad(spin * 1.9)) * (ry2 + 11),
+                 3.5, fill: alpha(accent, 0.55))
+
+          // each sensor
+          for s in sensors key s.id {
+            let a = s.base + (s.ring == 0 ? spin : (0 - spin) * 0.62)
+            let px = cx + sin(rad(a)) * s.rx
+            let py = cy - cos(rad(a)) * s.ry
+            let n = s.norm ?? 0
+            let on = s.id == sel
+            let dim = s.ok ? 1 : 0.35
+            // the way out from the core, for the label: along the radius, so labels
+            // spread apart instead of stacking over the cell above and below.
+            let ox = px - cx
+            let oy = py - cy
+            let ol = max(sqrt(ox * ox + oy * oy), 1)
+
+            // spoke back to the core
+            line(lerp(cx, px, 0.30), lerp(cy, py, 0.30), lerp(cx, px, 0.86), lerp(cy, py, 0.86),
+                 stroke: alpha(s.color, on ? 0.75 : 0.18 * dim), width: on ? 1.6 : 1)
+
+            // The inner orbit runs between the core and the outer one, with no room for a
+            // label beside it, so it carries its name inside the cell; the outer orbit has
+            // the margin for one outside.
+            let rh = s.ring == 0 ? 18 : 16
+
+            // the cell: a hexagon, filled by how high the reading sits in its range
+            path(range(6).map(k => [px + sin(rad(k * 60 + a * 0.5)) * rh, py - cos(rad(k * 60 + a * 0.5)) * rh]),
+                 closed: true, fill: alpha(s.color, (0.12 + n * 0.3) * dim), stroke: alpha(s.color, (on ? 1 : 0.6) * dim), width: on ? 2 : 1.2)
+            // its own gauge
+            arc(px, py, rh + 4, 0, max(n * 360, 2), stroke: alpha(s.color, 0.85 * dim), width: 2.2, cap: round)
+            if on {
+              circle(px, py, rh + 8, stroke: alpha(s.color, 0.5), width: 1)
+            }
+
+            if s.ring == 0 {
+              text(s.label, px, py - 6, size: 6.5, align: center, color: alpha(s.color, 0.95 * dim), letterSpacing: 0.4)
+              text(s.text, px, py + 6, size: 9, align: center, font: mono, color: alpha(foreground, (on ? 1 : 0.85) * dim))
+            } else {
+              text(s.text, px, py + 0.5, size: 8.5, align: center, font: mono, color: alpha(foreground, (on ? 1 : 0.85) * dim))
+              text(s.label, clamp(px + ox / ol * 34, 22, canvasW - 22), clamp(py + oy / ol * 34, 10, canvasH - 10),
+                   size: 7.5, align: center, color: alpha(s.color, 0.92 * dim), letterSpacing: 0.8)
+            }
+          }
+
+          // the capsule that flies in from the node just picked
+          if morph < 1 {
+            let aSel = cur.base + (cur.ring == 0 ? spin : (0 - spin) * 0.62)
+            let t = 1 - morph
+            circle(lerp(cx, cx + sin(rad(aSel)) * cur.rx, t), lerp(cy, cy - cos(rad(aSel)) * cur.ry, t),
+                   3 + t * 4, fill: cur.color)
+          }
+
+          // ── the core ────────────────────────────────────────────────────
+          circle(cx, cy, rc + 2, fill: alpha(background, 0.72))
+          circle(cx, cy, rc + 2, stroke: alpha(cur.color, 0.5), width: 1)
+
+          // the selected sensor's trace, wrapped round the core
+          if len(tr) > 3 {
+            path(range(len(tr)).map(k => [
+                   cx + sin(rad(k / len(tr) * 360)) * (rc + 5 + (trFlat ? 0.5 : (tr[k] - trLo) / (trHi - trLo)) * 11),
+                   cy - cos(rad(k / len(tr) * 360)) * (rc + 5 + (trFlat ? 0.5 : (tr[k] - trLo) / (trHi - trLo)) * 11)]),
+                 closed: true, stroke: alpha(cur.color, 0.8), width: 1.4)
+          }
+
+          // the core's own gauge, and a red ring when something is running hot
+          arc(cx, cy, rc + 18, 0, max((cur.norm ?? 0) * 360, 3), stroke: cur.color, width: 3.5, cap: round)
+          if alert { circle(cx, cy, rc + 23, stroke: alpha(red, 0.55), width: 2) }
+
+          scale(lerp(0.8, 1, morph), lerp(0.8, 1, morph), cx, cy) {
+            layer(lerp(0.3, 1, morph)) {
+              text(cur.label, cx, cy - 20, size: 8, align: center, color: alpha(cur.color, 0.95), letterSpacing: 2)
+              text(cur.text, cx, cy + 2, size: 23, align: center, font: mono, color: cur.color)
+              text(trMove, cx, cy + 22, size: 7, align: center,
+                   color: trDelta == null ? muted : trDelta > 0 ? alpha(cur.color, 0.9) : muted, letterSpacing: 0.6)
+            }
+          }
+        }
+
+        // a spirit level in the corner, straight off the accelerometer at full rate
+        circle(26, canvasH - 26, 16, stroke: alpha(foreground, 0.25), width: 1)
+        line(10, canvasH - 26, 42, canvasH - 26, stroke: alpha(foreground, 0.15), width: 1)
+        line(26, canvasH - 42, 26, canvasH - 10, stroke: alpha(foreground, 0.15), width: 1)
+        circle(26 + clamp((m.x ?? 0) * 15, -14, 14), canvasH - 26 + clamp((m.y ?? 0) * 15, -14, 14), 3.5, fill: cyan)
+        text("LEVEL", 26, canvasH - 50, size: 6, align: center, color: muted, letterSpacing: 1)
+
+        text("TAP A CELL", canvasW - 30, canvasH - 26, size: 6, align: center, color: muted, letterSpacing: 1)
+      }
+    }
+
+    Spacer { weight: 1 }
+
+    // the core readout, written out
+    Row {
+      align: center
+      gap: 10
+      padding: [0, 2]
+      Column {
+        width: 136
+        gap: 0
+        Text { text: cur.full; fontSize: 8; letterSpacing: 1; color: alpha(cur.color, 0.95); maxLines: 1 }
+        Text { text: cur.text; fontSize: 25; font: mono; color: cur.color; maxLines: 1 }
+        Text { text: cur.src; fontSize: 7; color: muted; maxLines: 1 }
+      }
+      Column {
+        weight: 1
+        gap: 1
+        Row {
+          Text { text: "LO ${fixed(trLo, 1)}"; fontSize: 7; color: muted }
+          Spacer { weight: 1 }
+          Text { text: "${len(tr)} SAMPLES"; fontSize: 7; color: muted }
+          Spacer { weight: 1 }
+          Text { text: "HI ${fixed(trHi, 1)}"; fontSize: 7; color: muted }
+        }
+        Sparkline {
+          values: tr
+          min: sparkMin
+          max: sparkMax
+          color: cur.color
+          area: alpha(cur.color, 0.22)
+          thickness: 1.6
+          height: 36
+          fill: width
+        }
+      }
+    }
+
+    // every sensor at once, whichever one is in the core
+    Grid {
+      columns: 5
+      gap: 4
+      for s in sensors key s.id {
+        Box {
+          onTap: { if s.id != sel { sel = s.id; morph = 0; haptic() } }
+          padding: [4, 3]
+          radius: 3 * corners
+          background: alpha(s.color, s.id == sel ? 0.28 : 0.08)
+          border: borderWidth
+          borderColor: s.id == sel ? s.color : alpha(s.color, 0.3)
+          Column {
+            gap: 0
+            Text { text: s.label; fontSize: 6.5; letterSpacing: 0.5; color: alpha(s.color, 0.95); maxLines: 1 }
+            Text { text: s.text; fontSize: 11; font: mono; color: s.ok ? foreground : muted; maxLines: 1 }
+          }
+        }
+      }
+    }
+
+    // the one sensor that needs asking for, and the footer
+    Row {
+      align: center
+      gap: 8
+      padding: [0, 3]
+      if !here.granted {
+        Text {
+          text: "◎ GRANT LOCATION"
+          fontSize: 8
+          letterSpacing: 1
+          color: white
+          padding: [6, 3]
+          radius: 3 * corners
+          border: borderWidth
+          borderColor: alpha(white, 0.5)
+          onTap: location("request")
+        }
+      } else {
+        Text { text: "◎ ${fixed(here.lat, 3)}, ${fixed(here.lon, 3)}"; fontSize: 8; font: mono; color: alpha(white, 0.9) }
+      }
+      Spacer { weight: 1 }
+      Text { text: "${sim.carrier ?? "no sim"} · ${sys.cpu.soc ?? "—"} · hold ▸ btop"; fontSize: 7; color: muted; maxLines: 1 }
+    }
+
+    Spacer { height: screenInset }
+  }
+}

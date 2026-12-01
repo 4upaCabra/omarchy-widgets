@@ -1,16 +1,20 @@
 widget "agent face" {
   size: 1x1
   minSize: 1x1
+  fps: pet ? 30 : 10
 
   meta {
-    owl: 10
-    description: "Rosto ASCII em pixel art dos agentes em execução, com olhinhos para cada subagent"
-    version: "1.0.1"
+    owl: 23
+    description: "Rosto ASCII em pixel art dos agentes em execução, com olhinhos para cada subagent; animado e carente de carinho"
+    version: "1.2"
     license: "MIT"
     category: "productivity"
   }
 
   requires { pacman: ["python"] }
+
+  // O toque faz carinho: o rosto pula e solta corações por cerca de um segundo.
+  state petAt = -100
 
   // O serviço local do OpenCode publica as sessões em execução; cada sessão
   // ativa com parentID é um subagent, sem parentID é o agente principal.
@@ -47,18 +51,28 @@ widget "agent face" {
   let main = num(a.main ?? 0)
   let subs = num(a.subs ?? 0)
   let busy = main + subs > 0
+  let pet = time - petAt < 1.1
+
+  onTap: {
+    petAt = time
+    haptic("light")
+  }
 
   Canvas {
     fill: true
 
     // Um humor por situação, sempre em ASCII curto (3 glifos), agora desenhado
     // como pixel art com uma fonte de 3x5 pixels por caractere.
-    let mood = !busy ? "-_-"
+    let mood = pet ? "^_^"
+      : !busy ? "-_-"
       : subs >= 5 ? "T.T"
       : subs >= 3 ? "*_*"
       : subs >= 2 ? "+_+"
       : subs >= 1 ? "=_="
       : "^_^"
+
+    // Pisca de vez em quando; durante o carinho fica de olhos bem abertos.
+    let blink = !pet && time % 4.1 < 0.16
 
     let dash = ["...", "...", "xxx", "...", "..."]
     let under = ["...", "...", "...", "...", "xxx"]
@@ -69,32 +83,62 @@ widget "agent face" {
     let plus = ["...", ".x.", "xxx", ".x.", "..."]
     let star = ["x.x", ".x.", "xxx", ".x.", "x.x"]
 
-    let px = min(width / 14, height / 8)
+    // O rosto ocupa quase toda a largura do tile, para a cor do estado aparecer de longe.
+    let px = min(width / 11.5, height / 6.5)
+    // Respira devagar; no carinho dá pulinhos de contente.
+    let bob = pet ? -abs(sin((time - petAt) * 6)) * px * 0.8 : sin(time * 1.7) * px * 0.45
     let x0 = (width - 11 * px) / 2
-    let y0 = (height - 5 * px) / 2
-    let faceColor = busy ? foreground : muted
+    let y0 = (height - 5 * px) / 2 + bob
+    // A cor acompanha o estado, sempre tirada da paleta do tema Linux (Omarchy):
+    // verde ocioso, accent com o agente principal, amarelo com 1-2 subagentes,
+    // laranja com 3-4 e vermelho com 5 ou mais.
+    let faceColor = !busy ? green
+      : subs >= 5 ? red
+      : subs >= 3 ? orange
+      : subs >= 1 ? yellow
+      : accent
 
     for i in range(3) {
       let ch = sub(mood, i, i + 1)
+      // Os olhos fecham no piscar; a boca do meio nunca muda.
+      let g = blink && i != 1 && ch != "-" ? "-" : ch
       let gx = x0 + i * 4 * px
-      if ch == "-" { sprite(dash, gx, y0, px, palette: {x: faceColor}) }
-      else if ch == "_" { sprite(under, gx, y0, px, palette: {x: faceColor}) }
-      else if ch == "^" { sprite(caret, gx, y0, px, palette: {x: faceColor}) }
-      else if ch == "=" { sprite(equal, gx, y0, px, palette: {x: faceColor}) }
-      else if ch == "T" { sprite(tee, gx, y0, px, palette: {x: faceColor}) }
-      else if ch == "." { sprite(dot, gx, y0, px, palette: {x: faceColor}) }
-      else if ch == "+" { sprite(plus, gx, y0, px, palette: {x: faceColor}) }
-      else if ch == "*" { sprite(star, gx, y0, px, palette: {x: faceColor}) }
+      if g == "-" { sprite(dash, gx, y0, px, palette: {x: faceColor}) }
+      else if g == "_" { sprite(under, gx, y0, px, palette: {x: faceColor}) }
+      else if g == "^" { sprite(caret, gx, y0, px, palette: {x: faceColor}) }
+      else if g == "=" { sprite(equal, gx, y0, px, palette: {x: faceColor}) }
+      else if g == "T" { sprite(tee, gx, y0, px, palette: {x: faceColor}) }
+      else if g == "." { sprite(dot, gx, y0, px, palette: {x: faceColor}) }
+      else if g == "+" { sprite(plus, gx, y0, px, palette: {x: faceColor}) }
+      else if g == "*" { sprite(star, gx, y0, px, palette: {x: faceColor}) }
+    }
+
+    // Dois coraçõezinhos sobem e somem enquanto o carinho dura.
+    let heart = [".x.x.", "xxxxx", ".xxx.", "..x.."]
+    if pet {
+      let t = clamp((time - petAt) / 1.1, 0, 1)
+      for k in range(2) {
+        let hx = x0 + (k == 0 ? 1.0 : 6.5) * px
+        let hy = max(0, (height - 5 * px) / 2 - 2.4 * px - t * px)
+        sprite(heart, hx, hy, px * 0.5, palette: {x: alpha(red, 1 - t)})
+      }
     }
 
     let eyePx = px * 0.55
     let ring = min(width, height) * 0.60
     for i in range(subs) {
-      let ang = i * 2 * pi / max(subs, 1) + 0.6
-      let rr = ring * (0.9 + 0.1 * sin(i * 2.3))
+      // Os olhinhos dos subagentes orbitam devagar, balançam e piscam sozinhos.
+      // Usam a cor do estado: com vários subagentes o tile inteiro fica
+      // amarelo, laranja ou vermelho, como o resto do rosto.
+      let ang = i * 2 * pi / max(subs, 1) + 0.6 + time * 0.18
+      let rr = ring * (0.9 + 0.08 * sin(time * 1.3 + i * 2.3))
       let ex = clamp(width / 2 + cos(ang) * rr, 2 * eyePx, width - 2 * eyePx)
-      let ey = clamp(height / 2 + sin(ang) * rr, 2 * eyePx, height - 2 * eyePx)
-      sprite(["xxx", "x.x", "xxx"], ex, ey, eyePx, palette: {x: accent})
+      let ey = clamp(height / 2 + sin(ang) * rr + sin(time * 1.8 + i * 1.7) * eyePx * 0.5, 2 * eyePx, height - 2 * eyePx)
+      let shut = (time + hash(i, 7) * 5) % 4.7 < 0.16
+      let eyeColor = mix(faceColor, foreground, 0.30)
+      sprite(shut ? ["xxx"] : ["xxx", "x.x", "xxx"], ex, ey + (shut ? eyePx : 0), eyePx, palette: {x: eyeColor})
+      // Um brilho no centro do olho, para ele não virar um quadrado chapado.
+      if !shut { rect(ex + eyePx, ey + eyePx, eyePx, eyePx, fill: mix(faceColor, foreground, 0.75)) }
     }
   }
 }

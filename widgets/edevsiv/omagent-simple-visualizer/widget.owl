@@ -1,12 +1,12 @@
 widget "agent face" {
   size: 1x1
   minSize: 1x1
-  fps: pet ? 30 : 10
+  fps: pet ? 30 : (modes.saver ? 0 : 5)
 
   meta {
     owl: 23
     description: "Rosto ASCII em pixel art dos agentes em execução, com olhinhos para cada subagent; animado e carente de carinho"
-    version: "1.2"
+    version: "1.2.1"
     license: "MIT"
     category: "productivity"
   }
@@ -15,6 +15,7 @@ widget "agent face" {
 
   // O toque faz carinho: o rosto pula e solta corações por cerca de um segundo.
   state petAt = -100
+  source modes = android.modes
 
   // O serviço local do OpenCode publica as sessões em execução; cada sessão
   // ativa com parentID é um subagent, sem parentID é o agente principal.

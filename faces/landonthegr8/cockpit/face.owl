@@ -1,0 +1,416 @@
+face "cockpit" {
+  // A whole home page for the machine: this Arch system and the phone it runs on, live.
+
+  meta {
+    owl: 13
+    description: "A Linux cockpit: CPU load and the live clock of every core, memory and swap, storage, network throughput and the top processes, with a tap into btop"
+    version: "1.0"
+    license: "MIT"
+    category: "system"
+  }
+
+  requires { pacman: ["gawk", "procps-ng", "btop", "fastfetch"] }
+
+  source now = clock every 30s
+
+  // Busy ticks and all ticks, sampled once a run: the load is the change since the run before,
+  // through prev(), so no shell is held open waiting. The first reading has nothing to compare with.
+  source cpu = cmd("awk '/^cpu /{b=$2+$3+$4+$6+$7+$8; print b, b+$5; exit}' /proc/stat") every 3s
+  // What each core is clocked at now, and the most it can do: the clusters differ (big.LITTLE).
+  source freq = cmd("paste -d' ' /sys/devices/system/cpu/cpu*/cpufreq/scaling_cur_freq") every 2s
+  source fmax = cmd("paste -d' ' /sys/devices/system/cpu/cpu*/cpufreq/cpuinfo_max_freq") every 30m
+  source mem = cmd("awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} /^SwapTotal:/{s=$2} /^SwapFree:/{f=$2} END{print t*1024, (t-a)*1024, s*1024, (s-f)*1024}' /proc/meminfo") every 5s
+  source disk = cmd("df -B1 --output=used,avail,pcent / | tail -1") every 2m
+  source top = cmd("ps -eo pcpu=,rss=,comm= --sort=-pcpu | head -6") every 5s
+  source si = cmd('printf "%s %s %s" "$(cut -d. -f1 /proc/uptime)" "$(pacman -Q | wc -l)" "$(pacman -Qu | wc -l)"') every 2m
+
+  // The phone's own side: the chip, the battery's temperature, and the bytes in and out.
+  source sys = android.system every 5s
+  source dev = android.device
+  source bat = android.battery
+  source net = android.network every 2s
+
+  // Throughput: the change in Android's counters over the change in their own clock.
+  state down = null
+  state up = null
+  on net {
+    if old != null && value.uptime > old.uptime && value.rx >= old.rx && value.tx >= old.tx {
+      down = (value.rx - old.rx) / (value.uptime - old.uptime)
+      up = (value.tx - old.tx) / (value.uptime - old.uptime)
+    }
+  }
+
+  // prev() has to stand alone in a let: it keeps the sample from the run before.
+  let cpuWas = prev(cpu)
+  let before = words(cpuWas ?? "")
+  let after = words(cpu ?? "")
+  let dTicks = num(after[1]) - num(before[1])
+  let load = dTicks == null || dTicks <= 0 ? null : clamp((num(after[0]) - num(before[0])) / dTicks * 100, 0, 100)
+  let loadHist = history(load, 56)
+  let loadTint = load == null ? muted : load > 80 ? red : load > 50 ? yellow : green
+
+  let cores = freq == null ? null : words(freq).map(f => num(f) / 1000)
+  let coreMax = fmax == null ? null : words(fmax).map(f => num(f) / 1000)
+  let coreCount = len(cores ?? [])
+  let peakMhz = coreMax == null ? null : max(coreMax)
+  // A wider gap where one cluster ends and the next begins, so the layout shows them apart.
+  let breaks = coreMax == null ? 0 : len(range(coreCount - 1).filter(j => coreMax[j] != coreMax[j + 1]))
+
+  let memTotal = num(words(mem)[0])
+  let memUsed = num(words(mem)[1])
+  let memPct = memTotal ? memUsed / memTotal * 100 : null
+  let memHist = history(memPct, 56)
+  let swapTotal = num(words(mem)[2])
+  let swapUsed = num(words(mem)[3])
+  let swapPct = swapTotal ? swapUsed / swapTotal * 100 : null
+
+  let diskUsed = num(words(disk)[0])
+  let diskFree = num(words(disk)[1])
+  let diskPct = num(replace(words(disk)[2] ?? "", "%", ""))
+
+  let downHist = history(down, 40)
+  let upHist = history(up, 40)
+
+  let procs = lines(top ?? "")
+    .map(l => { cpu: num(words(l)[0]), mem: num(words(l)[1]) * 1024, name: words(l)[2] })
+    .filter(p => p.name != null)
+
+  let upSecs = num(words(si)[0])
+  let pkgs = num(words(si)[1])
+  let updates = num(words(si)[2])
+
+  // Cards like home's tiles, following the user's widget opacity, glass and border.
+  let glassBg = alpha(background, tileOpacity ?? 0.7)
+  let edgeColor = alpha(muted, 0.3)
+  // Unfolded, on a tablet or on its side: two columns beside each other.
+  let wide = (tileWidth ?? 0) > (tileHeight ?? 1)
+
+  // A veil, darker where the text sits, so it reads on any wallpaper.
+  background: linear(0, 0, 0, 1, [alpha(background, 0.88), alpha(background, 0.45), alpha(background, 0.9)])
+  padding: 0
+
+  component Label(text, tint = muted) {
+    Text { text: text; style: label; color: tint; maxLines: 1 }
+  }
+
+  // A reading with its name under it, for the row of facts at the bottom.
+  component Fact(name, value) {
+    Column {
+      gap: 1
+      weight: 1
+      Text { text: value; style: small; maxLines: 1 }
+      Text { text: name; style: label; color: muted; maxLines: 1 }
+    }
+  }
+
+  // The chip, the clock and how long this system has been up.
+  component Header() {
+    Row {
+      align: center
+      gap: 12
+      onTap: terminal("fastfetch; exec bash", "fastfetch")
+      Column {
+        gap: 0
+        weight: 1
+        Text { text: "cockpit"; style: label; color: accent }
+        Text { text: lower("${dev.model ?? "linux"} · ${sys.cpu.soc ?? "arch linux arm"}"); style: small; color: muted; maxLines: 1 }
+      }
+      Column {
+        gap: 0
+        Text { text: fmtTime(now, "HH:mm"); fontSize: 26; fontWeight: 300; align: end; maxLines: 1 }
+        Text { text: upSecs == null ? "…" : "up ${fmtDuration(upSecs)}"; style: small; color: muted; align: end; maxLines: 1 }
+      }
+    }
+  }
+
+  // Load over the last minutes, then one bar per core, filled to its share of
+  // what that core can do, with a wider gap between clusters.
+  component Cpu() {
+    Column {
+      gap: 8
+      padding: 12
+      frost: tileFrost
+      background: glassBg
+      border: borderWidth
+      borderColor: edgeColor
+      radius: 14 * corners
+      onTap: terminal("btop -p 1", "btop")
+      Row {
+        align: center
+        gap: 8
+        Label { text: "cpu"; weight: 1 }
+        Text { text: cores == null ? "" : "avg ${fixed(avg(cores) / 1000, 2)} GHz"; style: small; color: muted; maxLines: 1 }
+        Text {
+          text: load == null ? "…" : "${round(load)}%"
+          fontSize: 30
+          fontWeight: 300
+          color: loadTint
+          width: 84
+          align: end
+          maxLines: 1
+          animate color: tween(400ms, "ease")
+        }
+      }
+      Sparkline { values: loadHist; min: 0; max: 100; color: loadTint; area: true; fill: width; height: 56 }
+      Canvas {
+        height: 78
+        fill: width
+        let n = max(coreCount, 1)
+        let bw = (width - 3 * (n - 1) - 9 * breaks) / n
+        let bh = height - 14
+        for c, i in cores ?? [] {
+          let apart = len(range(i).filter(j => (coreMax ?? [])[j] != (coreMax ?? [])[j + 1]))
+          let x = i * (bw + 3) + apart * 9
+          let frac = clamp(c / ((coreMax ?? [])[i] ?? 3400), 0, 1)
+          rect(x, 0, bw, bh, radius: 3 * corners, fill: alpha(foreground, 0.12))
+          rect(x, bh * (1 - frac), bw, bh * frac, radius: 3 * corners, fill: frac > 0.9 ? accent : mix(blue, accent, frac))
+          text("${fixed(c / 1000, 1)}", x + bw / 2, height - 6, size: 10, align: center, color: muted)
+        }
+      }
+      Row {
+        align: center
+        gap: 8
+        Text { text: "${coreCount} cores · ${fixed((peakMhz ?? 0) / 1000, 1)} GHz max"; style: small; color: muted; weight: 1; maxLines: 1 }
+        Text {
+          text: bat.temp == null ? "" : "battery ${bat.temp}°C"
+          style: small
+          color: (bat.temp ?? 0) > 42 ? red : muted
+          maxLines: 1
+        }
+      }
+    }
+  }
+
+  // What the phone has handed out, and how deep into zram it has gone.
+  component Memory() {
+    Column {
+      gap: 7
+      padding: 12
+      frost: tileFrost
+      background: glassBg
+      border: borderWidth
+      borderColor: edgeColor
+      radius: 14 * corners
+      onTap: terminal("btop -p 1", "btop")
+      Row {
+        align: center
+        gap: 8
+        Label { text: "memory"; weight: 1 }
+        Text { text: memTotal == null ? "…" : "${fmtBytes(memUsed)} / ${fmtBytes(memTotal)}"; style: small; maxLines: 1 }
+        Text { text: memPct == null ? "" : "${round(memPct)}%"; style: small; color: (memPct ?? 0) > 85 ? red : foreground; width: 44; align: end; maxLines: 1 }
+      }
+      Progress { value: memPct; color: (memPct ?? 0) > 85 ? red : accent; track: alpha(foreground, 0.12); height: 8; fill: width; animate value: spring() }
+      Sparkline { values: memHist; min: 0; max: 100; color: accent; area: true; fill: width; height: 40 }
+      Row {
+        align: center
+        gap: 8
+        Label { text: "swap" }
+        Progress { value: swapPct; color: (swapPct ?? 0) > 70 ? yellow : cyan; track: alpha(foreground, 0.12); height: 4; weight: 1; animate value: spring() }
+        Text { text: swapTotal == null ? "…" : "${fmtBytes(swapUsed)} / ${fmtBytes(swapTotal)}"; style: small; color: muted; maxLines: 1 }
+      }
+    }
+  }
+
+  // Bytes in and out, counted by Android over every network.
+  component Network() {
+    Column {
+      gap: 7
+      padding: 12
+      frost: tileFrost
+      background: glassBg
+      border: borderWidth
+      borderColor: edgeColor
+      radius: 14 * corners
+      onTap: settings("internet")
+      Row {
+        align: center
+        gap: 10
+        Label { text: "network"; weight: 1 }
+        Text { text: down == null ? "↓ —" : "↓ ${fmtBytes(down)}/s"; style: small; color: green; maxLines: 1 }
+        Text { text: up == null ? "↑ —" : "↑ ${fmtBytes(up)}/s"; style: small; color: blue; maxLines: 1 }
+      }
+      Row {
+        gap: 10
+        Sparkline { values: downHist; min: 0; color: green; area: true; weight: 1; height: 44 }
+        Sparkline { values: upHist; min: 0; color: blue; area: true; weight: 1; height: 44 }
+      }
+    }
+  }
+
+  // The root filesystem, which is the phone's own storage.
+  component Storage() {
+    Column {
+      gap: 7
+      padding: 12
+      frost: tileFrost
+      background: glassBg
+      border: borderWidth
+      borderColor: edgeColor
+      radius: 14 * corners
+      onTap: terminal("df -h; exec bash", "df")
+      Row {
+        align: center
+        gap: 8
+        Label { text: "storage /"; weight: 1 }
+        Text { text: diskFree == null ? "…" : "${fmtBytes(diskFree)} free of ${fmtBytes((diskUsed ?? 0) + (diskFree ?? 0))}"; style: small; color: muted; maxLines: 1 }
+        Text { text: diskPct == null ? "" : "${diskPct}%"; style: small; color: (diskPct ?? 0) > 90 ? red : foreground; width: 44; align: end; maxLines: 1 }
+      }
+      Progress { value: diskPct; color: (diskPct ?? 0) > 90 ? red : yellow; track: alpha(foreground, 0.12); height: 8; fill: width; animate value: spring() }
+    }
+  }
+
+  // What is actually using the processor now.
+  component Processes() {
+    Column {
+      gap: 7
+      padding: 12
+      frost: tileFrost
+      background: glassBg
+      border: borderWidth
+      borderColor: edgeColor
+      radius: 14 * corners
+      onTap: terminal("btop -p 1", "btop")
+      Row {
+        align: center
+        gap: 8
+        Label { text: "top processes"; weight: 1 }
+        Label { text: "cpu · memory" }
+      }
+      for p, i in procs key i {
+        Column {
+          gap: 3
+          Row {
+            align: center
+            gap: 8
+            Text { text: p.name; fontSize: 13; weight: 1; maxLines: 1 }
+            Text { text: "${fixed(p.cpu, 1)}%"; fontSize: 13; color: p.cpu > 50 ? red : foreground; width: 50; align: end; maxLines: 1 }
+            Text { text: fmtBytes(p.mem); fontSize: 13; color: muted; width: 58; align: end; maxLines: 1 }
+          }
+          Progress { value: p.cpu; max: 100; color: p.cpu > 50 ? red : accent; track: alpha(foreground, 0.1); height: 2; fill: width; animate value: spring() }
+        }
+      }
+    }
+  }
+
+  // The system itself, the things that change by the week rather than the second.
+  component Facts() {
+    Row {
+      gap: 10
+      padding: 12
+      frost: tileFrost
+      background: glassBg
+      border: borderWidth
+      borderColor: edgeColor
+      radius: 14 * corners
+      onTap: terminal("fastfetch; exec bash", "fastfetch")
+      Fact { name: "packages"; value: pkgs == null ? "…" : "${pkgs}" }
+      Fact { name: "kernel"; value: sys.kernel == null ? "…" : split(sys.kernel, "-")[0] }
+      Fact { name: "android"; value: dev.android == null ? "…" : "${dev.android}" }
+      Fact { name: "theme"; value: sys.theme ?? "…" }
+    }
+  }
+
+  // Where the cockpit's taps go.
+  component Footer() {
+    Row {
+      gap: 8
+      align: center
+      Text {
+        text: "btop"
+        style: small
+        maxLines: 1
+        padding: [12, 8]
+        frost: tileFrost
+        background: alpha(surface, 0.5)
+        radius: 12 * corners
+        onTap: terminal("btop -p 1", "btop")
+      }
+      Text {
+        text: "shell"
+        style: small
+        maxLines: 1
+        padding: [12, 8]
+        frost: tileFrost
+        background: alpha(surface, 0.5)
+        radius: 12 * corners
+        onTap: terminal("bash", "shell")
+      }
+      Text {
+        text: "fastfetch"
+        style: small
+        maxLines: 1
+        padding: [12, 8]
+        frost: tileFrost
+        background: alpha(surface, 0.5)
+        radius: 12 * corners
+        onTap: terminal("fastfetch; exec bash", "fastfetch")
+      }
+      Spacer { weight: 1 }
+      if (updates ?? 0) > 0 {
+        Text {
+          text: "${updates} updates"
+          style: small
+          color: accent
+          maxLines: 1
+          padding: [12, 8]
+          frost: tileFrost
+          background: alpha(surface, 0.5)
+          radius: 12 * corners
+          onTap: terminal("pacman -Syu", "update")
+        }
+      } else {
+        Text { text: "up to date"; style: small; color: muted; maxLines: 1; padding: [12, 8] }
+      }
+    }
+  }
+
+  Box {
+    fill: true
+    if wide {
+      Row {
+        gap: 14
+        fill: true
+        padding: [18, 10]
+        Column {
+          gap: 10
+          weight: 1
+          fill: height
+          Header { }
+          Cpu { }
+          Spacer { weight: 1 }
+          Facts { }
+          Footer { }
+          Spacer { height: screenInset }
+        }
+        Column {
+          gap: 10
+          weight: 1
+          fill: height
+          Memory { }
+          Network { }
+          Storage { }
+          Processes { }
+          Spacer { weight: 1 }
+          Spacer { height: screenInset }
+        }
+      }
+    } else {
+      Column {
+        gap: 10
+        fill: true
+        padding: [14, 10]
+        Header { }
+        Cpu { }
+        Memory { }
+        Network { }
+        Storage { }
+        Processes { }
+        Spacer { weight: 1 }
+        Facts { }
+        Footer { }
+        // The page runs under the navigation bar; the chips stay above it.
+        Spacer { height: screenInset }
+      }
+    }
+  }
+}

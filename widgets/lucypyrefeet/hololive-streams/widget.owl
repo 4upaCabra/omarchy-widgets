@@ -4,7 +4,7 @@ widget "Hololive Streams" {
     persistSources: true
     persistEverySeconds: 120
     description: "Live, recent and upcoming Hololive streams from Holodex, with talent oshi marks."
-    version: "1.1"
+    version: "1.2"
     license: "MIT"
     category: "media"
   }
@@ -91,15 +91,15 @@ widget "Hololive Streams" {
   let jpNames = talents.filter(t => t.jp == true).map(t => lower(t.name))
   let idNames = talents.filter(t => t.id == true).map(t => lower(t.name))
   let enNames = talents.filter(t => t.en == true).map(t => lower(t.name))
-  let liveStreams = live.ok == true ? (live.out ?? []).filter(v => v.channel.org == "Hololive" && !contains(lower(v.channel.name ?? ""), "holostars") && !contains(lower(v.channel.suborg ?? ""), "holostars")) : []
+  let liveStreams = live.ok == true ? (live.out ?? []).filter(v => v.channel.org == "Hololive" && !contains(lower(v.channel.name ?? ""), "holostars") && !contains(lower(v.channel.suborg ?? ""), "holostars") && !contains(lower(v.title ?? ""), "free chat")) : []
   let jpLiveStreams = liveStreams.filter(v => v.channel.lang == "ja" || len(jpNames.filter(n => contains(lower(v.channel.name ?? ""), n) || contains(lower(v.channel.english_name ?? ""), n))) > 0)
   let idLiveStreams = liveStreams.filter(v => v.channel.lang == "id" || len(idNames.filter(n => contains(lower(v.channel.name ?? ""), n) || contains(lower(v.channel.english_name ?? ""), n))) > 0)
   let enLiveStreams = liveStreams.filter(v => v.channel.lang == "en" || len(enNames.filter(n => contains(lower(v.channel.name ?? ""), n) || contains(lower(v.channel.english_name ?? ""), n))) > 0)
-  let upcomingStreams = upcoming.ok == true ? (upcoming.out ?? []).filter(v => v.channel.org == "Hololive" && !contains(lower(v.channel.name ?? ""), "holostars") && !contains(lower(v.channel.suborg ?? ""), "holostars")).sortBy(v => parseTime(v.start_scheduled ?? v.available_at)) : []
+  let upcomingStreams = upcoming.ok == true ? (upcoming.out ?? []).filter(v => v.channel.org == "Hololive" && !contains(lower(v.channel.name ?? ""), "holostars") && !contains(lower(v.channel.suborg ?? ""), "holostars") && !contains(lower(v.title ?? ""), "free chat")).sortBy(v => parseTime(v.start_scheduled ?? v.available_at)) : []
   let jpUpcomingStreams = upcomingStreams.filter(v => v.channel.lang == "ja" || len(jpNames.filter(n => contains(lower(v.channel.name ?? ""), n) || contains(lower(v.channel.english_name ?? ""), n))) > 0)
   let idUpcomingStreams = upcomingStreams.filter(v => v.channel.lang == "id" || len(idNames.filter(n => contains(lower(v.channel.name ?? ""), n) || contains(lower(v.channel.english_name ?? ""), n))) > 0)
   let enUpcomingStreams = upcomingStreams.filter(v => v.channel.lang == "en" || len(enNames.filter(n => contains(lower(v.channel.name ?? ""), n) || contains(lower(v.channel.english_name ?? ""), n))) > 0)
-  let pastStreams = past.ok == true ? (past.out ?? []).filter(v => v.channel.org == "Hololive" && !contains(lower(v.channel.name ?? ""), "holostars") && !contains(lower(v.channel.suborg ?? ""), "holostars")).sortBy(v => -parseTime(v.end_actual ?? v.available_at)) : []
+  let pastStreams = past.ok == true ? (past.out ?? []).filter(v => v.channel.org == "Hololive" && !contains(lower(v.channel.name ?? ""), "holostars") && !contains(lower(v.channel.suborg ?? ""), "holostars") && !contains(lower(v.title ?? ""), "free chat")).sortBy(v => -parseTime(v.end_actual ?? v.available_at)) : []
   let jpPastStreams = pastStreams.filter(v => v.channel.lang == "ja" || len(jpNames.filter(n => contains(lower(v.channel.name ?? ""), n) || contains(lower(v.channel.english_name ?? ""), n))) > 0)
   let idPastStreams = pastStreams.filter(v => v.channel.lang == "id" || len(idNames.filter(n => contains(lower(v.channel.name ?? ""), n) || contains(lower(v.channel.english_name ?? ""), n))) > 0)
   let enPastStreams = pastStreams.filter(v => v.channel.lang == "en" || len(enNames.filter(n => contains(lower(v.channel.name ?? ""), n) || contains(lower(v.channel.english_name ?? ""), n))) > 0)
@@ -123,16 +123,22 @@ widget "Hololive Streams" {
       Column {
         width: 80
         gap: 4
-        Image {
-          src: "https://img.youtube.com/vi/${enc(item.id)}/mqdefault.jpg"
+        Box {
           width: 80
           height: 45
-          fit: cover
           radius: 8 * corners
+          clip: true
+          background: surface
           border: 1
           borderColor: border
+          Text { text: oshiMark; fontSize: 24; align: center; color: bright_foreground }
+          Image { src: item.channel.photo; fill: true; fit: cover }
+          Image {
+            src: "https://img.youtube.com/vi/${enc(item.id)}/mqdefault.jpg"
+            fill: true
+            fit: cover
+          }
         }
-        Text { text: oshiMark; fontSize: 18; align: center; maxLines: 1; visible: oshiMark != "" }
       }
       Column {
         weight: 1

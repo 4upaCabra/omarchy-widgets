@@ -2,7 +2,7 @@ widget "dns" {
   size: 3x1
   minSize: 1x1
 
-  meta { owl: 6; description: "Switch this machine's DNS resolver between Cloudflare, Google, Quad9 and the default in /etc/resolv.conf, with brand marks, the active provider and its latency."; version: "1.4"; license: "MIT"; category: "system" }
+  meta { owl: 6; description: "Switch this machine's DNS resolver between Cloudflare, Google, Quad9 and the default in /etc/resolv.conf, with brand marks, the active provider and its latency."; version: "1.5"; license: "MIT"; category: "system" }
 
   requires { pacman: ["bind", "gawk"] }
 
@@ -44,7 +44,10 @@ widget "dns" {
       background: active ? (preset == "default" ? muted : alpha(tint, 0.18)) : surface
       border: active ? (preset == "default" ? 0 : 2) : 1
       borderColor: active ? tint : border
-      onTap: run('f=/etc/resolv.conf; b=/etc/resolv.conf.omarchy-default; [ -f "$b" ] || cp "$f" "$b"; s=' + sh(addr) + '; if [ -n "$s" ]; then { for i in $s; do echo "nameserver $i"; done; echo "options timeout:1 attempts:1"; } > "$f"; else [ -f "$b" ] && cp "$b" "$f"; fi; true')
+      // Preserve Tailscale MagicDNS (100.100.100.100) when present: dropping it breaks
+      // tailnet *.ts.net resolution on this Android-hosted Arch. If detected in the
+      // current resolv.conf or the backed-up default, prepend it for all 4 options.
+      onTap: run('f=/etc/resolv.conf; b=/etc/resolv.conf.omarchy-default; [ -f "$b" ] || cp "$f" "$b"; m=0; grep -qsE "^[[:space:]]*nameserver[[:space:]]+100\\.100\\.100\\.100([[:space:]]|$)" "$f" "$b" && m=1; s=' + sh(addr) + '; { [ "$m" = 1 ] && echo "nameserver 100.100.100.100"; if [ -n "$s" ]; then for i in $s; do [ "$i" = "100.100.100.100" ] && continue; echo "nameserver $i"; done; elif [ -f "$b" ]; then grep -vE "^[[:space:]]*nameserver[[:space:]]+100\\.100\\.100\\.100([[:space:]]|$)" "$b"; fi; echo "options timeout:1 attempts:1"; } > "$f"; true')
       Image { src: logo; size: logoSize; fit: contain; tint: logoTint; opacity: active ? 1 : 0.55 }
     }
   }

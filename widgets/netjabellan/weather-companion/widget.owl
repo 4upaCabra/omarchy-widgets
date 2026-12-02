@@ -1,5 +1,5 @@
 widget "Weather companion" {
-  meta { owl: 19; description: "A pixel-art soldier dresses for your local weather. Tap for hourly and daily forecasts."; version: "5.1"; license: "MIT"; category: "world" }
+  meta { owl: 19; description: "A pixel-art soldier dresses for your local weather. Tap for hourly and daily forecasts."; version: "5.2"; license: "MIT"; category: "world" }
   requires { pacman: [] }
 
   strings {
@@ -71,6 +71,7 @@ widget "Weather companion" {
       visibility: "Visibility"
       sunrise: "Sunrise"
       sunset: "Sunset"
+      solarNow: "now"
       driestWindow: "Driest window"
       bestTimeOut: "Best time to go out"
       next24h: "Next 24 hours"
@@ -163,6 +164,7 @@ widget "Weather companion" {
       visibility: "Visibilidad"
       sunrise: "Amanecer"
       sunset: "Puesta de sol"
+      solarNow: "ahora"
       driestWindow: "Franja menos lluviosa"
       bestTimeOut: "Mejor rato para salir"
       next24h: "Próximas 24 horas"
@@ -188,7 +190,7 @@ widget "Weather companion" {
       nextDays: count => "${count == 1 ? "Próximo día" : "Próximos ${count} días"}"
     }
   }
-  size: 3x2
+  size: 3x3
   minSize: 2x2
   fps: !modes.saver && (rain || snow) ? 8 : 6
 
@@ -394,6 +396,18 @@ widget "Weather companion" {
   let sunset = dayIndex >= 0 ? daily.sunset[dayIndex] : null
   let riseTime = sunrise == null ? null : parseTime(sunrise, null, zone)
   let setTime = sunset == null ? null : parseTime(sunset, null, zone)
+  let riseTimes = (daily.sunrise ?? []).filter(t => t != null).map(t => parseTime(t, null, zone))
+  let setTimes = (daily.sunset ?? []).filter(t => t != null).map(t => parseTime(t, null, zone))
+  let countdownClock = now ?? solarClock
+  let nextRise = countdownClock == null ? null : min(riseTimes.filter(t => t != null && t >= countdownClock))
+  let nextSet = countdownClock == null ? null : min(setTimes.filter(t => t != null && t >= countdownClock))
+  let sunriseNext = nextRise != null && (nextSet == null || nextRise <= nextSet)
+  let nextSolarEvent = sunriseNext ? nextRise : nextSet
+  let solarSeconds = nextSolarEvent == null ? null : nextSolarEvent - countdownClock
+  let solarMinutes = solarSeconds == null ? null : ceil(solarSeconds / 60)
+  let solarCountdown = solarMinutes == null ? null : solarSeconds < 60 ? str.solarNow : solarMinutes < 60 ? "${solarMinutes} min" :
+    solarMinutes % 60 == 0 ? "${floor(solarMinutes / 60)} h" : "${floor(solarMinutes / 60)} h ${solarMinutes % 60} min"
+  let sunsetColor = "#F59A52"
   let solarHours = riseTime != null && setTime != null && setTime > riseTime
   let temperature = current.temperature_2m
   let feels = current.apparent_temperature ?? temperature
@@ -515,7 +529,31 @@ widget "Weather companion" {
     shortRangeFresh && rain && rainBreak != null ? str.rainBreak(fmtTime(rainBreak, "HH:mm", zone)) :
     windy && gust != null ? str.gustsShort(round(gust)) :
     carryScarf ? str.cooling(coolingTime) : null
-  let camp = night && feels != null && feels < 7 && !rain && !snow && !windy
+  let campFeels = feels ?? temperature
+  let campLit = night || (campFeels != null && campFeels <= 0)
+  let campRoof = campLit && (rain || snow)
+  let campWindbreak = campLit && windy
+  let treeMonth = num(fmtTime(solarClock ?? now, "M", zone, "en"))
+  let holidayDay = num(fmtTime(solarClock ?? now, "d", zone, "en"))
+  let christmas = holidayDay != null &&
+    ((treeMonth == 11 && holidayDay >= 20) || treeMonth == 12 || (treeMonth == 1 && holidayDay <= 5))
+  let treeLatitude = weather.latitude ?? requestedPlace.lat
+  // December starts winter north of the equator and summer south of it.
+  let treeSeason = floor(((treeMonth ?? 6) + (treeLatitude != null && treeLatitude < 0 ? 6 : 0)) % 12 / 3)
+  let treeSnow = snow || snowCover
+  let treeHighlight = [
+    ["#AB9584", "#826B68", "#6F605C"],
+    ["#E4A5BC", "#AD879D", "#876D91"],
+    ["#9ABA72", "#5E958B", "#547D7F"],
+    ["#E9B75D", "#C89157", "#A37860"]
+  ][treeSeason]
+  let treeLeaves = [
+    ["#8D7261", "#715A54", "#604E46"],
+    ["#82AE62", "#578773", "#496F72"],
+    ["#739D60", "#477D75", "#416A70"],
+    ["#BB733C", "#975A3E", "#79514D"]
+  ][treeSeason]
+  let treeLight = night ? 2 : rain ? 1 : 0
   let ground = snow || snowCover || code == 48 ? "#C1DEE5" : icy ? "#79A6B6" : rain || fog ? "#44656A" : night ? "#324C5A" : "#54905C"
   let sky = description == null ? "#364861" : storm ? "#2D3049" : twilight ? (night ? "#594969" : "#A87479") : night ? "#192742" : snow || fog ? "#90ABB8" : rain || code == 3 ? "#647E93" : "#527EAB"
 
@@ -749,7 +787,8 @@ widget "Weather companion" {
       let equipped = get(equipment2x, gearTheme) ?? equipment2x.classic
       let armorArt = equipped.armor
       let helmetArt = equipped.helmet
-      let scarfPalette = { k: "#432B3D", r: gear.scarf ?? "#AA494D", R: gear.scarfLight ?? "#E4756A" }
+      let scarfPalette = christmas ? {k: "#62313D", r: "#BF4149", R: "#FFF0CE"} :
+        {k: "#432B3D", r: gear.scarf ?? "#AA494D", R: gear.scarfLight ?? "#E4756A"}
       let vest = storm || thermalTier >= 1
       let hasArmor = storm || thermalTier >= 2
       let insulated = thermalTier >= 5
@@ -817,12 +856,6 @@ widget "Weather companion" {
       for i in range(12) {
         rect(i * width / 12, height - (1 + i % 3) * px, (1 + i % 2) * px, px / 2, fill: night || rain ? "#6F8B91" : "#C2DDA3")
       }
-      if camp {
-        let fireX = width * 0.78
-        let fireY = height - 8 * px
-        rect(fireX - 2 * px, fireY + 2 * px, 9 * px, 5 * px, fill: alpha("#F1A962", 0.19))
-        sprite(["..o..", ".ooo.", ".oyo.", "oyyyo", "bbbbb"], fireX, fireY, px, palette: { o: "#E67D51", y: "#FFD27C", b: "#67433E" })
-      }
       if puddles && !snow && !snowCover {
         for i in range(3) {
           let puddleX = width * [0.09, 0.67, 0.84][i]
@@ -837,6 +870,62 @@ widget "Weather companion" {
           sprite([".l.", "ll."], leafX, height - (1 + i % 2) * px, px / 3, palette: { l: night ? "#B88758" : "#C78548" })
         }
       }
+
+      let treePx = px * 0.85
+      let treeX = 2 * treePx
+      let treeY = height - 3 * px
+      let treeArt = christmas ? [
+        "....a....", "...aaa...", "....a....", "....s....", "...slg...", "..slrgd..",
+        "...lga...", ".sclgcdc.", "..rlgsd..", ".slggadr.", "scrgcgddc", "....bt...", "....bt..."
+      ] : treeSeason == 0 ? [
+        "....s....", "....l....", "..s.l.s..", "...blt...", ".s..b..s.",
+        "..b.b.t..", "...bbt...", "....bt...", "....bt...", "....bt..."
+      ] : [
+        "....s....", "...slg...", "..slggd..", "...lgd...", ".sslgddd.",
+        "..slggd..", ".slgggdd.", "slgggdddd", "....bt...", "....bt..."
+      ]
+      let treeSway = windy && animateWeather && sin(weatherTime * 2.7) > 0
+      let leaningTree = range(len(treeArt)).map(i =>
+        windy && i < (treeSway ? 8 : 5) ?
+          (windSide > 0 ? ".." + treeArt[i] : treeArt[i]) : "." + treeArt[i])
+      let treeTop = treeY - len(treeArt) * treePx
+      if christmas && night {
+        let starX = treeX + (windy ? 5 + windSide : 5) * treePx
+        circle(starX + treePx / 2, treeTop + 1.5 * treePx, 2.4 * treePx, fill: alpha("#FFD473", 0.13))
+      }
+      sprite(leaningTree, treeX, treeTop, treePx,
+        palette: {
+          s: treeSnow ? (night ? "#ACCADF" : "#F2FAFF") : treeHighlight[christmas ? 2 : treeSeason][treeLight],
+          l: treeSnow && !christmas && treeSeason == 0 ? (night ? "#809CAC" : "#B9D2DF") :
+            treeLeaves[christmas ? 2 : treeSeason][treeLight],
+          g: !christmas && treeSeason == 3 ? (night ? "#65454B" : "#9A5237") : night ? "#30535C" : rain ? "#36645F" : "#527950",
+          d: !christmas && treeSeason == 3 ? (night ? "#4C343E" : "#6F4038") : night ? "#263F4B" : rain ? "#294E50" : "#385D47",
+          b: night ? "#68554D" : "#906C4F",
+          t: night ? "#493E43" : "#624D40",
+          a: "#FFE18C",
+          r: night ? "#DE626B" : "#C93C4B",
+          c: night ? "#FFF0AB" : treeLeaves[2][treeLight]
+        })
+      if christmas {
+        sprite([".a.a.", "rrarr", "RRaRR", "rrarr"], treeX, treeY - treePx, treePx * 0.6,
+          palette: {a: "#FFE18C", r: "#A0364B", R: "#D6545C"})
+      }
+      let fallingPetals = treeSeason == 1 && !treeSnow && !rain
+      let fallingLeaves = treeSeason == 3 && windy && !treeSnow
+      let fireflies = treeSeason == 2 && night && feels != null && feels >= 18 && !rain && !snow && !windy
+      if fallingPetals || fallingLeaves || fireflies {
+        let driftTime = modes.saver ? 0 : time
+        for i in range(3) {
+          let phase = (driftTime * (fallingLeaves ? 0.55 : 0.3) + (i + 1) / 4) % 1
+          let breeze = windy ? windSide * (phase - 0.5) * 3 : sin(phase * 6.28 + i)
+          let particleX = treeX + (2 + 2 * i + breeze) * treePx
+          let particleY = treeY - (fireflies ? 3 + sin(phase * 6.28 + i) : 7 - 7 * phase) * treePx
+          let fade = min(1, 5 * min(phase, 1 - phase))
+          let color = fireflies ? "#DEEB90" : fallingLeaves ? "#D49852" : night ? "#B994AC" : "#E9B3CA"
+          rect(particleX, particleY, treePx * 0.55, treePx * 0.4, fill: alpha(color, fade))
+        }
+      }
+
       rect(x - px, height - 3 * px, 15 * px, px, fill: "#344756")
 
       if rain || snow {
@@ -872,6 +961,49 @@ widget "Weather companion" {
       }
       if storm {
         sprite(["..yy.", ".yy..", "yyyy.", "..yy.", ".yy..", ".y..."], width * 0.76, 7 * px, px, palette: { y: "#FFE58A" })
+      }
+
+      let campPx = px * 0.72
+      let campX = width - 10 * campPx
+      let campY = height - 3 * px
+      let fireTime = campLit && !modes.saver ? time : 0
+      if campLit {
+        let glow = 0.22 + 0.05 * sin(fireTime * 6)
+        rect(campX - campPx, campY - campPx, 11 * campPx, 2 * campPx, fill: alpha("#F1A962", glow))
+        rect(campX + campPx, campY, 8 * campPx, 2 * campPx, fill: alpha("#FFBD6E", glow * 0.7))
+        for i in range(3) {
+          let phase = (fireTime * 0.55 + (i + 1) / 4) % 1
+          let drift = windy ? windSide * phase * 4 : sin(phase * 4) * 0.7
+          let smokeX = clamp(campX + (4 + drift) * campPx, 0, width - 2 * campPx)
+          let smokeY = campY - ((campRoof ? 9 : 6) + 4 * phase) * campPx
+          rect(smokeX, smokeY, (0.6 + phase) * campPx, 0.7 * campPx,
+            fill: alpha(night ? "#A6ABB8" : "#6F7880", 0.48 * (1 - phase)))
+        }
+      }
+      if campRoof {
+        sprite(["...rrr...", ".rrRRRrr.", "rrrrrrrrr", ".p.....p.", ".p.....p.", ".p.....p.", ".p.....p.", ".p.....p.", ".p.....p."],
+          campX, campY - 9 * campPx, campPx,
+          palette: {r: snow ? "#EDF5FA" : "#508487", R: snow ? "#AFCEE0" : "#76B2AC", p: "#755744"})
+      }
+      if campWindbreak {
+        let wallX = campX + (windSide > 0 ? 0 : 7 * campPx)
+        sprite([".a", "ab", "ba", "ab", "bb"], wallX, campY - 5 * campPx, campPx,
+          palette: {a: "#9FA6AA", b: "#59636D"})
+      }
+      if campLit {
+        let flames = [
+          ["..o..", "..oo.", ".oyo.", "oyyyo"],
+          ["...o.", ".ooo.", ".oyoo", "oyyyo"],
+          [".o...", ".oo..", "ooyo.", "oyyyo"]
+        ]
+        sprite(flames[floor(fireTime * 5) % 3], campX + 2 * campPx, campY - 6 * campPx, campPx,
+          palette: {o: "#E67D51", y: "#FFD27C"})
+      }
+      sprite([".bwbwb.", "sbbbbbs"], campX + campPx, campY - 2 * campPx, campPx,
+        palette: {s: "#7D858B", b: "#513C39", w: "#A47D5F"})
+      if campLit {
+        rect(campX + 3 * campPx, campY - 1.4 * campPx, 0.7 * campPx, 0.4 * campPx, fill: "#DE794F")
+        rect(campX + 5.4 * campPx, campY - 1.3 * campPx, 0.6 * campPx, 0.4 * campPx, fill: "#FFC382")
       }
 
       if frostCape {
@@ -1005,13 +1137,35 @@ widget "Weather companion" {
           }
         }
       }
-      if usingSaved {
-        Text { text: str.cachedData; fontSize: locationSize; color: yellow; maxLines: 1 }
-      } else if weatherNote != null {
-        Text { text: weatherNote; fontSize: compact ? 8 : 9; color: accent; maxLines: 1 }
+      let footerNote = usingSaved ? str.cachedData : weatherNote
+      if footerNote != null && (!shortTile || solarCountdown == null) {
+        Text { text: footerNote; fontSize: locationSize; color: usingSaved ? yellow : accent; maxLines: 1 }
       }
-      if locationFits && (!shortTile || (weatherNote == null && !usingSaved)) {
-        Text { text: placeName; font: mono; fontSize: locationSize; color: muted; maxLines: 1 }
+      let locationVisible = (locationFits || (solarCountdown != null && placeName != "" && (tileHeight ?? 0) >= 110)) &&
+        (!shortTile || footerNote == null)
+      if locationVisible || solarCountdown != null {
+        Row {
+          fill: width
+          gap: 4
+          align: center
+          Text {
+            weight: 1
+            text: locationVisible ? placeName : shortTile ? footerNote ?? "" : ""
+            font: mono
+            fontSize: locationSize
+            color: locationVisible || footerNote == null ? muted : usingSaved ? yellow : accent
+            maxLines: 1
+          }
+          if solarCountdown != null {
+            Text {
+              text: sunriseNext ? "" : ""
+              fontSize: locationSize + 1
+              color: sunriseNext ? yellow : sunsetColor
+              maxLines: 1
+            }
+            Text { text: solarCountdown; font: mono; fontSize: locationSize; color: muted; maxLines: 1 }
+          }
+        }
       }
     }
   }
@@ -1159,7 +1313,7 @@ widget "Weather companion" {
             Reading { glyph: ""; label: str.pressure; value: pressure == null ? "—" : "${round(pressure)} hPa"; tint: foreground }
             Reading { glyph: ""; label: str.visibility; value: visibility == null ? "—" : visibility < 1000 ? "${round(visibility)} m" : "${fixed(visibility / 1000, 1)} km"; tint: foreground }
             Reading { glyph: ""; label: str.sunrise; value: riseTime == null ? "—" : fmtTime(riseTime, "HH:mm", zone); tint: yellow }
-            Reading { glyph: ""; label: str.sunset; value: setTime == null ? "—" : fmtTime(setTime, "HH:mm", zone); tint: yellow }
+            Reading { glyph: ""; label: str.sunset; value: setTime == null ? "—" : fmtTime(setTime, "HH:mm", zone); tint: sunsetColor }
           }
           if gust != null {
             Text { text: str.gustsLong(round(gust)); fontSize: 10; color: muted }

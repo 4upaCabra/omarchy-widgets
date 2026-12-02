@@ -3,7 +3,7 @@
 widget "dawgwatch" {
   meta {
     description: "Washington Huskies football dashboard: live score, live betting odds, ESPN win probability, stats, schedule, Big Ten standings, and team news"
-    version: "2.0"
+    version: "2.1"
     license: "MIT"
     category: "sport"
     owl: 19
@@ -785,7 +785,7 @@ widget "dawgwatch" {
               text: isWaitingCfpNext ? "${recordStr} • CFP PLAYOFFS" : "${recordStr} • BOWL ELIGIBLE"
               fontSize: postSubSz
               bold: true
-              color: secondaryColor
+              color: mix(secondaryColor, foreground, 0.45)
               align: center
               padding: [8, 2]
               radius: 4 * corners
@@ -799,7 +799,7 @@ widget "dawgwatch" {
               text: "FINAL RECORD ${recordStr}"
               fontSize: postSubSz
               bold: true
-              color: secondaryColor
+              color: mix(secondaryColor, foreground, 0.45)
               align: center
               padding: [8, 2]
               radius: 4 * corners
@@ -1279,7 +1279,7 @@ widget "dawgwatch" {
               weight: 1
               gap: 1
               Text { text: isWaitingCfpNext ? "Awaiting Next CFP Round" : "Awaiting Bowl Selection"; style: small; bold: true; color: foreground; maxLines: 1 }
-              Text { text: isWaitingCfpNext ? "${recordStr} • CFP PLAYOFFS" : "${recordStr} • BOWL ELIGIBLE"; style: label; color: secondaryColor; maxLines: 1 }
+              Text { text: isWaitingCfpNext ? "${recordStr} • CFP PLAYOFFS" : "${recordStr} • BOWL ELIGIBLE"; style: label; color: mix(secondaryColor, foreground, 0.45); maxLines: 1 }
             }
           } else if isOffseason {
             OffseasonArt { sz: miniArtSz; col: secondaryColor }
@@ -1847,7 +1847,7 @@ widget "dawgwatch" {
                 if isWaitingPostseason {
                   PostseasonWaitArt { sz: 60; col: secondaryColor }
                   Text { text: isWaitingCfpNext ? "Awaiting Next CFP Round" : "Awaiting Bowl Selection"; fontSize: 20; bold: true; color: foreground; align: center }
-                  Text { text: isWaitingCfpNext ? "${recordStr} • CFP PLAYOFFS • ${standingStr}" : "${recordStr} • BOWL ELIGIBLE • ${standingStr}"; style: small; bold: true; color: secondaryColor; align: center }
+                  Text { text: isWaitingCfpNext ? "${recordStr} • CFP PLAYOFFS • ${standingStr}" : "${recordStr} • BOWL ELIGIBLE • ${standingStr}"; style: small; bold: true; color: mix(secondaryColor, foreground, 0.45); align: center }
                 } else {
                   OffseasonArt { sz: 60; col: secondaryColor }
                   Text { text: "See you next season"; fontSize: 20; bold: true; color: foreground; align: center }

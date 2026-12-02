@@ -1,10 +1,8 @@
 widget "IMASA" {
-  page: 1
-  order: 3
   size: 6x3
   minSize: 6x3
   requires { pacman: [] }
-  meta { description: "IMASA: jam sistem, kalender KHGT, jadwal shalat Muhammadiyah dengan cache dan notifikasi"; version: "0.21.0"; license: "MIT"; category: "time"; owl: 11 }
+  meta { description: "IMASA: jam sistem, kalender KHGT, jadwal shalat Muhammadiyah dengan cache dan notifikasi"; version: "0.21.1"; license: "MIT"; category: "time"; owl: 11 }
 
   state city = "" persist
   state lat = 0 persist
@@ -223,6 +221,9 @@ widget "IMASA" {
   let fastBlue = #91d8ff
   let fastRequired = #245ca6
   let fastRed = #f36b74
+  let fastBlueText = mix(fastBlue, foreground, 0.45)
+  let fastRedText = mix(fastRed, foreground, 0.3)
+  let fastRequiredText = mix(#8fbfff, foreground, 0.45)
   let calFastTint = calSelDay.forbidden != null && calSelDay.forbidden != "" ? fastRed : calSelDay.hm == "Ramadhan" ? fastRequired : len(calSelDay.fastLabels) > 0 ? fastBlue : muted
   let calFastTitle = calSelDay == null ? "Info puasa belum tersedia" : calSelDay.forbidden != "" ? "Dilarang puasa · ${calSelDay.forbidden}" : len(calSelDay.fastLabels) > 0 ? join(calSelDay.fastLabels, " · ") : "Tidak ada puasa khusus pada tanggal ini"
   let calFastInfo = calSelDay == null ? "Menunggu tanggal Hijriah resmi KHGT." : calSelDay.forbidden != "" ? (calSelDay.forbidden == "Hari Tasyrik" ? "11–13 Zulhijah: tidak ada anjuran puasa sunnah, termasuk Senin/Kamis dan Ayyamul Bidh. Pengecualian khusus jamaah haji yang tidak mendapat hadyu. Puasa tiga hari bulanan dapat dilengkapi pada hari lain, misalnya 16 Zulhijah." : "Hari raya: dilarang berpuasa, meskipun bertepatan dengan Senin atau Kamis.") : calSelDay.hm == "Ramadhan" ? "Puasa Ramadan wajib bagi yang memenuhi syarat; label sunnah tidak ditampilkan selama Ramadan." : len(calSelDay.fastLabels) == 0 ? "Tidak ada anjuran puasa khusus yang ditandai untuk tanggal ini. Qadha, nazar dan kafarat mengikuti kewajiban pribadi." : join(filter([
@@ -369,7 +370,7 @@ widget "IMASA" {
     syncState = "idle"
   }
   let displayState = responseReady || valid && syncState == "success" ? "success" : loading ? "loading" : syncState
-  let hijri = calendar.ok == true && calendar.out.success == true ? calendar.out.data.hijri_formatted : "Kalender KHGT belum tersedia"
+  let hijri = calendar.ok == true && calendar.out.success == true ? calendar.out.data.hijri_formatted : !hasLocation ? "" : "Kalender KHGT belum tersedia"
   let hijriPlain = replace(hijri, " H KHGT", "")
   let hijriYear = calendar.ok == true && calendar.out.success == true ? last(split(hijriPlain, " ")) : ""
   let hijriMonthDay = hijriYear == "" ? hijriPlain : replace(hijriPlain, " ${hijriYear}", "")
@@ -655,7 +656,7 @@ widget "IMASA" {
         calSel = cell.iso
         if !cell.inMonth { calMonth = fmtTime(cell.sec, "yyyy-MM", "UTC") }
       }
-      Text { text: cell.day != null ? "${cell.day.hijri_date}" : "${cell.d}"; fontSize: 16; font: sans; bold: selected || isToday; color: marked ? (cell.day.hm == "Ramadhan" ? #c8e1ff : tint) : isToday ? green : !cell.inMonth ? alpha(muted, 0.55) : selected ? accent : foreground; align: center; maxLines: 1 }
+      Text { text: cell.day != null ? "${cell.day.hijri_date}" : "${cell.d}"; fontSize: 16; font: sans; bold: selected || isToday; color: marked ? (cell.day.forbidden != null && cell.day.forbidden != "" ? fastRedText : cell.day.hm == "Ramadhan" ? fastRequiredText : fastBlueText) : isToday ? green : !cell.inMonth ? alpha(muted, 0.55) : selected ? accent : foreground; align: center; maxLines: 1 }
       Text { text: cell.day != null ? "${cell.d}" : " "; fontSize: 9; color: muted; align: center; maxLines: 1 }
     }
   }
@@ -742,7 +743,7 @@ widget "IMASA" {
           maxLines: 1
           font: sans
           fontSize: 9
-          color: entry.day.forbidden != null && entry.day.forbidden != "" ? fastRed : entry.day.hm == "Ramadhan" ? #8fbfff : len(entry.day.fastLabels) > 0 ? fastBlue : muted
+          color: entry.day.forbidden != null && entry.day.forbidden != "" ? fastRedText : entry.day.hm == "Ramadhan" ? fastRequiredText : len(entry.day.fastLabels) > 0 ? fastBlueText : muted
         }
       }
     }
@@ -864,7 +865,7 @@ widget "IMASA" {
             borderColor: alpha(calFastTint, 0.55)
             radius: 12 * corners
             Text { font: sans; text: "INFO PUASA · ${calSelHijriLabel == "" ? calSelected : calSelHijriLabel}"; style: label; color: muted; maxLines: 2 }
-            Text { text: calFastTitle; font: sans; style: body; bold: true; color: calFastTint == fastRequired ? #8fbfff : calFastTint; maxLines: 3 }
+            Text { text: calFastTitle; font: sans; style: body; bold: true; color: calFastTint == fastRequired ? fastRequiredText : calFastTint == fastRed ? fastRedText : calFastTint == fastBlue ? fastBlueText : calFastTint; maxLines: 3 }
             Text { text: calFastInfo; font: sans; style: small; color: foreground }
           }
           Text { text: "Kalender Hijriah"; font: sans; style: title }
@@ -905,12 +906,12 @@ widget "IMASA" {
             }
             Flow {
               gap: 8
-              for item in [{label: "Sunnah", tint: fastBlue}, {label: "Wajib", tint: fastRequired}, {label: "Tasyrik / hari raya", tint: fastRed}] {
+              for item in [{label: "Sunnah", tint: fastBlue, text: fastBlueText}, {label: "Wajib", tint: fastRequired, text: fastRequiredText}, {label: "Tasyrik / hari raya", tint: fastRed, text: fastRedText}] {
                 Row {
                   gap: 4
                   align: center
                   Box { width: 9; height: 9; radius: 3; background: item.tint }
-                  Text { text: item.label; style: small; color: foreground }
+                  Text { text: item.label; style: small; color: item.text }
                 }
               }
             }

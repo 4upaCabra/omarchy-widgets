@@ -6,7 +6,7 @@ face "boulevard" {
   meta {
     owl: 23
     description: "A seaside manga page: halftone palms by a pool, a drive-in's sign, what's playing with its cover, a stock and crypto watchlist and a cat under the stars"
-    version: "1.4"
+    version: "1.5"
     license: "MIT"
     category: "fun"
   }
@@ -362,16 +362,18 @@ face "boulevard" {
       float k = max(dots(q, tone, cell, aa), L) * (1.0 - P);
       if (K.x > 0.5) { k = K.y > 0.5 ? 0.0 : 1.0; }
       if (v < 0.5) {
-        // Coconuts under the nearer palm's crown, in front of its fronds: ink with a paper glint. A tap drops the lowest:
-        // it shakes loose, falls, and splashes into the pool, rings spreading and drops flying as it sinks.
-        float2 crown = float2(A * 0.1 + 0.14 * 0.62, 0.72 - 0.62);
+        // Coconuts under the leaning palm's crown, which hangs over the middle of the pool, in front of its fronds. A tap
+        // drops the lowest: it shakes loose, falls, and splashes into the pool, rings spreading and drops flying as it sinks,
+        // all of it kept to the water.
+        float2 crown = float2(A * 0.18 + 0.4 * 0.56, 0.725 - 0.56);
+        bool inPool = y > 0.775 && u.x > A * (0.05 + (y - 0.775) * 1.6);
         float r = 0.014;
         for (int i = 0; i < 3; i++) {
           float2 c = crown + (i == 0 ? float2(-0.013, 0.014) : i == 1 ? float2(0.013, 0.016) : float2(0.0, 0.034));
           float hide = 0.0;
           if (i == 2 && nut >= 0.0) {
-            float y1 = 0.86;
-            float x1 = c.x + 0.03;
+            float y1 = 0.9;
+            float x1 = c.x + 0.01;
             if (nut < 0.25) {
               c.x += 0.003 * sin(nut * 70.0);
             } else if (nut < 0.85) {
@@ -384,7 +386,7 @@ face "boulevard" {
               if (y > y1 + 0.003) { hide = 1.0; }
               for (int j = 0; j < 2; j++) {
                 float rs = sp - float(j) * 0.2;
-                if (rs > 0.0 && rs < 0.95) {
+                if (inPool && rs > 0.0 && rs < 0.95) {
                   float2 e = (u - float2(x1, y1 + 0.004)) / float2(1.0, 0.32);
                   k = max(k, cover(abs(length(e) - (0.014 + 0.1 * rs)), 0.0035 * (1.0 - rs / 0.95), ua));
                 }
@@ -394,7 +396,7 @@ face "boulevard" {
                   float fj = float(j);
                   float2 vel = float2((fj - 2.5) * 0.045, 0.22 + 0.08 * h1(fj + 3.0));
                   float2 dp = float2(x1, y1) + float2(vel.x * sp, -vel.y * sp + 1.6 * sp * sp);
-                  if (dp.y < y1 + 0.004 && length(u - dp) < 0.0045) { k = 1.0; }
+                  if (inPool && dp.y < y1 + 0.004 && length(u - dp) < 0.0045) { k = 1.0; }
                 }
               }
             }

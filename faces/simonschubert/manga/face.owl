@@ -6,7 +6,7 @@ face "manga" {
   meta {
     owl: 16
     description: "A manga page: a halftone city that follows the hour and the weather, your newest notification, a close-up, fastfetch that opens your whole system, and Hacker News"
-    version: "1.9"
+    version: "1.10"
     license: "MIT"
     category: "fun"
   }

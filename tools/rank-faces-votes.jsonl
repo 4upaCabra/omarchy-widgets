@@ -365,3 +365,13 @@
 {"a": "thecloudranger/muslim-panel", "b": "madness807/servers", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 18, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
 {"a": "thecloudranger/muslim-panel", "b": "zenodefault/night-city", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 18, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
 {"a": "thecloudranger/muslim-panel", "b": "simonschubert/ukiyo-e", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "A", "useful": "B"}, "round": 18, "model": "claude-sonnet", "looks": 0.0, "useful": 1.0}
+{"a": "maksonstrengler/angelos-pixel", "b": "futtawuh/klipper", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 19, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "maksonstrengler/angelos-pixel", "b": "devbitx/gita-sloka", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 19, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "maksonstrengler/angelos-pixel", "b": "dillacorn/omagara", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "A"}, "round": 19, "model": "claude-sonnet", "looks": 1.0, "useful": 0.5}
+{"a": "maksonstrengler/angelos-pixel", "b": "im0001gt/window", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 19, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "maksonstrengler/angelos-pixel", "b": "schwartztps/meine-apps", "ab": {"looks": "A", "useful": "B"}, "ba": {"looks": "B", "useful": "A"}, "round": 19, "model": "claude-sonnet", "looks": 1.0, "useful": 0.0}
+{"a": "maksonstrengler/angelos-pixel", "b": "omnium8/voice-full", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 19, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "maksonstrengler/angelos-pixel", "b": "halil07/pomodoro", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 19, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "maksonstrengler/angelos-pixel", "b": "hermes-os/the-guide", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 19, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "maksonstrengler/angelos-pixel", "b": "hermes-os/console", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "A", "useful": "B"}, "round": 19, "model": "claude-sonnet", "looks": 0.0, "useful": 1.0}
+{"a": "maksonstrengler/angelos-pixel", "b": "simonschubert/ukiyo-e", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 19, "model": "claude-sonnet", "looks": 0.0, "useful": 0.0}

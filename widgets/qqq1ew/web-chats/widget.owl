@@ -1,18 +1,16 @@
-widget "telegram-web" {
-  // Telegram Web in a full tile: web.telegram.org/a in the launcher's WebView (Android), no Linux needed.
+widget "web chats" {
+  // Your chats from web.telegram.org/a in a full tile, in the launcher's WebView (Android), no Linux needed.
   // No custom background: the page fills the tile and the launcher draws the border/glass.
   // The page is slightly transparent (0.88), like tile opacity, so it blends with the theme.
   // Tap the tile to let the page receive touches (sign in via QR code or phone number).
-  page: 1
-  order: 9
   size: 6x6
   minSize: 4x4
   padding: 0
-  meta { owl: 18; description: "Telegram Web: chats, groups and channels in web.telegram.org, in a full tile"; version: "1.0"; license: "MIT"; category: "media" }
+  meta { owl: 18; description: "Your chats, groups and channels from web.telegram.org, in a full tile"; version: "1.0.1"; license: "MIT"; category: "media" }
 
   strings {
-    en { title: "Telegram Web" }
-    ru { title: "Телеграм Веб" }
+    en { title: "Web chats" }
+    ru { title: "Веб-чаты" }
   }
 
   Column {

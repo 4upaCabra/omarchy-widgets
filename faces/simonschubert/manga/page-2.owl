@@ -6,7 +6,7 @@ face "boulevard" {
   meta {
     owl: 23
     description: "A seaside manga page: halftone palms by a pool, a drive-in's sign, what's playing with its cover, a stock and crypto watchlist and a cat under the stars"
-    version: "1.3"
+    version: "1.4"
     license: "MIT"
     category: "fun"
   }
@@ -89,6 +89,12 @@ face "boulevard" {
   state facing = false
   state turnAt = -100
   state turnTap = 0
+  // A tap on the pool drops a coconut from the palm into the water; one on the sign sets the O of Oma's swinging on
+  // its one loose screw. Each runs as the cat's turn does: due (-1), started at the next frame's time, then over (-100).
+  state nutAt = -100
+  state nutTap = 0
+  state swingAt = -100
+  state swingTap = 0
   // Where a finger dragging the track bar has it, 0 to 1, or -1: the track jumps there once, as it lifts.
   state scrub = -1
 
@@ -135,6 +141,12 @@ face "boulevard" {
   when turnAt == -1 && time != turnTap { turnAt = time }
   // The turn is over: `time` is read only while the head moves. Or `time` restarted under a stale tap.
   when turnAt >= 0 && (time > turnAt + 0.7 || time < turnAt - 1) { turnAt = -100 }
+  when nutAt == -1 && time != nutTap { nutAt = time }
+  when nutAt >= 0 && (time > nutAt + 2 || time < nutAt - 1) { nutAt = -100 }
+  when swingAt == -1 && time != swingTap { swingAt = time }
+  when swingAt >= 0 && (time > swingAt + 3.2 || time < swingAt - 1) { swingAt = -100 }
+  // The O's angle: a big first swing, nearly over the top, that dies away round the screw.
+  let swing = swingAt < 0 ? 0 : [time - swingAt].map(t => 320 * pow(0.2, t) * sin(2 * pi * 0.9 * t))[0]
   let ink = foreground
   let paper = background
 
@@ -185,6 +197,7 @@ face "boulevard" {
     uniform float night;
     uniform float cut0;
     uniform float cut1;
+    uniform float nut;
     // A palm in ink with light along its fronds: x is ink, y is paper over it.
     float2 palm(float2 u, float2 base, float hgt, float lean, float L, float ua) {
       float k = 0.0;
@@ -348,6 +361,49 @@ face "boulevard" {
       }
       float k = max(dots(q, tone, cell, aa), L) * (1.0 - P);
       if (K.x > 0.5) { k = K.y > 0.5 ? 0.0 : 1.0; }
+      if (v < 0.5) {
+        // Coconuts under the nearer palm's crown, in front of its fronds: ink with a paper glint. A tap drops the lowest:
+        // it shakes loose, falls, and splashes into the pool, rings spreading and drops flying as it sinks.
+        float2 crown = float2(A * 0.1 + 0.14 * 0.62, 0.72 - 0.62);
+        float r = 0.014;
+        for (int i = 0; i < 3; i++) {
+          float2 c = crown + (i == 0 ? float2(-0.013, 0.014) : i == 1 ? float2(0.013, 0.016) : float2(0.0, 0.034));
+          float hide = 0.0;
+          if (i == 2 && nut >= 0.0) {
+            float y1 = 0.86;
+            float x1 = c.x + 0.03;
+            if (nut < 0.25) {
+              c.x += 0.003 * sin(nut * 70.0);
+            } else if (nut < 0.85) {
+              float f = (nut - 0.25) / 0.6;
+              c = float2(mix(c.x, x1, f), mix(c.y, y1, f * f));
+            } else {
+              float sp = nut - 0.85;
+              c = float2(x1, y1 + 0.022 * min(sp / 0.5, 1.0));
+              // Under the waterline it's gone.
+              if (y > y1 + 0.003) { hide = 1.0; }
+              for (int j = 0; j < 2; j++) {
+                float rs = sp - float(j) * 0.2;
+                if (rs > 0.0 && rs < 0.95) {
+                  float2 e = (u - float2(x1, y1 + 0.004)) / float2(1.0, 0.32);
+                  k = max(k, cover(abs(length(e) - (0.014 + 0.1 * rs)), 0.0035 * (1.0 - rs / 0.95), ua));
+                }
+              }
+              if (sp < 0.5) {
+                for (int j = 0; j < 6; j++) {
+                  float fj = float(j);
+                  float2 vel = float2((fj - 2.5) * 0.045, 0.22 + 0.08 * h1(fj + 3.0));
+                  float2 dp = float2(x1, y1) + float2(vel.x * sp, -vel.y * sp + 1.6 * sp * sp);
+                  if (dp.y < y1 + 0.004 && length(u - dp) < 0.0045) { k = 1.0; }
+                }
+              }
+            }
+          }
+          float d = length(u - c);
+          // Lit along the top left in paper, so they read against the dark fronds.
+          if (hide < 0.5 && d < r) { k = length(u - c - float2(0.0035, 0.0035)) > r ? 0.0 : 1.0; }
+        }
+      }
       return inked(k);
     }
   """
@@ -472,7 +528,8 @@ face "boulevard" {
     Box {
       width: leftW + S / 2
       fill: height
-      Shader { fill: true; fallback: muted; uniforms: { ink: ink, paper: paper, dpw: leftW + S / 2, v: 0, night: night, cut0: -1, cut1: -1 }; code: lib + palms }
+      onTap: { if nutAt < 0 { nutTap = time; nutAt = -1 } }
+      Shader { fill: true; fallback: muted; uniforms: { ink: ink, paper: paper, dpw: leftW + S / 2, v: 0, night: night, cut0: -1, cut1: -1, nut: nutAt < 0 ? -1 : time - nutAt }; code: lib + palms }
       Frame { e: [0, 0, S + gp / 2, 0, gp / 2, 0, 0, 0]; art: true }
     }
   }
@@ -482,7 +539,8 @@ face "boulevard" {
     Box {
       width: rightW + S / 2
       fill: height
-      Shader { fill: true; fallback: muted; uniforms: { ink: ink, paper: paper, dpw: rightW + S / 2, v: 1, night: night, cut0: gp / 2 + 1.5, cut1: S + gp / 2 + 1.5 }; code: lib + palms }
+      onTap: { if swingAt < 0 { swingTap = time; swingAt = -1 } }
+      Shader { fill: true; fallback: muted; uniforms: { ink: ink, paper: paper, dpw: rightW + S / 2, v: 1, night: night, cut0: gp / 2 + 1.5, cut1: S + gp / 2 + 1.5, nut: -1 }; code: lib + palms }
       Canvas {
         fill: true
         let x0 = width * 0.47
@@ -491,11 +549,22 @@ face "boulevard" {
         let y1 = height * 0.6
         let sw = x1 - x0
         let sh = y1 - y0
-        // The name in script, as big as the plate takes, leaning up like a hand-painted sign.
+        // The name in script, as big as the plate takes, leaning up like a hand-painted sign. The O is drawn on its own,
+        // the whole name laid out each time with the rest see-through so it sits where the font puts it, and hangs from a
+        // screw in its top stroke (where Yellowtail draws it: 0.46 of the size left of the name's middle, 0.35 above).
         let fs = min(sh * 0.78, sw * 0.4)
-        rotate(-5, x0 + sw * 0.45, y0 + sh * 0.4) {
-          text("Oma's", x0 + sw * 0.45 + 2, y0 + sh * 0.4 + 2, size: fs, font: script, color: alpha(foreground, 0.35), align: center)
-          text("Oma's", x0 + sw * 0.45, y0 + sh * 0.4, size: fs, font: script, color: night > 0.5 ? accent : foreground, align: center)
+        let cx = x0 + sw * 0.45
+        let cy = y0 + sh * 0.4
+        let lit = night > 0.5 ? accent : foreground
+        let clear = alpha(foreground, 0)
+        rotate(-5, cx, cy) {
+          text([{text: "O", color: clear}, {text: "ma's", color: alpha(foreground, 0.35)}], cx + 2, cy + 2, size: fs, font: script, align: center)
+          text([{text: "O", color: clear}, {text: "ma's", color: lit}], cx, cy, size: fs, font: script, align: center)
+          rotate(swing, cx - fs * 0.46, cy - fs * 0.35) {
+            text([{text: "O", color: alpha(foreground, 0.35)}, {text: "ma's", color: clear}], cx + 2, cy + 2, size: fs, font: script, align: center)
+            text([{text: "O", color: lit}, {text: "ma's", color: clear}], cx, cy, size: fs, font: script, align: center)
+          }
+          circle(cx - fs * 0.46, cy - fs * 0.35, max(fs * 0.035, 1.5), fill: background, stroke: foreground, width: 1)
         }
         rect(x0 + sw * 0.42, y0 + sh * 0.66, sw * 0.52, sh * 0.26, fill: foreground)
         text("DRIVE-IN", x0 + sw * 0.68, y0 + sh * 0.79, size: min(sh * 0.2, sw * 0.08), font: heavy, color: background, align: center)

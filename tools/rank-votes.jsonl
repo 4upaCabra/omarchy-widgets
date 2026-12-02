@@ -4277,3 +4277,13 @@
 {"a": "wolfguy001/tty-clock", "b": "aypex-agent/cataclysm", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 42, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
 {"a": "wolfguy001/tty-clock", "b": "vitalii-khomenko/sudoku", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 42, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
 {"a": "wolfguy001/tty-clock", "b": "simonschubert/today", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "B", "useful": "A"}, "round": 42, "model": "claude-sonnet", "looks": 0.5, "useful": 0.0}
+{"a": "bokarev-a/google-search", "b": "bloknayrb/app-categories", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 43, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "bokarev-a/google-search", "b": "simple-rail/falar", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "A", "useful": "B"}, "round": 43, "model": "claude-sonnet", "looks": 0.0, "useful": 1.0}
+{"a": "bokarev-a/google-search", "b": "dadofsambonzuki/kagi", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "A", "useful": "B"}, "round": 43, "model": "claude-sonnet", "looks": 0.5, "useful": 1.0}
+{"a": "bokarev-a/google-search", "b": "ivorykir/popup-home", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 43, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "bokarev-a/google-search", "b": "mohsintl/capture", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "tie", "useful": "B"}, "round": 43, "model": "claude-sonnet", "looks": 0.25, "useful": 0.5}
+{"a": "bokarev-a/google-search", "b": "rcrohmana/calculator-basic", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "A", "useful": "B"}, "round": 43, "model": "claude-sonnet", "looks": 0.0, "useful": 1.0}
+{"a": "bokarev-a/google-search", "b": "cipriandrei10/google-calendar", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 43, "model": "claude-sonnet", "looks": 0.0, "useful": 0.0}
+{"a": "bokarev-a/google-search", "b": "aypex-agent/cataclysm", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 43, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "bokarev-a/google-search", "b": "lrdnik0n/outlook", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 43, "model": "claude-sonnet", "looks": 0.5, "useful": 1.0}
+{"a": "bokarev-a/google-search", "b": "simonschubert/today", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 43, "model": "claude-sonnet", "looks": 0.0, "useful": 0.0}

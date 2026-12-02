@@ -15,7 +15,7 @@ widget "recent20" {
   // Still and untouched, the ball needs no frames: nothing moves, nothing redraws, and it costs no battery.
   fps: resting && len(fingers) == 0 ? 4 : 60
 
-  meta { description: "Recent apps on a faceted ball you roll with your finger, tapping the facet turned toward you to open that app"; version: "1.1"; license: "MIT"; category: "system"; owl: 24 }
+  meta { description: "Recent apps on a faceted ball you roll with your finger, tapping the facet turned toward you to open that app"; version: "1.2"; license: "MIT"; category: "system"; owl: 24 }
   // This widget runs no shell commands, so it needs no packages: requires { pacman: [...] } would be empty.
 
   // The long-press menu's entries, by appAction's words, in the phone's language where it has a set.
@@ -60,6 +60,10 @@ widget "recent20" {
   state fx = 0
   state fy = 0
   state down = false
+  // Whether a finger is on the ball, written by `onTouch` itself rather than by the next frame: the tap that opens
+  // an app has to be decided in the touch handler, since `open(...)` called from a trigger like `every frame` is
+  // ignored on the home screen (it works only while an app or the widget's screen is open).
+  state touching = false
   // Whether this touch has travelled far enough to be a roll rather than a tap.
   state rolled = false
   // The app whose long-press menu is open, by key, and the shortcuts it offers: null while they load.
@@ -121,12 +125,10 @@ widget "recent20" {
       let t = first(fingers)
       if !down {
         down = true
-        held = true
         resting = false
         snapping = false
         vyaw = 0
         vpitch = 0
-        rolled = false
         fx = t.x
         fy = t.y
       } else {
@@ -145,17 +147,15 @@ widget "recent20" {
           vyaw = vyaw * 0.4
           vpitch = vpitch * 0.4
         }
-        if abs(t.x - t.startX) > 9 || abs(t.y - t.startY) > 9 { rolled = true }
       }
     } else if down {
-      // Lifted: a finger that never travelled was a tap on the facet turned toward you.
+      // Lifted. Whether that was a tap, and the app it opens, is `onTouch`'s to decide; all that's left here is to
+      // let the ball coast on from the flick it was let go with, or hold still if the finger never travelled.
       down = false
-      held = false
       resting = false
       if !rolled {
         vyaw = 0
         vpitch = 0
-        if frontApp != null { open(frontApp.key) }
       }
     } else if !resting {
       if snapping {
@@ -194,8 +194,31 @@ widget "recent20" {
         width: size
         height: size
         // Every finger on the ball, kept for `every frame` to roll it by. A node with onTouch keeps the moves, so
-        // the home screen doesn't take them to turn the page.
-        onTouch: fingers = touches
+        // the home screen doesn't take them to turn the page. The tap that opens an app is settled here as well,
+        // rather than in `every frame`: on a tile, `open(...)` from a trigger does nothing, and a tap that comes and
+        // goes between two frames (at rest the ball is drawn 4 times a second) would be missed by the frame anyway.
+        onTouch: {
+          fingers = touches
+          if len(touches) > 0 {
+            if !touching {
+              touching = true
+              held = true
+              rolled = false
+            }
+            // Travelled far enough to be a roll, so lifting won't open anything.
+            let t = first(touches)
+            if abs(t.x - t.startX) > 9 || abs(t.y - t.startY) > 9 { rolled = true }
+          } else if touching {
+            // The last finger lifted: one that never travelled was a tap on the facet turned toward you.
+            touching = false
+            held = false
+            if !rolled && frontApp != null {
+              vyaw = 0
+              vpitch = 0
+              open(frontApp.key)
+            }
+          }
+        }
         onLongPress: {
           if menus && frontApp != null {
             haptic()

@@ -5,7 +5,7 @@ face "muslim-panel" {
   meta {
     owl: 13
     description: "Prayer times under the clock; Fortification (Hisnul Muslim), the Qur'an and a daily hadith beside them, in parchment, ink and maroon"
-    version: "1.0"
+    version: "1.0.1"
     license: "MIT"
     category: "productivity"
   }
@@ -51,6 +51,7 @@ face "muslim-panel" {
   state school = "0" persist
   state showTl = true persist
   state showConfig = false
+  state showPrayers = false
   state citySearching = false
   state configAt = 0
 
@@ -739,7 +740,7 @@ face "muslim-panel" {
         ScrollIcon { s: 17; tint: activeTab == id ? onAcc : acc }
       }
       Text { text: label; font: sans; fontSize: 14; fontWeight: 600; color: activeTab == id ? onAcc : ink; maxLines: 1 }
-      if activeTab == id {
+      if activeTab == id && wide {
         Text { text: ar; font: amiri; fontSize: 14; color: activeTab == id ? alpha(onAcc, 0.8) : dim; maxLines: 1 }
       }
     }
@@ -781,7 +782,7 @@ face "muslim-panel" {
         Text { text: "⌕"; fontSize: 18; color: dim }
         Input {
           text: hisnQuery
-          placeholder: "Search 132 chapters of Hisnul Muslim…"
+          placeholder: "Search Hisnul Muslim…"
           underline: false
           color: ink
           fontSize: 14
@@ -1296,7 +1297,14 @@ face "muslim-panel" {
             frost: glass
             radius: 22
             ClockBlock { }
-            NextPrayer { }
+            Column {
+              onTap: { haptic(); showPrayers = !showPrayers }
+              NextPrayer { }
+            }
+            if showPrayers {
+              PrayerHeader { }
+              PrayerList { }
+            }
           }
         }
         RightPanel { weight: 1 }

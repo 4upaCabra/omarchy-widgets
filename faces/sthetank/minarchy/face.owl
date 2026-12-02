@@ -1,7 +1,7 @@
 face "minarchy" {
   // Distraction-free home page inspired by Olauncher. Heavily edited version based on minimal by Simon Schubert.
 
-  meta { owl: 13; description: "Olauncher-inspired minimalist home page (based on minimal by Simon Schubert) with a customizable text app list, custom app renaming & emojis, settings sheet, and 20 languages"; version: "1.4"; license: "MIT"; category: "productivity" }
+  meta { owl: 14; description: "Olauncher-inspired minimalist home page (based on minimal by Simon Schubert) with a customizable text app list, custom app renaming & emojis, settings sheet, and 20 languages"; version: "1.4.1"; license: "MIT"; category: "productivity" }
   requires { pacman: ["ttf-jetbrains-mono"] }
 
   state showStatusBar = false persist
@@ -50,28 +50,28 @@ face "minarchy" {
   let filteredLangs = trim(langSearch) != "" ? rank(langList, langSearch) : langList
 
   let i18n = {
-    en: split("ADD APP|search|settings|+ app|Change App|Rename|minarchy settings|Remove from home|Rename App|App name or emoji|Cancel|Save|Add App|Search...|Done|distraction-free home for omalauncher|Layout|Show header|Show time|Show date|Show battery|Time format|App alignment|Appearance|Wallpaper & Theme style|Open ❯|Notification bar|Bold font|Text size|On|Off|Left|Center|Right|Language|Font not supported|JetBrains Mono doesn't support this language. Download a similar font or use the system font?|System font|Download|App spacing|Compact|Normal|Spacious|Extra Spacious", "|"),
-    es: split("AÑADIR APP|buscar|ajustes|+ app|Cambiar app|Renombrar|ajustes de minarchy|Quitar de inicio|Renombrar app|Nombre o emoji|Cancelar|Guardar|Añadir app|Buscar...|Listo|inicio sin distracciones para omalauncher|Diseño|Mostrar encabezado|Mostrar hora|Mostrar fecha|Mostrar batería|Formato de hora|Alineación|Apariencia|Fondo y estilo|Abrir ❯|Barra de estado|Letra en negrita|Tamaño de texto|Sí|No|Izquierda|Centro|Derecha|Idioma|Fuente no compatible|JetBrains Mono no admite este idioma. ¿Descargar una fuente similar o usar la del sistema?|Fuente del sistema|Descargar|Espaciado|Compacto|Normal|Espacioso|Muy espacioso", "|"),
-    fr: split("AJOUTER|chercher|réglages|+ app|Changer d'app|Renommer|réglages minarchy|Retirer de l'accueil|Renommer l'app|Nom ou émoji|Annuler|Enregistrer|Ajouter une app|Rechercher...|OK|accueil sans distraction pour omalauncher|Disposition|Afficher l'en-tête|Afficher l'heure|Afficher la date|Afficher la batterie|Format de l'heure|Alignement|Apparence|Fond et thème|Ouvrir ❯|Barre d'état|Police grasse|Taille du texte|Oui|Non|Gauche|Centre|Droite|Langue|Police non prise en charge|JetBrains Mono ne prend pas en charge cette langue. Télécharger une police similaire ou utiliser celle du système ?|Police système|Télécharger|Espacement|Compact|Normal|Spacieux|Très spacieux", "|"),
-    de: split("APP HINZUFÜGEN|suche|einstellungen|+ app|App ändern|Umbenennen|minarchy-Einstellungen|Vom Startbildschirm entfernen|App umbenennen|App-Name oder Emoji|Abbrechen|Speichern|App hinzufügen|Suchen...|Fertig|ablenkungsfreier Startbildschirm für omalauncher|Layout|Kopfzeile anzeigen|Uhrzeit anzeigen|Datum anzeigen|Akku anzeigen|Zeitformat|App-Ausrichtung|Darstellung|Hintergrund & Themenstil|Öffnen ❯|Statusleiste|Fettschrift|Textgröße|Ein|Aus|Links|Mitte|Rechts|Sprache|Schriftart nicht unterstützt|JetBrains Mono unterstützt diese Sprache nicht. Ähnliche Schriftart herunterladen oder Systemschrift verwenden?|Systemschrift|Herunterladen|Abstand|Kompakt|Normal|Weit|Sehr weit", "|"),
-    zh: split("添加应用|搜索|设置|+ 应用|更换应用|重命名|minarchy 设置|从主屏幕移除|重命名应用|应用名称或表情符号|取消|保存|添加应用|搜索...|完成|omalauncher 专用的极简无干扰主屏幕|布局|显示顶栏|显示时间|显示日期|显示电量|时间格式|应用对齐|外观|壁纸与主题样式|打开 ❯|状态栏|粗体字|文字大小|开|关|居左|居中|居右|语言|主字体不支持|主字体 (JetBrains Mono) 不支持当前语言。是否下载相似字体，或使用系统默认字体？|系统默认|下载字体|应用间距|紧凑|标准|宽松|超宽松", "|"),
-    it: split("AGGIUNGI APP|cerca|impostazioni|+ app|Cambia app|Rinomina|impostazioni minarchy|Rimuovi da home|Rinomina app|Nome o emoji|Annulla|Salva|Aggiungi app|Cerca...|Fatto|home senza distrazioni per omalauncher|Layout|Mostra intestazione|Mostra ora|Mostra data|Mostra batteria|Formato ora|Allineamento|Aspetto|Sfondo e stile|Apri ❯|Barra di stato|Grassetto|Dimensione testo|Sì|No|Sinistra|Centro|Destra|Lingua|Font non supportato|JetBrains Mono non supporta questa lingua. Scaricare un font simile o usare quello di sistema?|Font di sistema|Scarica|Spaziatura|Compatto|Normale|Ampio|Molto ampio", "|"),
-    pt: split("ADICIONAR APP|buscar|ajustes|+ app|Trocar app|Renomear|ajustes do minarchy|Remover do início|Renomear app|Nome ou emoji|Cancelar|Salvar|Adicionar app|Buscar...|Concluído|início sem distrações para omalauncher|Layout|Mostrar cabeçalho|Mostrar hora|Mostrar data|Mostrar bateria|Formato da hora|Alinhamento|Aparência|Papel de parede e estilo|Abrir ❯|Barra de status|Fonte em negrito|Tamanho do texto|Sim|Não|Esquerda|Centro|Direita|Idioma|Fonte não suportada|JetBrains Mono não suporta este idioma. Baixar uma fonte similar ou usar a padrão do sistema?|Fonte do sistema|Baixar|Espaçamento|Compacto|Normal|Espaçoso|Muito espaçoso", "|"),
-    nl: split("APP TOEVOEGEN|zoeken|instellingen|+ app|App wijzigen|Hernoemen|minarchy-instellingen|Verwijderen van start|App hernoemen|App-naam of emoji|Annuleren|Opslaan|App toevoegen|Zoeken...|Klaar|afleidingsvrij startscherm voor omalauncher|Indeling|Koptekst tonen|Tijd tonen|Datum tonen|Batterij tonen|Tijdnotatie|Uitlijning|Weergave|Achtergrond & stijl|Openen ❯|Statusbalk|Vetgedrukt|Tekstgrootte|Aan|Uit|Links|Midden|Rechts|Taal|Lettertype niet ondersteund|JetBrains Mono ondersteunt deze taal niet. Een vergelijkbaar lettertype downloaden of systeemlettertype gebruiken?|Systeemlettertype|Downloaden|Afstand|Compact|Normaal|Ruim|Zeer ruim", "|"),
-    pl: split("DODAJ APKĘ|szukaj|ustawienia|+ apka|Zmień aplikację|Zmień nazwę|ustawienia minarchy|Usuń z ekranu|Zmień nazwę|Nazwa lub emoji|Anuluj|Zapisz|Dodaj aplikację|Szukaj...|Gotowe|ekran główny bez rozpraszaczy dla omalauncher|Układ|Pokaż nagłówek|Pokaż czas|Pokaż datę|Pokaż baterię|Format czasu|Wyrównanie|Wygląd|Tapeta i styl|Otwórz ❯|Pasek stanu|Pogrubiona czcionka|Rozmiar tekstu|Wł.|Wył.|Do lewej|Wyśrodkuj|Do prawej|Język|Nieobsługiwana czcionka|JetBrains Mono nie obsługuje tego języka. Pobrać podobną czcionkę czy użyć systemowej?|Czcionka systemowa|Pobierz|Odstępy|Kompaktowe|Normalne|Przestronne|Bardzo przestronne", "|"),
-    tr: split("UYGULAMA EKLE|ara|ayarlar|+ ekle|Uygulamayı değiştir|Yeniden adlandır|minarchy ayarları|Ana ekrandan kaldır|Yeniden adlandır|Ad veya emoji|İptal|Kaydet|Uygulama ekle|Ara...|Bitti|omalauncher için sade ana ekran|Düzen|Başlığı göster|Saati göster|Tarihi göster|Pili göster|Saat biçimi|Hizalama|Görünüm|Duvar kağıdı ve stil|Aç ❯|Durum çubuğu|Kalın yazı tipi|Metin boyutu|Açık|Kapalı|Sol|Orta|Sağ|Dil|Yazı tipi desteklenmiyor|JetBrains Mono bu dili desteklemiyor. Benzer bir yazı tipi indirilsin mi yoksa sistem yazı tipi mi kullanılsın?|Sistem yazı tipi|İndir|Boşluk|Sıkışık|Normal|Geniş|Çok geniş", "|"),
-    ru: split("ДОБАВИТЬ|поиск|настройки|+ прил.|Сменить приложение|Переименовать|настройки minarchy|Убрать с экрана|Переименовать|Имя или эмодзи|Отмена|Сохранить|Добавить приложение|Поиск...|Готово|минималистичный экран для omalauncher|Макет|Показать шапку|Показать время|Показать дату|Показать заряд|Формат времени|Выравнивание|Внешний вид|Обои и стиль темы|Открыть ❯|Строка состояния|Жирный шрифт|Размер текста|Вкл|Выкл|Слева|По центру|Справа|Язык|Шрифт не поддерживается|JetBrains Mono не поддерживает этот язык. Скачать похожий шрифт или использовать системный?|Системный шрифт|Скачать|Интервал|Компактный|Обычный|Просторный|Очень просторный", "|"),
-    uk: split("ДОДАТИ|пошук|налаштування|+ дод.|Змінити додаток|Перейменувати|налаштування minarchy|Прибрати з екрана|Перейменувати|Назва або емодзі|Скасувати|Зберегти|Додати додаток|Пошук...|Готово|мінімалістичний екран для omalauncher|Макет|Показати шапку|Показати час|Показати дату|Показати заряд|Формат часу|Вирівнювання|Вигляд|Шпалери та стиль|Відкрити ❯|Рядок стану|Жирний шрифт|Розмір тексту|Увімк.|Вимк.|Ліворуч|По центру|Праворуч|Мова|Шрифт не підтримується|JetBrains Mono не підтримує цю мову. Завантажити схожий шрифт чи використати системний?|Системний шрифт|Завантажити|Інтервал|Компактний|Звичайний|Просторий|Дуже просторий", "|"),
-    sv: split("LÄGG TILL APP|sök|inställningar|+ app|Byt app|Byt namn|minarchy-inställningar|Ta bort från hem|Byt namn på app|Appnamn eller emoji|Avbryt|Spara|Lägg till app|Sök...|Klar|distraktionsfri hemskärm för omalauncher|Layout|Visa sidhuvud|Visa tid|Visa datum|Visa batteri|Tidsformat|Justering|Utseende|Bakgrund & stil|Öppna ❯|Statusfält|Fetstil|Textstorlek|På|Av|Vänster|Mitten|Höger|Språk|Typsnitt stöds inte|JetBrains Mono stöder inte detta språk. Ladda ner ett liknande typsnitt eller använda systemets?|Systemtypsnitt|Ladda ner|Mellanrum|Kompakt|Normal|Luftig|Mycket luftig", "|"),
-    id: split("TAMBAH APLIKASI|cari|pengaturan|+ app|Ganti Aplikasi|Ubah Nama|pengaturan minarchy|Hapus dari beranda|Ubah Nama Aplikasi|Nama atau emoji|Batal|Simpan|Tambah Aplikasi|Cari...|Selesai|beranda bebas gangguan untuk omalauncher|Tata Letak|Tampilkan header|Tampilkan waktu|Tampilkan tanggal|Tampilkan baterai|Format waktu|Perataan aplikasi|Tampilan|Wallpaper & gaya tema|Buka ❯|Bilah status|Huruf tebal|Ukuran teks|Aktif|Nonaktif|Kiri|Tengah|Kanan|Bahasa|Font tidak didukung|JetBrains Mono tidak mendukung bahasa ini. Unduh font serupa atau gunakan font sistem?|Font sistem|Unduh|Jarak|Rapat|Normal|Renggang|Sangat renggang", "|"),
-    vi: split("THÊM ỨNG DỤNG|tìm|cài đặt|+ thêm|Đổi ứng dụng|Đổi tên|cài đặt minarchy|Xóa khỏi màn hình|Đổi tên ứng dụng|Tên hoặc emoji|Hủy|Lưu|Thêm ứng dụng|Tìm...|Xong|màn hình chính tối giản cho omalauncher|Bố cục|Hiện đầu trang|Hiện giờ|Hiện ngày|Hiện pin|Định dạng giờ|Căn chỉnh|Giao diện|Hình nền & chủ đề|Mở ❯|Thanh trạng thái|Chữ đậm|Cỡ chữ|Bật|Tắt|Trái|Giữa|Phải|Ngôn ngữ|Không hỗ trợ phông chữ|JetBrains Mono không hỗ trợ ngôn ngữ này. Tải phông chữ tương tự hay dùng phông hệ thống?|Phông hệ thống|Tải xuống|Khoảng cách|Thu gọn|Bình thường|Rộng rãi|Rất rộng rãi", "|"),
-    el: split("ΠΡΟΣΘΗΚΗ|αναζήτηση|ρυθμίσεις|+ εφαρμ.|Αλλαγή εφαρμογής|Μετονομασία|ρυθμίσεις minarchy|Αφαίρεση από αρχική|Μετονομασία|Όνομα ή emoji|Ακύρωση|Αποθήκευση|Προσθήκη εφαρμογής|Αναζήτηση...|Τέλος|αρχική χωρίς περισπασμούς για το omalauncher|Διάταξη|Εμφάνιση κεφαλίδας|Εμφάνιση ώρας|Εμφάνιση ημερομηνίας|Εμφάνιση μπαταρίας|Μορφή ώρας|Στοίχιση|Εμφάνιση|Ταπετσαρία & στυλ|Άνοιγμα ❯|Γραμμή κατάστασης|Έντονη γραφή|Μέγεθος κειμένου|Ναι|Όχι|Αριστερά|Κέντρο|Δεξιά|Γλώσσα|Μη υποστηριζόμενη γραμματοσειρά|Το JetBrains Mono δεν υποστηρίζει αυτή τη γλώσσα. Λήψη παρόμοιας γραμματοσειράς ή χρήση συστήματος;|Γραμματοσειρά συστήματος|Λήψη|Διάστιχο|Συμπαγές|Κανονικό|Ευρύχωρο|Πολύ ευρύχωρο", "|"),
-    ja: split("アプリを追加|検索|設定|+ 追加|アプリを変更|名前を変更|minarchy 設定|ホームから削除|アプリ名を変更|名前または絵文字|キャンセル|保存|アプリを追加|検索...|完了|omalauncher 用のミニマルなホーム画面|レイアウト|ヘッダーを表示|時刻を表示|日付を表示|バッテリーを表示|時刻表示|アプリの配置|外観|壁纸とテーマスタイル|開く ❯|ステータスバー|太字フォント|文字サイズ|オン|オフ|左揃え|中央|右揃え|言語|フォント非対応|メインフォント(JetBrains Mono)はこの言語に対応していません。類似フォントをダウンロードしますか？|システム標準|ダウンロード|アプリの間隔|コンパクト|標準|広め|とても広め", "|"),
-    ko: split("앱 추가|검색|설정|+ 앱|앱 변경|이름 변경|minarchy 설정|홈에서 제거|앱 이름 변경|앱 이름 또는 이모지|취소|저장|앱 추가|검색...|완료|omalauncher를 위한 미니멀 홈 화면|레이아웃|헤더 표시|시간 표시|날짜 표시|배터리 표시|시간 형식|앱 정렬|모양|배경화면 및 테마 스타일|열기 ❯|상태 표시줄|굵은 글꼴|글자 크기|켜짐|꺼짐|왼쪽|가운데|오른쪽|언어|기본 글꼴 미지원|기본 글꼴(JetBrains Mono)이 현재 언어를 지원하지 않습니다. 유사한 글꼴을 다운로드할까요, 아니면 시스템 글꼴을 사용할까요?|시스템 기본값|다운로드|앱 간격|좁게|보통|넓게|아주 넓게", "|"),
-    ar: split("إضافة تطبيق|بحث|الإعدادات|+ تطبيق|تغيير التطبيق|إعادة تسمية|إعدادات minarchy|إزالة من الرئيسية|إعادة تسمية التطبيق|اسم أو رمز تعبيري|إلغاء|حفظ|إضافة تطبيق|بحث...|تم|شاشة رئيسية خالية من التشتيت لـ omalauncher|التخطيط|إظهار الرأس|إظهار الوقت|إظهار التاريخ|إظهار البطارية|تنسيق الوقت|محاذاة التطبيقات|المظهر|الخلفية ونمط السمة|فتح ❯|شريط الحالة|خط عريض|حجم النص|مفعل|متوقف|يسار|وسط|يمين|اللغة|الخط الأساسي غير مدعوم|خط JetBrains Mono لا يدعم هذه اللغة. هل تريد تنزيل خط مشابه أم استخدام خط النظام الافتراضي؟|خط النظام|تنزيل|تباعد التطبيقات|مضغوط|عادي|واسع|واسع جداً", "|"),
-    hi: split("ऐप जोड़ें|खोजें|सेटिंग्स|+ ऐप|ऐप बदलें|नाम बदलें|minarchy सेटिंग्स|होम से हटाएं|ऐप का नाम बदलें|ऐप का नाम या इमोजी|रद्द करें|सहेजें|ऐप जोड़ें|खोजें...|पूर्ण|omalauncher के लिए ध्यान-भंग मुक्त होम स्क्रीन|लेआउट|हेडर दिखाएं|समय दिखाएं|तारीख दिखाएं|बैटरी दिखाएं|समय प्रारूप|ऐप संरेखण|दिखावट|वॉलपेपर और थीम शैली|खोलें ❯|स्टेटस बार|बोल्ड फ़ॉन्ट|टेक्स्ट का आकार|चालू|बंद|बाएं|बीच में|दाएं|भाषा|प्राथमिक फ़ॉन्ट समर्थित नहीं है|JetBrains Mono इस भाषा का समर्थन नहीं करता है। क्या समान फ़ॉन्ट डाउनलोड करें या सिस्टम डिफ़ॉल्ट का उपयोग करें?|सिस्टम डिफ़ॉल्ट|डाउनलोड करें|ऐप रिक्ति|संक्षिप्त|सामान्य|खुला|अति खुला", "|")
+    en: "ADD APP|search|settings|+ app|Change App|Rename|minarchy settings|Remove from home|Rename App|App name or emoji|Cancel|Save|Add App|Search...|Done|distraction-free home for omalauncher|Layout|Show header|Show time|Show date|Show battery|Time format|App alignment|Appearance|Wallpaper & Theme style|Open ❯|Notification bar|Bold font|Text size|On|Off|Left|Center|Right|Language|Font not supported|JetBrains Mono doesn't support this language. Download a similar font or use the system font?|System font|Download|App spacing|Compact|Normal|Spacious|Extra Spacious",
+    es: "AÑADIR APP|buscar|ajustes|+ app|Cambiar app|Renombrar|ajustes de minarchy|Quitar de inicio|Renombrar app|Nombre o emoji|Cancelar|Guardar|Añadir app|Buscar...|Listo|inicio sin distracciones para omalauncher|Diseño|Mostrar encabezado|Mostrar hora|Mostrar fecha|Mostrar batería|Formato de hora|Alineación|Apariencia|Fondo y estilo|Abrir ❯|Barra de estado|Letra en negrita|Tamaño de texto|Sí|No|Izquierda|Centro|Derecha|Idioma|Fuente no compatible|JetBrains Mono no admite este idioma. ¿Descargar una fuente similar o usar la del sistema?|Fuente del sistema|Descargar|Espaciado|Compacto|Normal|Espacioso|Muy espacioso",
+    fr: "AJOUTER|chercher|réglages|+ app|Changer d'app|Renommer|réglages minarchy|Retirer de l'accueil|Renommer l'app|Nom ou émoji|Annuler|Enregistrer|Ajouter une app|Rechercher...|OK|accueil sans distraction pour omalauncher|Disposition|Afficher l'en-tête|Afficher l'heure|Afficher la date|Afficher la batterie|Format de l'heure|Alignement|Apparence|Fond et thème|Ouvrir ❯|Barre d'état|Police grasse|Taille du texte|Oui|Non|Gauche|Centre|Droite|Langue|Police non prise en charge|JetBrains Mono ne prend pas en charge cette langue. Télécharger une police similaire ou utiliser celle du système ?|Police système|Télécharger|Espacement|Compact|Normal|Spacieux|Très spacieux",
+    de: "APP HINZUFÜGEN|suche|einstellungen|+ app|App ändern|Umbenennen|minarchy-Einstellungen|Vom Startbildschirm entfernen|App umbenennen|App-Name oder Emoji|Abbrechen|Speichern|App hinzufügen|Suchen...|Fertig|ablenkungsfreier Startbildschirm für omalauncher|Layout|Kopfzeile anzeigen|Uhrzeit anzeigen|Datum anzeigen|Akku anzeigen|Zeitformat|App-Ausrichtung|Darstellung|Hintergrund & Themenstil|Öffnen ❯|Statusleiste|Fettschrift|Textgröße|Ein|Aus|Links|Mitte|Rechts|Sprache|Schriftart nicht unterstützt|JetBrains Mono unterstützt diese Sprache nicht. Ähnliche Schriftart herunterladen oder Systemschrift verwenden?|Systemschrift|Herunterladen|Abstand|Kompakt|Normal|Weit|Sehr weit",
+    zh: "添加应用|搜索|设置|+ 应用|更换应用|重命名|minarchy 设置|从主屏幕移除|重命名应用|应用名称或表情符号|取消|保存|添加应用|搜索...|完成|omalauncher 专用的极简无干扰主屏幕|布局|显示顶栏|显示时间|显示日期|显示电量|时间格式|应用对齐|外观|壁纸与主题样式|打开 ❯|状态栏|粗体字|文字大小|开|关|居左|居中|居右|语言|主字体不支持|主字体 (JetBrains Mono) 不支持当前语言。是否下载相似字体，或使用系统默认字体？|系统默认|下载字体|应用间距|紧凑|标准|宽松|超宽松",
+    it: "AGGIUNGI APP|cerca|impostazioni|+ app|Cambia app|Rinomina|impostazioni minarchy|Rimuovi da home|Rinomina app|Nome o emoji|Annulla|Salva|Aggiungi app|Cerca...|Fatto|home senza distrazioni per omalauncher|Layout|Mostra intestazione|Mostra ora|Mostra data|Mostra batteria|Formato ora|Allineamento|Aspetto|Sfondo e stile|Apri ❯|Barra di stato|Grassetto|Dimensione testo|Sì|No|Sinistra|Centro|Destra|Lingua|Font non supportato|JetBrains Mono non supporta questa lingua. Scaricare un font simile o usare quello di sistema?|Font di sistema|Scarica|Spaziatura|Compatto|Normale|Ampio|Molto ampio",
+    pt: "ADICIONAR APP|buscar|ajustes|+ app|Trocar app|Renomear|ajustes do minarchy|Remover do início|Renomear app|Nome ou emoji|Cancelar|Salvar|Adicionar app|Buscar...|Concluído|início sem distrações para omalauncher|Layout|Mostrar cabeçalho|Mostrar hora|Mostrar data|Mostrar bateria|Formato da hora|Alinhamento|Aparência|Papel de parede e estilo|Abrir ❯|Barra de status|Fonte em negrito|Tamanho do texto|Sim|Não|Esquerda|Centro|Direita|Idioma|Fonte não suportada|JetBrains Mono não suporta este idioma. Baixar uma fonte similar ou usar a padrão do sistema?|Fonte do sistema|Baixar|Espaçamento|Compacto|Normal|Espaçoso|Muito espaçoso",
+    nl: "APP TOEVOEGEN|zoeken|instellingen|+ app|App wijzigen|Hernoemen|minarchy-instellingen|Verwijderen van start|App hernoemen|App-naam of emoji|Annuleren|Opslaan|App toevoegen|Zoeken...|Klaar|afleidingsvrij startscherm voor omalauncher|Indeling|Koptekst tonen|Tijd tonen|Datum tonen|Batterij tonen|Tijdnotatie|Uitlijning|Weergave|Achtergrond & stijl|Openen ❯|Statusbalk|Vetgedrukt|Tekstgrootte|Aan|Uit|Links|Midden|Rechts|Taal|Lettertype niet ondersteund|JetBrains Mono ondersteunt deze taal niet. Een vergelijkbaar lettertype downloaden of systeemlettertype gebruiken?|Systeemlettertype|Downloaden|Afstand|Compact|Normaal|Ruim|Zeer ruim",
+    pl: "DODAJ APKĘ|szukaj|ustawienia|+ apka|Zmień aplikację|Zmień nazwę|ustawienia minarchy|Usuń z ekranu|Zmień nazwę|Nazwa lub emoji|Anuluj|Zapisz|Dodaj aplikację|Szukaj...|Gotowe|ekran główny bez rozpraszaczy dla omalauncher|Układ|Pokaż nagłówek|Pokaż czas|Pokaż datę|Pokaż baterię|Format czasu|Wyrównanie|Wygląd|Tapeta i styl|Otwórz ❯|Pasek stanu|Pogrubiona czcionka|Rozmiar tekstu|Wł.|Wył.|Do lewej|Wyśrodkuj|Do prawej|Język|Nieobsługiwana czcionka|JetBrains Mono nie obsługuje tego języka. Pobrać podobną czcionkę czy użyć systemowej?|Czcionka systemowa|Pobierz|Odstępy|Kompaktowe|Normalne|Przestronne|Bardzo przestronne",
+    tr: "UYGULAMA EKLE|ara|ayarlar|+ ekle|Uygulamayı değiştir|Yeniden adlandır|minarchy ayarları|Ana ekrandan kaldır|Yeniden adlandır|Ad veya emoji|İptal|Kaydet|Uygulama ekle|Ara...|Bitti|omalauncher için sade ana ekran|Düzen|Başlığı göster|Saati göster|Tarihi göster|Pili göster|Saat biçimi|Hizalama|Görünüm|Duvar kağıdı ve stil|Aç ❯|Durum çubuğu|Kalın yazı tipi|Metin boyutu|Açık|Kapalı|Sol|Orta|Sağ|Dil|Yazı tipi desteklenmiyor|JetBrains Mono bu dili desteklemiyor. Benzer bir yazı tipi indirilsin mi yoksa sistem yazı tipi mi kullanılsın?|Sistem yazı tipi|İndir|Boşluk|Sıkışık|Normal|Geniş|Çok geniş",
+    ru: "ДОБАВИТЬ|поиск|настройки|+ прил.|Сменить приложение|Переименовать|настройки minarchy|Убрать с экрана|Переименовать|Имя или эмодзи|Отмена|Сохранить|Добавить приложение|Поиск...|Готово|минималистичный экран для omalauncher|Макет|Показать шапку|Показать время|Показать дату|Показать заряд|Формат времени|Выравнивание|Внешний вид|Обои и стиль темы|Открыть ❯|Строка состояния|Жирный шрифт|Размер текста|Вкл|Выкл|Слева|По центру|Справа|Язык|Шрифт не поддерживается|JetBrains Mono не поддерживает этот язык. Скачать похожий шрифт или использовать системный?|Системный шрифт|Скачать|Интервал|Компактный|Обычный|Просторный|Очень просторный",
+    uk: "ДОДАТИ|пошук|налаштування|+ дод.|Змінити додаток|Перейменувати|налаштування minarchy|Прибрати з екрана|Перейменувати|Назва або емодзі|Скасувати|Зберегти|Додати додаток|Пошук...|Готово|мінімалістичний екран для omalauncher|Макет|Показати шапку|Показати час|Показати дату|Показати заряд|Формат часу|Вирівнювання|Вигляд|Шпалери та стиль|Відкрити ❯|Рядок стану|Жирний шрифт|Розмір тексту|Увімк.|Вимк.|Ліворуч|По центру|Праворуч|Мова|Шрифт не підтримується|JetBrains Mono не підтримує цю мову. Завантажити схожий шрифт чи використати системний?|Системний шрифт|Завантажити|Інтервал|Компактний|Звичайний|Просторий|Дуже просторий",
+    sv: "LÄGG TILL APP|sök|inställningar|+ app|Byt app|Byt namn|minarchy-inställningar|Ta bort från hem|Byt namn på app|Appnamn eller emoji|Avbryt|Spara|Lägg till app|Sök...|Klar|distraktionsfri hemskärm för omalauncher|Layout|Visa sidhuvud|Visa tid|Visa datum|Visa batteri|Tidsformat|Justering|Utseende|Bakgrund & stil|Öppna ❯|Statusfält|Fetstil|Textstorlek|På|Av|Vänster|Mitten|Höger|Språk|Typsnitt stöds inte|JetBrains Mono stöder inte detta språk. Ladda ner ett liknande typsnitt eller använda systemets?|Systemtypsnitt|Ladda ner|Mellanrum|Kompakt|Normal|Luftig|Mycket luftig",
+    id: "TAMBAH APLIKASI|cari|pengaturan|+ app|Ganti Aplikasi|Ubah Nama|pengaturan minarchy|Hapus dari beranda|Ubah Nama Aplikasi|Nama atau emoji|Batal|Simpan|Tambah Aplikasi|Cari...|Selesai|beranda bebas gangguan untuk omalauncher|Tata Letak|Tampilkan header|Tampilkan waktu|Tampilkan tanggal|Tampilkan baterai|Format waktu|Perataan aplikasi|Tampilan|Wallpaper & gaya tema|Buka ❯|Bilah status|Huruf tebal|Ukuran teks|Aktif|Nonaktif|Kiri|Tengah|Kanan|Bahasa|Font tidak didukung|JetBrains Mono tidak mendukung bahasa ini. Unduh font serupa atau gunakan font sistem?|Font sistem|Unduh|Jarak|Rapat|Normal|Renggang|Sangat renggang",
+    vi: "THÊM ỨNG DỤNG|tìm|cài đặt|+ thêm|Đổi ứng dụng|Đổi tên|cài đặt minarchy|Xóa khỏi màn hình|Đổi tên ứng dụng|Tên hoặc emoji|Hủy|Lưu|Thêm ứng dụng|Tìm...|Xong|màn hình chính tối giản cho omalauncher|Bố cục|Hiện đầu trang|Hiện giờ|Hiện ngày|Hiện pin|Định dạng giờ|Căn chỉnh|Giao diện|Hình nền & chủ đề|Mở ❯|Thanh trạng thái|Chữ đậm|Cỡ chữ|Bật|Tắt|Trái|Giữa|Phải|Ngôn ngữ|Không hỗ trợ phông chữ|JetBrains Mono không hỗ trợ ngôn ngữ này. Tải phông chữ tương tự hay dùng phông hệ thống?|Phông hệ thống|Tải xuống|Khoảng cách|Thu gọn|Bình thường|Rộng rãi|Rất rộng rãi",
+    el: "ΠΡΟΣΘΗΚΗ|αναζήτηση|ρυθμίσεις|+ εφαρμ.|Αλλαγή εφαρμογής|Μετονομασία|ρυθμίσεις minarchy|Αφαίρεση από αρχική|Μετονομασία|Όνομα ή emoji|Ακύρωση|Αποθήκευση|Προσθήκη εφαρμογής|Αναζήτηση...|Τέλος|αρχική χωρίς περισπασμούς για το omalauncher|Διάταξη|Εμφάνιση κεφαλίδας|Εμφάνιση ώρας|Εμφάνιση ημερομηνίας|Εμφάνιση μπαταρίας|Μορφή ώρας|Στοίχιση|Εμφάνιση|Ταπετσαρία & στυλ|Άνοιγμα ❯|Γραμμή κατάστασης|Έντονη γραφή|Μέγεθος κειμένου|Ναι|Όχι|Αριστερά|Κέντρο|Δεξιά|Γλώσσα|Μη υποστηριζόμενη γραμματοσειρά|Το JetBrains Mono δεν υποστηρίζει αυτή τη γλώσσα. Λήψη παρόμοιας γραμματοσειράς ή χρήση συστήματος;|Γραμματοσειρά συστήματος|Λήψη|Διάστιχο|Συμπαγές|Κανονικό|Ευρύχωρο|Πολύ ευρύχωρο",
+    ja: "アプリを追加|検索|設定|+ 追加|アプリを変更|名前を変更|minarchy 設定|ホームから削除|アプリ名を変更|名前または絵文字|キャンセル|保存|アプリを追加|検索...|完了|omalauncher 用のミニマルなホーム画面|レイアウト|ヘッダーを表示|時刻を表示|日付を表示|バッテリーを表示|時刻表示|アプリの配置|外観|壁紙とテーマスタイル|開く ❯|ステータスバー|太字フォント|文字サイズ|オン|オフ|左揃え|中央|右揃え|言語|フォント非対応|メインフォント(JetBrains Mono)はこの言語に対応していません。類似フォントをダウンロードしますか、それともシステム標準を使用しますか？|システム標準|ダウンロード|アプリの間隔|コンパクト|標準|広め|とても広め",
+    ko: "앱 추가|검색|설정|+ 앱|앱 변경|이름 변경|minarchy 설정|홈에서 제거|앱 이름 변경|앱 이름 또는 이모지|취소|저장|앱 추가|검색...|완료|omalauncher를 위한 미니멀 홈 화면|레이아웃|헤더 표시|시간 표시|날짜 표시|배터리 표시|시간 형식|앱 정렬|모양|배경화면 및 테마 스타일|열기 ❯|상태 표시줄|굵은 글꼴|글자 크기|켜짐|꺼짐|왼쪽|가운데|오른쪽|언어|기본 글꼴 미지원|기본 글꼴(JetBrains Mono)이 현재 언어를 지원하지 않습니다. 유사한 글꼴을 다운로드할까요, 아니면 시스템 글꼴을 사용할까요?|시스템 기본값|다운로드|앱 간격|좁게|보통|넓게|아주 넓게",
+    ar: "إضافة تطبيق|بحث|الإعدادات|+ تطبيق|تغيير التطبيق|إعادة تسمية|إعدادات minarchy|إزالة من الرئيسية|إعادة تسمية التطبيق|اسم أو رمز تعبيري|إلغاء|حفظ|إضافة تطبيق|بحث...|تم|شاشة رئيسية خالية من التشتيت لـ omalauncher|التخطيط|إظهار الرأس|إظهار الوقت|إظهار التاريخ|إظهار البطارية|تنسيق الوقت|محاذاة التطبيقات|المظهر|الخلفية ونمط السمة|فتح ❯|شريط الحالة|خط عريض|حجم النص|مفعل|متوقف|يسار|وسط|يمين|اللغة|الخط الأساسي غير مدعوم|خط JetBrains Mono لا يدعم هذه اللغة. هل تريد تنزيل خط مشابه أم استخدام خط النظام الافتراضي؟|خط النظام|تنزيل|تباعد التطبيقات|مضغوط|عادي|واسع|واسع جداً",
+    hi: "ऐप जोड़ें|खोजें|सेटिंग्स|+ ऐप|ऐप बदलें|नाम बदलें|minarchy सेटिंग्स|होम से हटाएं|ऐप का नाम बदलें|ऐप का नाम या इमोजी|रद्द करें|सहेजें|ऐप जोड़ें|खोजें...|पूर्ण|omalauncher के लिए ध्यान-भंग मुक्त होम स्क्रीन|लेआउट|हेडर दिखाएं|समय दिखाएं|तारीख दिखाएं|बैटरी दिखाएं|समय प्रारूप|ऐप संरेखण|दिखावट|वॉलपेपर और थीम शैली|खोलें ❯|स्टेटस बार|बोल्ड फ़ॉन्ट|टेक्स्ट का आकार|चालू|बंद|बाएं|बीच में|दाएं|भाषा|प्राथमिक फ़ॉन्ट समर्थित नहीं है|JetBrains Mono इस भाषा का समर्थन नहीं करता है। क्या समान फ़ॉन्ट डाउनलोड करें या सिस्टम डिफ़ॉल्ट का उपयोग करें?|सिस्टम डिफ़ॉल्ट|डाउनलोड करें|ऐप रिक्ति|संक्षिप्त|सामान्य|खुला|अति खुला"
   }
-  let t = i18n[activeLang] ?? i18n.en
+  let t = split(i18n[activeLang] ?? i18n.en, "|")
 
   // Alternative fonts for scripts not covered by JetBrains Mono (only downloaded if user selects Download)
   let altFontUrls = {
@@ -94,21 +94,33 @@ face "minarchy" {
   let calApp = (apps ?? []).find(a => a.profile == null && (contains(["com.google.android.calendar", "com.samsung.android.calendar", "com.android.calendar", "org.fossify.calendar", "ws.xsoh.etar"], a.package) || contains(lower(a.name), "calendar")))
 
   let wide = (tileWidth ?? 0) > (tileHeight ?? 1)
-  let clockRoom = wide ? ((tileWidth ?? 360) - 136) / 2 : (tileWidth ?? 360) - 48
+  let clockRoom = wide ? ((tileWidth ?? 360) - 136) / 2 : (tileWidth ?? 360) - 64
 
-  let phoneApp = (apps ?? []).find(a => a.profile == null && contains(["com.google.android.dialer", "com.samsung.android.dialer", "com.android.dialer", "org.fossify.phone"], a.package))
-  let msgsApp = (apps ?? []).find(a => a.profile == null && contains(["com.google.android.apps.messaging", "com.samsung.android.messaging", "com.android.mms", "com.android.messaging", "org.fossify.messages"], a.package))
-  let topApps = values(groupBy((apps ?? []).filter(a => (!a.system || a.score > 0) && a.package != phoneApp.package && a.package != msgsApp.package).sortBy(a => -a.score), a => a.name)).map(g => g[0].key)
   let appsLoaded = len(apps ?? []) > 0
-  let defaultSlots = ([phoneApp.key, msgsApp.key].filter(k => k != null) + topApps + ["slot:1", "slot:2", "slot:3", "slot:4", "slot:5", "slot:6"]).take(6)
+  let appsByPkg = groupBy(apps ?? [], a => a.package)
+  let phoneApp = slots == null ? (apps ?? []).find(a => a.profile == null && contains(["com.google.android.dialer", "com.samsung.android.dialer", "com.android.dialer", "org.fossify.phone"], a.package)) : null
+  let msgsApp = slots == null ? (apps ?? []).find(a => a.profile == null && contains(["com.google.android.apps.messaging", "com.samsung.android.messaging", "com.android.mms", "com.android.messaging", "org.fossify.messages"], a.package)) : null
+  let topApps = slots == null ? values(groupBy((apps ?? []).filter(a => (!a.system || a.score > 0) && a.package != phoneApp.package && a.package != msgsApp.package).sortBy(a => -a.score), a => a.name)).map(g => g[0].key) : []
+  let defaultSlots = slots == null ? ([phoneApp.key, msgsApp.key].filter(k => k != null) + topApps + ["slot:1", "slot:2", "slot:3", "slot:4", "slot:5", "slot:6"]).take(6) : []
   let activeSlots = (slots != null ? slots : (appsLoaded ? defaultSlots : [])).take(12)
 
+  let slotPkgs = activeSlots.map(k => split(split(k ?? "", "/")[0], "@")[0])
+  let slotApps = activeSlots.map((k, i) =>
+    (appsByPkg[slotPkgs[i]] ?? []).find(a => a.key == k || a.package == k)
+      ?? (appsByPkg[slotPkgs[i]] ?? []).find(a => contains(k ?? "", "@work") ? contains(a.key, "@work") : (contains(k ?? "", "@clone") ? contains(a.key, "@clone") : (contains(k ?? "", "@") ? contains(a.key, "@") : !contains(a.key, "@"))))
+      ?? (appsByPkg[slotPkgs[i]] ?? [])[0]
+  )
+  let slotLabels = activeSlots.map((k, i) =>
+    slotApps[i] != null
+      ? ((renames ?? {})[k] ?? (renames ?? {})[slotApps[i].key] ?? slotApps[i].name)
+      : (!appsLoaded && contains(k ?? "", ".") ? ((renames ?? {})[k] ?? (slotNames ?? {})[k] ?? "…") : t[0])
+  )
+  let notifByKey = n.available ? groupBy(n.items ?? [], item => "${item.package}|${item.profile ?? ""}") : {}
+
   on apps first {
-    if len(apps ?? []) > 0 {
-      let nextNames = reduce(activeSlots, (acc, k) =>
-        (apps.find(a => a.key == k || a.package == k) ?? apps.find(a => a.package == split(k ?? "", "/")[0] && (contains(k, "@") ? contains(a.key, "@") : !contains(a.key, "@"))) ?? apps.find(a => a.package == split(k ?? "", "/")[0])) != null
-          ? set(acc, k, (apps.find(a => a.key == k || a.package == k) ?? apps.find(a => a.package == split(k ?? "", "/")[0] && (contains(k, "@") ? contains(a.key, "@") : !contains(a.key, "@"))) ?? apps.find(a => a.package == split(k ?? "", "/")[0])).name)
-          : acc,
+    if appsLoaded {
+      let nextNames = reduce(activeSlots, (acc, k, i) =>
+        slotApps[i] != null ? set(acc, k, slotApps[i].name) : acc,
         {}
       )
       if toJson(nextNames) != toJson(slotNames ?? {}) {
@@ -117,7 +129,7 @@ face "minarchy" {
     }
   }
 
-  let allApps = (apps ?? []).filter(a => a.name != null && a.name != "").sortBy(a => lower(a.name))
+  let allApps = pickerSlot != null ? (apps ?? []).filter(a => a.name != null && a.name != "").sortBy(a => lower(a.name)) : []
   let pickerApps = trim(search) != "" ? rank(allApps, search) : allApps
 
   let textAlignment = appAlignment == "Center" ? "center" : (appAlignment == "Right" ? "end" : "start")
@@ -126,14 +138,14 @@ face "minarchy" {
   let spacingLabel = appSpacing == "Compact" ? t[40] : (appSpacing == "Spacious" ? t[42] : (appSpacing == "Extra Spacious" ? t[43] : t[41]))
   let appWeight = boldFont ? 700 : 400
   let appSize = round(26 * textSize)
-  let clockText = clockFormat == "24-hour" ? fmtTime(now, "HH:mm", null, localeArg) : (clockFormat == "12-hour" ? fmtTime(now, "h:mm", null, localeArg) : fmtTime(now, "h:mm a", null, localeArg))
+  let clockText = (clockFormat == "24-hour" ? fmtTime(now, "HH:mm", null, localeArg) : (clockFormat == "12-hour" ? fmtTime(now, "h:mm", null, localeArg) : fmtTime(now, "h:mm a", null, localeArg))) ?? "00:00"
   let cjkClockExtra = clockFormat != "24-hour" && clockFormat != "12-hour" && contains(["zh", "ja", "ko"], activeLang) ? 2 : 0
   let clockUnits = max(5, len(clockText) + cjkClockExtra)
   let clockSize = min(round(76 * textSize), floor(clockRoom / (clockUnits * 0.64)))
   let subLine = (showDate ? fmtTime(now, "EEE, d MMM", null, localeArg) : "") + (showDate && showBattery && bat != null ? ", " : "") + (showBattery && bat != null ? "${bat.level}%" : "")
   let headerVisible = showHeader && (showTime || subLine != "")
-  let headerH = headerVisible ? (showTime ? round(clockSize * 1.32) : 0) + (subLine != "" ? round(20 * textSize) : 0) + 36 : 0
-  let availH = max(120, (tileHeight ?? 800) - (wide ? 128 : 196 + headerH))
+  let headerH = headerVisible ? (showTime ? round(clockSize * 1.32) : 0) + (subLine != "" ? round(20 * textSize) : 0) + 12 : 0
+  let availH = max(120, (tileHeight ?? 800) - (screenInset ?? 0) - (wide ? 128 : 184 + headerH))
   let slotsH = len(activeSlots) * (round(34 * textSize) + (appSpacingPad * 2))
   let maxScroll = max(0, slotsH - availH)
   let needsScroll = maxScroll > 16
@@ -179,7 +191,7 @@ face "minarchy" {
           color: alpha(foreground, 0.9)
           maxLines: 1
           align: textAlignment
-          padding: [2, 0]
+          padding: [0, 2]
           onTap: {
             if showDate {
               if calApp != null {
@@ -195,12 +207,9 @@ face "minarchy" {
   }
 
   component SlotItem(slotKey, i) {
-    let slotPkg = split(slotKey ?? "", "/")[0]
-    let itemApp = (apps ?? []).find(a => a.key == slotKey || a.package == slotKey) ?? (apps ?? []).find(a => a.package == slotPkg && (contains(slotKey, "@") ? contains(a.key, "@") : !contains(a.key, "@"))) ?? (apps ?? []).find(a => a.package == slotPkg)
-    let badge = n.available && itemApp != null ? len(n.items.filter(nItem => nItem.package == itemApp.package)) : 0
-    let cachedName = !appsLoaded ? ((slotNames ?? {})[slotKey] ?? (contains(slotKey, ".") ? "…" : t[0])) : null
-    let defaultName = itemApp != null ? itemApp.name : (cachedName ?? t[0])
-    let label = (renames ?? {})[slotKey] ?? ((itemApp != null && (renames ?? {})[itemApp.key] != null) ? (renames ?? {})[itemApp.key] : defaultName)
+    let itemApp = slotApps[i]
+    let badge = itemApp != null ? len(notifByKey["${itemApp.package}|${itemApp.profile ?? ""}"] ?? []) : 0
+    let label = slotLabels[i]
 
     Text {
       spans: [label, badge > 0 ? {text: "  ${badge}", color: accent, fontSize: 15, fontWeight: 400} : ""]
@@ -215,8 +224,8 @@ face "minarchy" {
       onTap: {
         if itemApp != null {
           androidApp(itemApp.key)
-        } else if contains(slotKey, ".") {
-          androidApp(contains(slotKey, "@") ? slotKey : slotPkg)
+        } else if !appsLoaded && contains(slotKey ?? "", ".") {
+          androidApp(contains(slotKey ?? "", "@") ? slotKey : slotPkgs[i])
         } else {
           haptic()
           pickerSlot = i
@@ -234,7 +243,6 @@ face "minarchy" {
   component Apps() {
     Column {
       weight: 1
-      scroll: needsScroll
       justify: needsScroll ? "start" : "center"
       gap: 0
       fill: width
@@ -269,7 +277,7 @@ face "minarchy" {
             if pullDrawer > 0 && vy < -250 {
               launcher("drawer")
             } else if pullDrawer < 0 && abs(vy) > 200 {
-              scrollY = clamp(scrollY - vy * 0.12, 0, maxScroll)
+              scrollY = clamp(curY - vy * 0.12, 0, maxScroll)
             }
             pullDrawer = 0
           }
@@ -380,13 +388,13 @@ face "minarchy" {
   // Action sheet for long-press on an app slot
   component ActionSheet() {
     let targetKey = activeSlots[actionSlot]
-    let targetPkg = split(targetKey ?? "", "/")[0]
-    let itemApp = (apps ?? []).find(a => a.key == targetKey || a.package == targetKey) ?? (apps ?? []).find(a => a.package == targetPkg && (contains(targetKey, "@") ? contains(a.key, "@") : !contains(a.key, "@"))) ?? (apps ?? []).find(a => a.package == targetPkg)
-    let cachedName = !appsLoaded ? ((slotNames ?? {})[targetKey] ?? (contains(targetKey, ".") ? "…" : t[0])) : null
-    let targetName = (renames ?? {})[targetKey] ?? ((itemApp != null && (renames ?? {})[itemApp.key] != null) ? (renames ?? {})[itemApp.key] : (itemApp != null ? itemApp.name : (cachedName ?? t[0])))
+    let itemApp = slotApps[actionSlot]
+    let targetName = slotLabels[actionSlot] ?? t[0]
+    let initialRename = (renames ?? {})[targetKey] ?? (itemApp != null ? ((renames ?? {})[itemApp.key] ?? itemApp.name) : ((slotNames ?? {})[targetKey] ?? ""))
     Column {
       fill: true
       padding: wide ? [40, 24] : [24, 20]
+      ripple: false
       onTap: actionSlot = null
       Spacer { weight: 1 }
       Column {
@@ -398,36 +406,39 @@ face "minarchy" {
         radius: 16 * corners
         padding: [16, 20]
         gap: 4
+        ripple: false
+        onTap: actionSlot = actionSlot
         Row {
           fill: width
           align: center
-          padding: [0, 4, 8, 4]
-          Text { text: targetName; fontSize: 18; fontWeight: 500 }
-          Spacer { weight: 1 }
-          Text { text: "✕"; fontSize: 16; color: muted; padding: [4, 8]; onTap: actionSlot = null }
+          padding: [4, 0, 4, 8]
+          Text { text: targetName; fontSize: 18; fontWeight: 500; maxLines: 1; weight: 1 }
+          Text { text: "✕"; fontSize: 16; color: muted; padding: [10, 8]; onTap: actionSlot = null }
         }
         Sep { }
         Text {
           text: t[4]
           fontSize: 16
           fill: width
-          padding: [14, 4]
+          padding: [4, 14]
           onTap: {
             pickerSlot = actionSlot
             actionSlot = null
             search = ""
           }
         }
-        Sep { }
-        Text {
-          text: t[5]
-          fontSize: 16
-          fill: width
-          padding: [14, 4]
-          onTap: {
-            renamingSlot = actionSlot
-            actionSlot = null
-            renameText = targetName
+        if itemApp != null || (!appsLoaded && contains(targetKey ?? "", ".")) {
+          Sep { }
+          Text {
+            text: t[5]
+            fontSize: 16
+            fill: width
+            padding: [4, 14]
+            onTap: {
+              renameText = initialRename
+              renamingSlot = actionSlot
+              actionSlot = null
+            }
           }
         }
         Sep { }
@@ -435,7 +446,7 @@ face "minarchy" {
           text: t[6]
           fontSize: 16
           fill: width
-          padding: [14, 4]
+          padding: [4, 14]
           onTap: {
             actionSlot = null
             haptic()
@@ -449,7 +460,7 @@ face "minarchy" {
           fontSize: 16
           color: red
           fill: width
-          padding: [14, 4]
+          padding: [4, 14]
           onTap: {
             slots = remove(activeSlots, actionSlot)
             actionSlot = null
@@ -462,11 +473,17 @@ face "minarchy" {
 
   // Inline rename dialog
   component RenameModal() {
-    let targetKey = activeSlots[renamingSlot ?? 0]
+    let targetKey = activeSlots[renamingSlot]
+    let itemApp = slotApps[renamingSlot]
     let trimmed = trim(renameText)
     Column {
       fill: true
       padding: wide ? [40, 24] : [36, 24]
+      ripple: false
+      onTap: {
+        renamingSlot = null
+        renameText = ""
+      }
       Spacer { weight: 1 }
       Column {
         fill: width
@@ -476,6 +493,8 @@ face "minarchy" {
         radius: 16 * corners
         padding: [20, 20]
         gap: 14
+        ripple: false
+        onTap: renamingSlot = renamingSlot
         Text { text: t[8]; fontSize: 18 }
         Input {
           text: renameText
@@ -487,8 +506,10 @@ face "minarchy" {
           radius: 8 * corners
           onChange: renameText = value
           onSubmit: {
-            if renamingSlot != null {
-              renames = trimmed != "" ? set(renames ?? {}, targetKey, trimmed) : remove(renames ?? {}, targetKey)
+            let val = trim(value)
+            if targetKey != null {
+              let cleared = itemApp != null && itemApp.key != targetKey ? remove(remove(renames ?? {}, targetKey), itemApp.key) : remove(renames ?? {}, targetKey)
+              renames = val != "" ? set(renames ?? {}, targetKey, val) : cleared
             }
             renamingSlot = null
             renameText = ""
@@ -511,11 +532,13 @@ face "minarchy" {
           Text {
             text: t[11]
             fontSize: 14
+            fontWeight: 600
             color: accent
             padding: [6, 10]
             onTap: {
-              if renamingSlot != null {
-                renames = trimmed != "" ? set(renames ?? {}, targetKey, trimmed) : remove(renames ?? {}, targetKey)
+              if targetKey != null {
+                let cleared = itemApp != null && itemApp.key != targetKey ? remove(remove(renames ?? {}, targetKey), itemApp.key) : remove(renames ?? {}, targetKey)
+                renames = trimmed != "" ? set(renames ?? {}, targetKey, trimmed) : cleared
               }
               renamingSlot = null
               renameText = ""
@@ -538,8 +561,8 @@ face "minarchy" {
       Row {
         fill: width
         align: center
-        Text { text: pickerSlot == -1 ? t[12] : t[4]; fontSize: 24; fontWeight: 300; letterSpacing: -0.5 }
-        Spacer { weight: 1 }
+        gap: 8
+        Text { text: pickerSlot == -1 ? t[12] : t[4]; fontSize: 24; fontWeight: 300; letterSpacing: -0.5; maxLines: 1; weight: 1 }
         Text {
           text: t[10]
           fontSize: 13
@@ -558,7 +581,7 @@ face "minarchy" {
           fontSize: 14
           letterSpacing: 1
           color: red
-          padding: [4, 0]
+          padding: [0, 6]
           onTap: {
             slots = remove(activeSlots, pickerSlot)
             pickerSlot = null
@@ -588,7 +611,7 @@ face "minarchy" {
             fontWeight: 300
             letterSpacing: -0.5
             fill: width
-            padding: [8, 4]
+            padding: [4, 8]
             onTap: {
               slots = pickerSlot == -1 ? activeSlots + [a.key] : set(activeSlots, pickerSlot, a.key)
               slotNames = set(slotNames ?? {}, a.key, a.name)
@@ -606,9 +629,9 @@ face "minarchy" {
     Row {
       fill: width
       align: center
-      padding: sub ? [28, 6, 12, 6] : [12, 6]
-      Text { text: label; fontSize: sub ? 15 : 16; color: sub ? alpha(foreground, 0.85) : foreground }
-      Spacer { weight: 1 }
+      gap: 12
+      padding: sub ? [28, 10, 12, 10] : [12, 10]
+      Text { text: label; fontSize: sub ? 15 : 16; color: sub ? alpha(foreground, 0.85) : foreground; weight: 1 }
       Text { text: valueText; fontSize: sub ? 15 : 16; fontWeight: 600; color: active ? foreground : muted }
     }
   }
@@ -619,14 +642,14 @@ face "minarchy" {
       fill: true
       scroll: !showLangDropdown
       gap: 16
-      padding: wide ? [36, 40] : [24, 20]
+      padding: wide ? [40, 20] : [24, 20]
 
       Row {
         fill: width
         align: center
+        gap: 8
         padding: [8, 4]
-        Text { text: t[6]; fontSize: 22; fontWeight: 500 }
-        Spacer { weight: 1 }
+        Text { text: t[6]; fontSize: 22; fontWeight: 500; maxLines: 1; weight: 1 }
         Text {
           text: t[14]
           fontSize: 16
@@ -655,7 +678,7 @@ face "minarchy" {
           Text { text: t[15]; font: activeFont; fontSize: 12; color: muted }
         }
 
-        // Card 2: Home screen Card
+        // Card 2: Layout Card
         Column {
           fill: width
           background: alpha(surface, 0.45)
@@ -665,7 +688,7 @@ face "minarchy" {
           padding: [16, 20]
           gap: 2
 
-          Text { text: t[16]; fontSize: 24; padding: [4, 0, 12, 0] }
+          Text { text: t[16]; fontSize: 24; padding: [12, 4, 12, 12] }
 
           Box {
             onTap: {
@@ -725,7 +748,7 @@ face "minarchy" {
         padding: [16, 20]
         gap: 2
 
-        Text { text: t[23]; fontSize: 24; padding: [4, 0, 12, 0] }
+        Text { text: t[23]; fontSize: 24; padding: [12, 4, 12, 12] }
 
         Box {
           onTap: {

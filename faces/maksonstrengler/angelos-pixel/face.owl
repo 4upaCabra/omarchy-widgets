@@ -22,7 +22,7 @@
 // SOFTWARE.
 
 face "AngelOS Pixel" {
-  meta { owl: 24; description: "Pixel-art home screen with day and night wallpapers, a searchable app launcher, system meters, media controls, and optional synced lyrics via LRCLIB."; version: "1.0"; license: "MIT"; category: "home" }
+  meta { owl: 24; description: "Pixel-art home screen with day and night wallpapers, a searchable app launcher, system meters, media controls, and optional synced lyrics via LRCLIB."; version: "1.1"; license: "MIT"; category: "home" }
   page: 0
   padding: 0
   edge: true
@@ -39,7 +39,7 @@ face "AngelOS Pixel" {
   state lyricFraction = 0
   state flashUntil = 0
 
-  fps: showLyrics && player.playing && len(cues) > 0 && !wide ? (modes.saver ? 12 : 24) : (modes.saver ? 5 : 12)
+  fps: showLyrics && player.playing && len(cues) > 0 && !wide ? (modes.saver ? 12 : 24) : animating ? 12 : 0
 
   source now = clock every 1s
   source modes = android.modes
@@ -73,6 +73,7 @@ face "AngelOS Pixel" {
   let wide = tileWidth > tileHeight
   let hour = num(fmtTime(now, "H"))
   let night = hour < 7 || hour >= 19
+  let animating = motion && !modes.saver && ((menu == "" && !wide && (night || scene == "principality")) || now < flashUntil)
   let wallpapers = {
     principality: {day: principalityDay, night: principalityNight},
     angel: {day: angelDay, night: angelNight},

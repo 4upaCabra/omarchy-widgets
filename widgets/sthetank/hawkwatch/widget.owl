@@ -3,7 +3,7 @@
 widget "hawkwatch" {
   meta {
     description: "Real-time Seattle Seahawks dashboard: live score, live betting odds, ESPN win probability, stats, schedule, NFC West standings, and breaking news"
-    version: "1.7.1"
+    version: "2.0"
     license: "MIT"
     category: "sport"
     owl: 19
@@ -11,7 +11,7 @@ widget "hawkwatch" {
 
 
   size: 6x4
-  minSize: 3x3
+  minSize: 3x2
   padding: [10, 8]
 
   source now = clock every 1m
@@ -23,6 +23,7 @@ widget "hawkwatch" {
   source espnNews = http("https://site.api.espn.com/apis/site/v2/sports/football/nfl/news?team=26") every 1h json timeout 20s
   source foxRss = http("https://api.foxsports.com/v2/content/optimized-rss?partnerKey=MB0Wehpmuj2lUhuRhQaafhBjAJqaPU244mlTDK1i&size=15&tags=seattle-seahawks") every 1h timeout 20s status
   source fgRss = http("https://www.fieldgulls.com/rss/current.xml") every 1h timeout 20s
+  source draftRss = http("https://news.google.com/rss/search?q=%22Seattle+Seahawks%22+draft+OR+%22free+agency%22&hl=en-US&gl=US&ceid=US:en") every 1h timeout 20s status
 
   state tab = "score"
   state screenTab = "game"
@@ -49,25 +50,50 @@ widget "hawkwatch" {
   let recordStr = teamInfo.recordSummary ?? "–"
   let standingStr = teamInfo.standingSummary ?? "Seattle Seahawks"
 
-  // Season schedule & history
-  let schedEvents = schedule.events ?? []
+  // Standings & playoff qualification (activated only when clinched or active postseason)
+  let nfcEntries = standings.children[1].standings.entries ?? []
+  let afcEntries = standings.children[0].standings.entries ?? []
+  let allNflEntries = flatten([afcEntries, nfcEntries])
+  let nfcWest = allNflEntries.filter(e => e.team.abbreviation == 'SF' || e.team.abbreviation == 'SEA' || e.team.abbreviation == 'LAR' || e.team.abbreviation == 'ARI')
+  let teamStandEntry = allNflEntries.find(e => (e.team.abbreviation ?? '') == 'SEA')
+  let teamClincher = lower((teamStandEntry.stats.find(s => s.name == 'clincher') ?? {}).displayValue ?? '')
+  let teamPlayoffSeed = num((teamStandEntry.stats.find(s => s.name == 'playoffSeed') ?? {}).value, 99)
+  let nflClinchedPlayoffs = teamClincher == 'x' || teamClincher == 'y' || teamClincher == 'z' || teamClincher == '*'
+  let nflEliminated = teamClincher == 'e'
+
+  // Season schedule & history (+ conditional postseason schedule only when clinched or active)
+  let regSchedEvents = schedule.events ?? []
+  let regPastGames = regSchedEvents.filter(e => e.competitions[0].status.type.state == 'post')
+  let regFutureGames = regSchedEvents.filter(e => e.competitions[0].status.type.state == 'pre')
+  let nflRegDoneInPlayoffs = len(regPastGames) >= 17 && len(regFutureGames) == 0 && teamPlayoffSeed <= 7 && !nflEliminated
+  let nflInPlayoffs = nflClinchedPlayoffs || nflRegDoneInPlayoffs || (schedule.season.type ?? 2) == 3
+  source postSchedule = http(nflInPlayoffs ? "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/sea/schedule?seasontype=3" : null) every 1h json timeout 20s
+  let postSchedEvents = postSchedule.events ?? []
+  let schedEvents = flatten([regSchedEvents, postSchedEvents.filter(e => !any(regSchedEvents, r => str(r.id ?? '') == str(e.id ?? '')))])
   let pastGames = schedEvents.filter(e => e.competitions[0].status.type.state == 'post')
   let lastGame = last(pastGames)
   let futureGames = schedEvents.filter(e => e.competitions[0].status.type.state == 'pre')
   let nextSchedGame = first(futureGames)
   let liveSchedGames = schedEvents.filter(e => e.competitions[0].status.type.state == 'in')
 
-  // Smart game-window polling (1m during game window, 30m idle)
+  // Smart game-window polling (1m during game window, 30m idle, 6h offseason)
   let nextSchedTs = parseTime(nextSchedGame.date)
   let lastSchedTs = parseTime(lastGame.date)
-  let isGameWindow = len(liveSchedGames) > 0 || (nextSchedTs != null && now >= nextSchedTs - 900 && now <= nextSchedTs + 18000) || (lastSchedTs != null && now >= lastSchedTs && now <= lastSchedTs + 18000)
+  let isGameWindow = len(liveSchedGames) > 0 || (nextSchedTs != null && now >= nextSchedTs - 900 && now <= nextSchedTs + 18000)
   source scoreboardLive = http(isGameWindow ? "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard" : null) every 15s json timeout 20s
-  source scoreboardIdle = http(!isGameWindow ? "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard" : null) every 30m json timeout 20s
-  let scoreboard = (isGameWindow ? scoreboardLive : scoreboardIdle) ?? scoreboardLive ?? scoreboardIdle
+  let lastIsPostseason = lastGame != null && ((lastGame.seasonType.type ?? 2) == 3 || (lastGame.season.type ?? 2) == 3 || any(postSchedEvents, e => str(e.id ?? '') == str(lastGame.id ?? '')))
+  let lastWon = lastGame != null && (lastGame.competitions[0].competitors ?? []).find(c => (c.team.abbreviation ?? '') == 'SEA').winner == true
+  let lastIsSuperBowl = contains(lower(lastGame.week.text ?? ''), 'super bowl') || contains(lower(lastGame.competitions[0].notes[0].headline ?? ''), 'super bowl')
+  let schedOffseasonCheck = (schedule.season.type ?? 2) >= 2 && len(pastGames) > 0 && nextSchedGame == null && len(liveSchedGames) == 0 && (lastSchedTs == null || (now - lastSchedTs) >= 86400)
+  let isWaitingPostseason = schedOffseasonCheck && (lastIsPostseason ? (lastWon && !lastIsSuperBowl) : nflInPlayoffs)
+  let isOffseason = schedOffseasonCheck && !isWaitingPostseason
+  source scoreboardIdle = http(!isGameWindow && !isOffseason ? "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard" : null) every 30m json timeout 20s
+  source scoreboardOffseason = http(!isGameWindow && isOffseason ? "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard" : null) every 6h json timeout 20s
+  let scoreboard = (isGameWindow ? scoreboardLive : (isOffseason ? scoreboardOffseason : scoreboardIdle)) ?? scoreboardLive ?? scoreboardIdle ?? scoreboardOffseason
 
   // Live scoreboard
   let sbEvents = scoreboard.events ?? []
-  let sbSeaGame = sbEvents.find(e => contains(e.shortName ?? '', 'SEA'))
+  let sbSeaGame = sbEvents.find(e => any(e.competitions[0].competitors ?? [], c => str(c.team.id ?? '') == '26' || (c.team.abbreviation ?? '') == 'SEA'))
   let isSbLive = sbSeaGame != null && sbSeaGame.competitions[0].status.type.state == 'in'
   let isSbFinal = sbSeaGame != null && sbSeaGame.competitions[0].status.type.state == 'post'
 
@@ -79,6 +105,7 @@ widget "hawkwatch" {
   let recentFinalId = recentFinalCandidate != null && recentFinalCandidate.id != null ? str(recentFinalCandidate.id) : ""
   let isFinalSkipped = recentFinalId != "" && skippedFinalId == recentFinalId
   let canSkipFinal = showRecentFinal && !isFinalSkipped && nextSchedGame != null
+  let canUndoSkip = showRecentFinal && isFinalSkipped
   let featuredGame = liveGame ?? (showRecentFinal && !isFinalSkipped ? recentFinalCandidate : null) ?? nextSchedGame ?? lastGame ?? sbSeaGame
   let prevGame = lastGame
 
@@ -129,16 +156,10 @@ widget "hawkwatch" {
     url: ld.leaders[0].athlete.links[0].href ?? ""
   })).filter(x => x.name != "–" && x.line != "")
 
-  // NFC & AFC Standings for 32 team records lookup
-  let nfcEntries = standings.children[1].standings.entries ?? []
-  let afcEntries = standings.children[0].standings.entries ?? []
-  let allNflEntries = flatten([afcEntries, nfcEntries])
-  let nfcWest = nfcEntries.filter(e => e.team.abbreviation == 'SF' || e.team.abbreviation == 'SEA' || e.team.abbreviation == 'LAR' || e.team.abbreviation == 'ARI')
-
   // Featured game telemetry
   let fgComp = featuredGame.competitions[0]
-  let fgAway = fgComp.competitors.filter(t => t.homeAway == 'away')[0] ?? fgComp.competitors[1]
-  let fgHome = fgComp.competitors.filter(t => t.homeAway == 'home')[0] ?? fgComp.competitors[0]
+  let fgAway = (fgComp.competitors ?? []).filter(t => t.homeAway == 'away')[0] ?? fgComp.competitors[1]
+  let fgHome = (fgComp.competitors ?? []).filter(t => t.homeAway == 'home')[0] ?? fgComp.competitors[0]
   let fgIsHome = (fgHome.team.abbreviation ?? fgHome.team ?? '') == 'SEA'
   let fgSea = fgIsHome ? fgHome : fgAway
   let fgOpp = fgIsHome ? fgAway : fgHome
@@ -164,12 +185,18 @@ widget "hawkwatch" {
   let fgIsFinal = fgState == 'post'
   let fgIsPre = fgState == 'pre'
 
+  let fgIsPostseason = (featuredGame.seasonType.type ?? 2) == 3 || (featuredGame.season.type ?? 2) == 3
+  let fgPostLabel = fgComp.notes[0].headline ?? featuredGame.week.text ?? "PLAYOFFS"
   let fgWeekNum = featuredGame.week.number ?? scoreboard.week.number
   let fgDate = parseTime(featuredGame.date)
   let fgKickDate = fgDate != null ? fmtTime(fgDate, "EEE, M/d") : 'Upcoming'
+  let fgSecsUntil = fgIsPre && fgDate != null ? fgDate - now : 0
+  let fgCountdown = fgSecsUntil > 300 ? (fgSecsUntil >= 86400 ? "In ${int(floor(fgSecsUntil / 86400))}d ${int(floor((fgSecsUntil % 86400) / 3600))}h" : "In ${int(floor(fgSecsUntil / 3600))}h ${int(floor((fgSecsUntil % 3600) / 60))}m") : ""
   let fgKickTime = fgDate != null ? fmtTime(fgDate, "h:mm a") : (fgComp.status.type.shortDetail ?? 'Scheduled')
-  let fgStatusText = fgIsLive ? "${fgComp.status.displayClock} Q${fgComp.status.period}" : (fgIsFinal ? (fgComp.status.type.shortDetail ?? "Final") : "${fgKickDate} • ${fgKickTime}")
-  let fgVenue = fgComp.venue.fullName ?? 'Lumen Field'
+  let fgStatusName = fgComp.status.type.name ?? ''
+  let fgPeriod = fgComp.status.period ?? 0
+  let fgStatusText = fgIsLive ? (fgStatusName == 'STATUS_HALFTIME' ? "Halftime" : (fgStatusName == 'STATUS_END_PERIOD' ? (fgComp.status.type.shortDetail ?? "End Q${fgPeriod}") : (fgPeriod > 4 ? "${fgComp.status.displayClock} ${fgPeriod == 5 ? 'OT' : "${fgPeriod - 4}OT"}" : "${fgComp.status.displayClock} Q${fgPeriod}"))) : (fgIsFinal ? (fgComp.status.type.shortDetail ?? "Final") : "${fgKickDate} • ${fgKickTime}")
+  let fgVenue = fgComp.venue.fullName ?? (fgIsHome ? 'Lumen Field' : '')
 
   let fgBcList = fgComp.broadcasts ?? []
   let fgBcNames = fgBcList[0].names ?? []
@@ -190,12 +217,12 @@ widget "hawkwatch" {
   let fgId = featuredGame.id != null ? str(featuredGame.id) : ""
   let espnCore = "https://sports.core.api.espn.com/v2/sports/football/leagues/nfl"
   source liveOdds = http(fgIsLive && fgId != "" ? "${espnCore}/events/${enc(fgId)}/competitions/${enc(fgId)}/odds" : null) every 20s json timeout 15s status
-  source preOdds = http(!fgIsLive && fgId != "" ? "${espnCore}/events/${enc(fgId)}/competitions/${enc(fgId)}/odds" : null) every 1h json timeout 15s status
-  source gamePredictor = http(fgId != "" ? "${espnCore}/events/${enc(fgId)}/competitions/${enc(fgId)}/predictor" : null) every 1h json timeout 15s status
+  source preOdds = http(!fgIsLive && !isOffseason && fgId != "" ? "${espnCore}/events/${enc(fgId)}/competitions/${enc(fgId)}/odds" : null) every 1h json timeout 15s status
+  source gamePredictor = http(!isOffseason && fgId != "" ? "${espnCore}/events/${enc(fgId)}/competitions/${enc(fgId)}/predictor" : null) every 1h json timeout 15s status
   source liveSummary = http(fgIsLive && fgId != "" ? "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=${enc(fgId)}" : null) every 2m json timeout 20s status
-  source finalSummary = http(fgIsFinal && fgId != "" ? "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=${enc(fgId)}" : null) every 1h json timeout 20s status
-  let gameSummary = fgIsLive ? liveSummary : (finalSummary ?? liveSummary)
-  let gsTeamEntry = (gameSummary != null && gameSummary.ok ? gameSummary.out.leaders : []) .find(t => str(t.team.id ?? "") == "26")
+  source finalSummary = http(fgIsFinal && !isOffseason && fgId != "" ? "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=${enc(fgId)}" : null) every 1h json timeout 20s status
+  let gameSummary = fgIsLive ? liveSummary : (finalSummary != null && finalSummary.ok ? finalSummary : liveSummary)
+  let gsTeamEntry = ((gameSummary != null && gameSummary.ok ? gameSummary.out.leaders : null) ?? []).find(t => str(t.team.id ?? "") == "26")
   let gsLeaders = (gsTeamEntry.leaders ?? []).map(ld => ({
     cat: replace(ld.shortDisplayName ?? ld.displayName ?? "", " Yards", ""),
     name: ld.leaders[0].athlete.displayName ?? "–",
@@ -219,7 +246,7 @@ widget "hawkwatch" {
   let teamLeaders = showingGameLeaders ? gameLeaders : seasonLeaders
   let leadersLabel = showingGameLeaders ? "THIS GAME LEADERS" : "SEASON LEADERS"
 
-  let gameOdds = fgIsLive ? (liveOdds ?? preOdds) : preOdds
+  let gameOdds = fgIsLive ? (liveOdds != null && liveOdds.ok ? liveOdds : preOdds) : preOdds
   let oddsItems = (gameOdds != null && gameOdds.ok ? gameOdds.out.items : null) ?? []
   let liveOddsItem = oddsItems.find(o => str(o.provider.id ?? "") == "200" || contains(lower(o.provider.name ?? ""), "live"))
   let preOddsItem = oddsItems.find(o => str(o.provider.id ?? "") == "100") ?? oddsItems.find(o => str(o.provider.id ?? "") != "200")
@@ -282,17 +309,17 @@ widget "hawkwatch" {
 
   // Previous game details
   let pgComp = prevGame.competitions[0]
-  let pgAway = pgComp.competitors.filter(t => t.homeAway == 'away')[0] ?? pgComp.competitors[1]
-  let pgHome = pgComp.competitors.filter(t => t.homeAway == 'home')[0] ?? pgComp.competitors[0]
+  let pgAway = (pgComp.competitors ?? []).filter(t => t.homeAway == 'away')[0] ?? pgComp.competitors[1]
+  let pgHome = (pgComp.competitors ?? []).filter(t => t.homeAway == 'home')[0] ?? pgComp.competitors[0]
   let pgIsHome = (pgHome.team.abbreviation ?? pgHome.team ?? '') == 'SEA'
   let pgSea = pgIsHome ? pgHome : pgAway
   let pgOpp = pgIsHome ? pgAway : pgHome
   let pgWon = pgSea.winner == true
+  let pgTied = pgSea.winner != true && pgOpp.winner != true
   let pgSeaScore = pgSea.score.displayValue ?? pgSea.score ?? '0'
   let pgOppScore = pgOpp.score.displayValue ?? pgOpp.score ?? '0'
   let pgOppAbbr = pgOpp.team.abbreviation ?? pgOpp.team ?? ''
-  let pgOppName = pgOpp.team.shortDisplayName ?? pgOpp.team.displayName ?? pgOppAbbr
-  let pgResult = "${pgWon ? 'W' : 'L'} ${pgSeaScore}-${pgOppScore} ${pgIsHome ? 'vs' : '@'} ${pgOppAbbr}"
+  let pgResult = "${pgWon ? 'W' : (pgTied ? 'T' : 'L')} ${pgSeaScore}-${pgOppScore} ${pgIsHome ? 'vs' : '@'} ${pgOppAbbr}"
 
   // Next upcoming game summary (shown when featured is a recent final)
   let ngComp = nextSchedGame.competitions[0]
@@ -303,7 +330,7 @@ widget "hawkwatch" {
   let ngWhen = ngDate != null ? fmtTime(ngDate, "EEE, M/d h:mma") : (ngComp.status.type.shortDetail ?? 'TBD')
 
   // Dynamic N-source news aggregation
-  let newsItems_0 = take(matchAll(rss ?? "", "<item>[\\s\\S]*?<title>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?</title>[\\s\\S]*?<link>([^<]+)</link>[\\s\\S]*?<pubDate>([^<]+)</pubDate>")
+  let newsItems_0 = take(matchAll(rss ?? "", "<item>(?:(?!</item>)[\\s\\S])*?<title>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?</title>(?:(?!</item>)[\\s\\S])*?<link>([^<]+)</link>(?:(?!</item>)[\\s\\S])*?<pubDate>([^<]+)</pubDate>")
     .map(m => ({
       id: "rss-${trim(m[1])}",
       src: "Seahawks.com",
@@ -320,7 +347,7 @@ widget "hawkwatch" {
     link: a.links.web.href ?? "",
     ts: parseTime(a.published)
   }))
-  let newsItems_2 = take(matchAll((foxRss != null && foxRss.ok ? foxRss.out : "") ?? "", "<item>[\\s\\S]*?<title>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?</title>[\\s\\S]*?<link>([^<]+)</link>[\\s\\S]*?<pubDate>([^<]+)</pubDate>")
+  let newsItems_2 = take(matchAll((foxRss != null && foxRss.ok ? foxRss.out : "") ?? "", "<item>(?:(?!</item>)[\\s\\S])*?<title>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?</title>(?:(?!</item>)[\\s\\S])*?<link>([^<]+)</link>(?:(?!</item>)[\\s\\S])*?<pubDate>([^<]+)</pubDate>")
     .map(m => ({
       id: "foxRss-${trim(m[1])}",
       src: "FOX Sports",
@@ -329,7 +356,7 @@ widget "hawkwatch" {
       link: trim(m[1]),
       ts: parseTime(trim(m[2]))
     })), 15)
-  let newsItems_3 = take(matchAll(fgRss ?? "", "<entry>[\\s\\S]*?<title[^>]*>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?</title>[\\s\\S]*?<link[^>]*href=\"([^\"]+)\"[\\s\\S]*?<published>([^<]+)</published>")
+  let newsItems_3 = take(matchAll(fgRss ?? "", "<entry>(?:(?!</entry>)[\\s\\S])*?<title[^>]*>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?</title>(?:(?!</entry>)[\\s\\S])*?<link[^>]*href=\"([^\"]+)\"(?:(?!</entry>)[\\s\\S])*?<published>([^<]+)</published>")
     .map(m => ({
       id: "fgRss-${trim(m[1])}",
       src: "Field Gulls",
@@ -338,7 +365,16 @@ widget "hawkwatch" {
       link: trim(m[1]),
       ts: parseTime(trim(m[2]))
     })), 15)
-  let allArticles = flatten([newsItems_0, newsItems_1, newsItems_2, newsItems_3])
+  let newsItems_4 = take(matchAll((draftRss != null && draftRss.ok ? draftRss.out : "") ?? "", "<item>(?:(?!</item>)[\\s\\S])*?<title>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?</title>(?:(?!</item>)[\\s\\S])*?<link>([^<]+)</link>(?:(?!</item>)[\\s\\S])*?<pubDate>([^<]+)</pubDate>")
+    .map(m => ({
+      id: "draftRss-${trim(m[1])}",
+      src: "Draft & FA",
+      title: replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(trim(m[0]), "&amp;", "&"), "&#038;", "&"), "&#39;", "'"), "&apos;", "'"), "&quot;", "\""), "&#8217;", "'"), "&#8216;", "'"), "&#8220;", "\""), "&#8221;", "\""), "&#8211;", "-"), "&#8212;", "-"),
+      desc: "",
+      link: trim(m[1]),
+      ts: parseTime(trim(m[2]))
+    })), 15)
+  let allArticles = flatten([newsItems_0, newsItems_1, newsItems_2, newsItems_3, newsItems_4])
     .filter(a => a.title != "" && a.link != "")
     .sortBy(a => -(a.ts ?? 0))
   let newsSources = [
@@ -346,7 +382,8 @@ widget "hawkwatch" {
     {id: "Seahawks.com", label: "Seahawks", w: 3},
     {id: "ESPN", label: "ESPN", w: 2},
     {id: "FOX Sports", label: "FOX", w: 2},
-    {id: "Field Gulls", label: "Field Gulls", w: 3}
+    {id: "Field Gulls", label: "Field Gulls", w: 3},
+    {id: "Draft & FA", label: "Draft/FA", w: 2}
   ]
   let articles = newsFilter == "all" ? allArticles : allArticles.filter(a => a.src == newsFilter)
 
@@ -355,8 +392,16 @@ widget "hawkwatch" {
   let tw = tileWidth ?? 414
   let hasSubStrip = (fgIsPre && prevGame != null) || (fgIsFinal && nextSchedGame != null)
   let hasLiveSit = fgIsLive && fgDownDist != ""
-  let scoreBaseH = 173 + (hasSubStrip ? 23 : 0) + (hasLiveSit ? 19 : 0) + (hasOdds ? 21 : 0) + (hasWinProb ? 21 : 0)
+  let scoreBaseH = 173 + (hasSubStrip ? 23 : 0) + (hasLiveSit ? 19 : 0) + (hasOdds ? 21 : 0) + (hasWinProb ? 21 : 0) + (confirmSkip && canSkipFinal ? 72 : 0)
   let scoreSpare = th - scoreBaseH
+  let isMiniTile = th < 190
+  let postCardH = max(84, th - 124)
+  let postArtSz = int(clamp(min(postCardH * 0.34, tw * 0.19), 26, 96))
+  let postTitleSz = int(clamp(min(postCardH * 0.105, tw * 0.048), 12, 24))
+  let postSubSz = int(clamp(min(postCardH * 0.065, tw * 0.030), 9, 14))
+  let postGap = int(clamp(postCardH * 0.032, 2, 10))
+  let postFooterPadY = int(clamp(postCardH * 0.024, 3, 8))
+  let miniArtSz = int(clamp(min(th * 0.30, tw * 0.16), 24, 48))
   let isCompactTile = scoreSpare < 26
   let isNarrowTile = tw < 290
   let isTightWidth = tw < 340
@@ -480,9 +525,9 @@ widget "hawkwatch" {
       for st in stars {
         let twk = 0.32 + 0.68 * pow(0.5 + 0.5 * sin(time * 3.0 + st.ph), 2)
         let drift = sin(time * 1.6 + st.ph) * (r * 0.05)
-        let sx = clamp(cx + st.dx * rRing, 5, width - 5)
-        let sy = clamp(cy + st.dy * rRing + drift, 5, height - 5)
         let sr = max(2.2, r * 0.15 * st.s * (0.65 + 0.55 * twk))
+        let sx = clamp(cx + st.dx * rRing, sr + 1, width - sr - 1)
+        let sy = clamp(cy + st.dy * rRing + drift, sr + 1, height - sr - 1)
         path([
           [sx, sy - sr], [sx + sr * 0.28, sy - sr * 0.28],
           [sx + sr, sy], [sx + sr * 0.28, sy + sr * 0.28],
@@ -509,10 +554,12 @@ widget "hawkwatch" {
       let b2 = sin(time * 2.6 + 2.2) * (r * 0.08)
       let a1 = 0.55 + 0.45 * (0.5 + 0.5 * sin(time * 3.0))
       let a2 = 0.55 + 0.45 * (0.5 + 0.5 * sin(time * 3.0 + 2.4))
-      let tx1 = max(14, cx - rRing * 1.28)
-      let ty1 = max(7, cy - rRing * 0.62) + b1
-      let tx2 = min(width - 17, cx + rRing * 1.28)
-      let ty2 = min(height - 7, cy + rRing * 0.58) + b2
+      let mx1 = max(14, r * 0.44)
+      let mx2 = max(17, r * 0.50)
+      let tx1 = max(mx1, cx - rRing * 1.28)
+      let ty1 = clamp(cy - rRing * 0.62 + b1, 10, height - 10)
+      let tx2 = min(width - mx2, cx + rRing * 1.28)
+      let ty2 = clamp(cy + rRing * 0.58 + b2, 10, height - 10)
       rotate(-14, tx1, ty1) {
         text("BOO!", tx1, ty1, size: max(7, r * 0.26), color: alpha(red, a1), align: center, bold: true)
       }
@@ -521,11 +568,11 @@ widget "hawkwatch" {
       }
       let d1 = (time * 0.55) % 1
       let d2 = (time * 0.55 + 0.5) % 1
-      let vx1 = min(width - 9, cx + rRing * 1.22)
-      let vy1 = max(6, cy - rRing * 0.65) + d1 * (r * 0.32)
-      let vx2 = max(9, cx - rRing * 1.22)
-      let vy2 = max(10, cy + rRing * 0.22) + d2 * (r * 0.32)
       let cr = max(2.2, r * 0.11)
+      let vx1 = min(width - cr - 2, cx + rRing * 1.22)
+      let vy1 = clamp(cy - rRing * 0.65 + d1 * (r * 0.32), cr + 2, height - cr - 2)
+      let vx2 = max(cr + 2, cx - rRing * 1.22)
+      let vy2 = clamp(cy + rRing * 0.22 + d2 * (r * 0.32), cr + 2, height - cr - 2)
       path([[vx1 - cr, vy1 - cr * 0.5], [vx1, vy1 + cr * 0.5], [vx1 + cr, vy1 - cr * 0.5]], stroke: alpha(red, (1 - d1) * 0.75), width: 1.4, cap: round)
       path([[vx2 - cr, vy2 - cr * 0.5], [vx2, vy2 + cr * 0.5], [vx2 + cr, vy2 - cr * 0.5]], stroke: alpha(red, (1 - d2) * 0.75), width: 1.4, cap: round)
     }
@@ -556,6 +603,62 @@ widget "hawkwatch" {
   }
 
 
+  component PostseasonWaitArt(sz = 40, col) {
+    Canvas {
+      width: sz
+      height: sz
+      let cx = sz / 2
+      let cy = sz / 2
+      let sw = max(1.1, sz * 0.032)
+      // Soft halo behind trophy
+      circle(cx, cy, sz * 0.46, fill: alpha(col, 0.14))
+      circle(cx, cy, sz * 0.46, stroke: alpha(col, 0.45), width: sw)
+      // Handles behind cup
+      circle(cx - sz * 0.21, cy - sz * 0.10, sz * 0.06, stroke: col, width: sw)
+      circle(cx + sz * 0.21, cy - sz * 0.10, sz * 0.06, stroke: col, width: sw)
+      // Trophy cup
+      path([
+        [cx - sz * 0.18, cy - sz * 0.20],
+        [cx + sz * 0.18, cy - sz * 0.20],
+        [cx + sz * 0.12, cy + sz * 0.04],
+        [cx - sz * 0.12, cy + sz * 0.04]
+      ], fill: alpha(col, 0.28), stroke: col, width: sw * 1.15, closed: true)
+      // Stem & base
+      line(cx, cy + sz * 0.04, cx, cy + sz * 0.19, stroke: col, width: sw * 1.4)
+      line(cx - sz * 0.14, cy + sz * 0.20, cx + sz * 0.14, cy + sz * 0.20, stroke: col, width: sw * 1.55)
+      // Top sparkle
+      line(cx, cy - sz * 0.34, cx, cy - sz * 0.26, stroke: col, width: sw)
+      line(cx - sz * 0.04, cy - sz * 0.30, cx + sz * 0.04, cy - sz * 0.30, stroke: col, width: sw)
+    }
+  }
+
+  component OffseasonArt(sz = 40, col) {
+    Canvas {
+      width: sz
+      height: sz
+      let cx = sz / 2
+      let cy = sz / 2
+      let sw = max(1.1, sz * 0.032)
+      // Calm outer medallion
+      circle(cx, cy, sz * 0.46, fill: alpha(col, 0.12))
+      circle(cx, cy, sz * 0.46, stroke: alpha(col, 0.40), width: sw)
+      // Stylized football diamond-oval
+      path([
+        [cx - sz * 0.28, cy],
+        [cx - sz * 0.12, cy - sz * 0.16],
+        [cx + sz * 0.12, cy - sz * 0.16],
+        [cx + sz * 0.28, cy],
+        [cx + sz * 0.12, cy + sz * 0.16],
+        [cx - sz * 0.12, cy + sz * 0.16]
+      ], fill: alpha(col, 0.25), stroke: col, width: sw * 1.15, closed: true)
+      // Laces
+      line(cx - sz * 0.10, cy, cx + sz * 0.10, cy, stroke: col, width: sw * 1.1)
+      line(cx - sz * 0.06, cy - sz * 0.05, cx - sz * 0.06, cy + sz * 0.05, stroke: col, width: sw)
+      line(cx, cy - sz * 0.05, cx, cy + sz * 0.05, stroke: col, width: sw)
+      line(cx + sz * 0.06, cy - sz * 0.05, cx + sz * 0.06, cy + sz * 0.05, stroke: col, width: sw)
+    }
+  }
+
   component ScoreFeaturedCard(expand = false) {
     Column {
       fill: width
@@ -567,12 +670,13 @@ widget "hawkwatch" {
       borderColor: fgIsLive ? accentColor : border
       gap: cardGap
 
+      if !(isWaitingPostseason || isOffseason) {
       Row {
         fill: width
         align: center
         gap: 6
         Text {
-          text: fgIsFinal ? (fgVenue != "" ? "FINAL • W${fgWeekNum ?? ''} • ${fgVenue}" : "FINAL • WEEK ${fgWeekNum ?? ''}") : (fgVenue != "" ? "W${fgWeekNum ?? ''} • ${fgVenue}" : "WEEK ${fgWeekNum ?? ''}")
+          text: fgIsPostseason ? (fgIsFinal ? "FINAL • ${fgPostLabel}" : fgPostLabel) : (fgIsFinal ? (fgVenue != "" ? "FINAL • W${fgWeekNum ?? ''} • ${fgVenue}" : "FINAL • WEEK ${fgWeekNum ?? ''}") : (fgVenue != "" ? "W${fgWeekNum ?? ''} • ${fgVenue}" : "WEEK ${fgWeekNum ?? ''}"))
           style: small
           bold: true
           color: fgIsLive ? accentColor : (fgIsFinal ? (fgSea.winner == true ? accentColor : muted) : accentColor)
@@ -580,14 +684,18 @@ widget "hawkwatch" {
           maxLines: 1
         }
         if canSkipFinal {
-          Box {
+          Text {
+            text: "Next ▸"
+            style: label
+            bold: true
+            color: foreground
             padding: [5, 1]
             radius: 3 * corners
             background: alpha(surface, 0.7)
             border: 1
             borderColor: border
+            maxLines: 1
             onTap: { haptic(); confirmSkip = !confirmSkip }
-            Text { text: "Next ▸"; style: label; bold: true; color: foreground }
           }
         }
         if fgIsFinal {
@@ -613,6 +721,8 @@ widget "hawkwatch" {
         }
       }
 
+      }
+
       if confirmSkip && canSkipFinal {
         Box {
           fill: width
@@ -633,30 +743,95 @@ widget "hawkwatch" {
             Row {
               fill: width
               gap: 6
-              Spacer { weight: 1 }
               Box {
-                padding: [8, 2]
+                weight: 1
+                padding: [8, 4]
                 radius: 4 * corners
                 background: alpha(surface, 0.7)
                 border: 1
                 borderColor: border
                 onTap: { haptic(); confirmSkip = false }
-                Text { text: "Cancel"; style: label; color: muted }
+                Text { text: "Cancel"; style: label; color: muted; align: center }
               }
               Box {
-                padding: [8, 2]
+                weight: 1
+                padding: [8, 4]
                 radius: 4 * corners
                 background: alpha(orange, 0.25)
                 border: 1
                 borderColor: orange
                 onTap: { haptic(); skippedFinalId = recentFinalId; confirmSkip = false }
-                Text { text: "Skip"; style: label; bold: true; color: orange }
+                Text { text: "Skip"; style: label; bold: true; color: orange; align: center }
               }
             }
           }
         }
       }
 
+      if isWaitingPostseason || isOffseason {
+        Column {
+          fill: width
+          weight: expand ? 1 : 0
+          align: center
+          gap: postGap
+          padding: [4, 2]
+          Spacer { weight: 1 }
+          if isWaitingPostseason {
+            PostseasonWaitArt { sz: postArtSz; col: accentColor }
+            Text { text: "Awaiting Playoff Seeding"; fontSize: postTitleSz; bold: true; color: foreground; align: center; maxLines: 1 }
+            Text {
+              text: "${recordStr} • POSTSEASON"
+              fontSize: postSubSz
+              bold: true
+              color: accentColor
+              align: center
+              padding: [8, 2]
+              radius: 4 * corners
+              background: alpha(accentColor, 0.16)
+              maxLines: 1
+            }
+          } else {
+            OffseasonArt { sz: postArtSz; col: accentColor }
+            Text { text: "See you next season"; fontSize: postTitleSz; bold: true; color: foreground; align: center; maxLines: 1 }
+            Text {
+              text: "FINAL RECORD ${recordStr}"
+              fontSize: postSubSz
+              bold: true
+              color: accentColor
+              align: center
+              padding: [8, 2]
+              radius: 4 * corners
+              background: alpha(accentColor, 0.16)
+              maxLines: 1
+            }
+          }
+          Spacer { weight: 1 }
+          Box {
+            fill: width
+            padding: [8, postFooterPadY]
+            radius: 5 * corners
+            background: alpha(background, 0.35)
+            border: 1
+            borderColor: alpha(border, 0.5)
+            Row {
+              fill: width
+              align: center
+              gap: 6
+              if isWaitingPostseason {
+                if prevGame != null {
+                  Text { text: "Last: ${pgResult}"; style: label; bold: true; color: foreground; weight: 1; maxLines: 1 }
+                }
+                if statOffPpg != "–" {
+                  Text { text: "PPG ${statOffPpg} vs ${statOppPpg}"; style: label; color: muted; maxLines: 1 }
+                }
+              } else {
+                Text { text: "PPG ${statOffPpg} vs ${statOppPpg}"; style: label; bold: true; color: foreground; weight: 1; maxLines: 1 }
+                Text { text: "Tip: Resize to 4x2 or 3x2"; style: label; color: muted; maxLines: 1 }
+              }
+            }
+          }
+        }
+      } else {
       // Teams and scores/time
       Row {
         fill: width
@@ -689,7 +864,7 @@ widget "hawkwatch" {
             text: (awayHasBall ? "🏈 " : "") + (fgAway.team.abbreviation ?? "")
             bold: true
             style: small
-            color: fgIsFinal && !fgAway.winner ? muted : foreground
+            color: fgHasWinner && !fgAway.winner ? muted : foreground
             align: center
           }
           if fgAwayRec != "" {
@@ -706,6 +881,9 @@ widget "hawkwatch" {
             Text { text: "AT"; style: label; color: muted; bold: true; align: center }
             Text { text: fgKickDate; style: small; color: foreground; bold: true; align: center }
             Text { text: fgKickTime; style: small; color: accentColor; align: center; bold: true }
+            if fgCountdown != "" && !isCompactTile {
+              Text { text: fgCountdown; style: label; color: muted; align: center; maxLines: 1 }
+            }
           } else {
             Row {
               gap: 6
@@ -714,14 +892,14 @@ widget "hawkwatch" {
                 text: fgAwayScore
                 fontSize: scoreFontSize
                 bold: true
-                color: fgIsFinal && !fgAway.winner ? muted : foreground
+                color: fgHasWinner && !fgAway.winner ? muted : foreground
               }
               Text { text: "-"; fontSize: scoreFontSize; color: muted }
               Text {
                 text: fgHomeScore
                 fontSize: scoreFontSize
                 bold: true
-                color: fgIsFinal && !fgHome.winner ? muted : foreground
+                color: fgHasWinner && !fgHome.winner ? muted : foreground
               }
             }
             Text {
@@ -760,7 +938,7 @@ widget "hawkwatch" {
             text: (fgHome.team.abbreviation ?? "") + (homeHasBall ? " 🏈" : "")
             bold: true
             style: small
-            color: fgIsFinal && !fgHome.winner ? muted : foreground
+            color: fgHasWinner && !fgHome.winner ? muted : foreground
             align: center
           }
           if fgHomeRec != "" {
@@ -884,6 +1062,7 @@ widget "hawkwatch" {
           }
         }
       }
+      }
     }
   }
 
@@ -908,13 +1087,13 @@ widget "hawkwatch" {
             gap: 6
             Text { text: "Last:"; style: small; color: muted }
             Text {
-              text: pgWon ? "W" : "L"
+              text: pgWon ? "W" : (pgTied ? "T" : "L")
               style: small
               bold: true
-              color: pgWon ? winColor : red
+              color: pgWon ? winColor : (pgTied ? muted : red)
               padding: [4, 1]
               radius: 3 * corners
-              background: pgWon ? alpha(winColor, 0.2) : alpha(red, 0.2)
+              background: pgWon ? alpha(winColor, 0.2) : (pgTied ? alpha(muted, 0.2) : alpha(red, 0.2))
             }
             TeamLogo { abbr: pgOppAbbr; px: 16; plate: true }
             Text {
@@ -923,7 +1102,22 @@ widget "hawkwatch" {
               bold: true
             }
             Spacer { weight: 1 }
-            Text { text: "W${prevGame.week.number} Final"; style: label; color: muted; maxLines: 1 }
+            if canUndoSkip {
+              Text {
+                text: "◂ Last Final"
+                style: label
+                bold: true
+                color: foreground
+                padding: [5, 1]
+                radius: 3 * corners
+                background: alpha(surface, 0.7)
+                border: 1
+                borderColor: border
+                onTap: { haptic(); skippedFinalId = "" }
+              }
+            } else {
+              Text { text: lastIsPostseason ? "${prevGame.week.text ?? 'Playoff'}" : "W${prevGame.week.number} Final"; style: label; color: muted; maxLines: 1 }
+            }
           }
         }
       }
@@ -1010,7 +1204,7 @@ widget "hawkwatch" {
     }
   }
 
-  fps: fgHasWinner && showRecentFinal && tab == "score" ? (modes.saver ? 5 : 15) : 1
+  fps: fgHasWinner && showRecentFinal && !isFinalSkipped && !isMiniTile && tab == "score" ? (modes.saver ? 5 : 15) : 1
   onTap: { haptic(); screen() }
 
   Column {
@@ -1023,17 +1217,18 @@ widget "hawkwatch" {
       fill: width
       align: center
       Image {
-        src: "https://a.espncdn.com/i/teamlogos/nfl/500/sea.png"
+        src: "https://a.espncdn.com/i/teamlogos/nfl/500/${lower('SEA')}.png"
         width: 34
         height: 26
         fit: contain
       }
       Column {
+        weight: 1
         gap: 0
         Row {
           gap: 4
           align: center
-          Text { text: "HawkWatch"; style: title; bold: true }
+          Text { text: "HawkWatch"; style: title; bold: true; maxLines: 1 }
           Text {
             text: recordStr
             style: small
@@ -1046,7 +1241,6 @@ widget "hawkwatch" {
         }
         Text { text: standingStr; style: label; color: muted; maxLines: 1 }
       }
-      Spacer { weight: 1 }
       Row {
         gap: 6
         align: center
@@ -1065,6 +1259,57 @@ widget "hawkwatch" {
       }
     }
 
+    if isMiniTile {
+      Box {
+        weight: 1
+        fill: width
+        padding: [8, 6]
+        radius: 8 * corners
+        background: alpha(surface, 0.6)
+        border: 1
+        borderColor: fgIsLive ? accentColor : border
+        Row {
+          fill: width
+          align: center
+          gap: 8
+          if isWaitingPostseason {
+            PostseasonWaitArt { sz: miniArtSz; col: accentColor }
+            Column {
+              weight: 1
+              gap: 1
+              Text { text: "Awaiting Playoff Seeding"; style: small; bold: true; color: foreground; maxLines: 1 }
+              Text { text: "${recordStr} • POSTSEASON"; style: label; color: accentColor; maxLines: 1 }
+            }
+          } else if isOffseason {
+            OffseasonArt { sz: miniArtSz; col: accentColor }
+            Column {
+              weight: 1
+              gap: 1
+              Text { text: "See you next season"; style: small; bold: true; color: foreground; maxLines: 1 }
+              Text { text: "Final ${recordStr} • Tap for news"; style: label; color: muted; maxLines: 1 }
+            }
+          } else {
+            Column {
+              weight: 1
+              gap: 2
+              Text {
+                text: fgIsPre ? "${fgAwayAbbr} @ ${fgHomeAbbr}" : "${fgAwayAbbr} ${fgAwayScore} - ${fgHomeScore} ${fgHomeAbbr}"
+                style: body
+                bold: true
+                color: foreground
+                maxLines: 1
+              }
+              Text {
+                text: fgIsPre ? (fgCountdown != "" ? "${fgKickDate} • ${fgCountdown}" : "${fgKickDate} • ${fgKickTime}") : fgStatusText
+                style: label
+                color: fgIsLive ? accentColor : muted
+                maxLines: 1
+              }
+            }
+          }
+        }
+      }
+    } else {
     // Tabs
     Row {
       fill: width
@@ -1397,7 +1642,7 @@ widget "hawkwatch" {
       }
 
       if tab == "schedule" {
-        for g in schedEvents.take(12) key g.id {
+        for g in schedEvents key g.id {
           let gc = g.competitions[0]
           let gcomps = gc.competitors ?? []
           let gSea = gcomps.find(t => (t.team.abbreviation ?? '') == 'SEA')
@@ -1424,7 +1669,8 @@ widget "hawkwatch" {
               align: center
               gap: 6
 
-              Text { text: "W${g.week.number}"; style: small; color: isCurrent ? accentColor : muted; width: 28; bold: isCurrent }
+              let gIsPost = (g.seasonType.type ?? 2) == 3 || (g.season.type ?? 2) == 3
+              Text { text: gIsPost ? (g.week.number == 5 ? "SB" : (g.week.number == 3 ? "CONF" : (g.week.number == 2 ? "DIV" : "WC"))) : "W${g.week.number}"; style: small; color: (isCurrent || gIsPost) ? accentColor : muted; width: 32; bold: isCurrent || gIsPost }
               TeamLogo { abbr: gOppAbbr; px: 18 }
               Text {
                 text: "${gOpp.homeAway == 'home' ? '@' : 'vs'} ${gOppAbbr}"
@@ -1434,11 +1680,12 @@ widget "hawkwatch" {
               }
               Spacer { weight: 1 }
               if isDone {
+                let gTied = gSea.winner != true && gOpp.winner != true
                 Text {
-                  text: "${gWon ? 'W' : 'L'} ${scSea}-${scOpp}"
+                  text: "${gWon ? 'W' : (gTied ? 'T' : 'L')} ${scSea}-${scOpp}"
                   style: small
                   bold: true
-                  color: gWon ? winColor : red
+                  color: gWon ? winColor : (gTied ? muted : red)
                   align: end
                 }
               } else if gState == 'in' {
@@ -1447,7 +1694,7 @@ widget "hawkwatch" {
                 Text {
                   text: dt != null ? fmtTime(dt, "M/d h:mma") : (gc.status.type.shortDetail ?? 'TBD')
                   style: small
-                  color: isCurrent ? accent : muted
+                  color: isCurrent ? accentColor : muted
                   bold: isCurrent
                   align: end
                 }
@@ -1456,6 +1703,7 @@ widget "hawkwatch" {
           }
         }
       }
+    }
     }
     }
   }
@@ -1484,7 +1732,7 @@ widget "hawkwatch" {
           align: center
           gap: 10
           Image {
-            src: "https://a.espncdn.com/i/teamlogos/nfl/500/sea.png"
+            src: "https://a.espncdn.com/i/teamlogos/nfl/500/${lower('SEA')}.png"
             width: 48
             height: 36
             fit: contain
@@ -1581,6 +1829,33 @@ widget "hawkwatch" {
           gap: 10
           fill: width
 
+          if isWaitingPostseason || isOffseason {
+            Text { text: isWaitingPostseason ? "POSTSEASON STATUS" : "OFFSEASON"; style: label; color: muted }
+            Box {
+              fill: width
+              padding: 16
+              radius: 10 * corners
+              background: alpha(surface, 0.6)
+              border: 1
+              borderColor: alpha(accentColor, 0.5)
+              Column {
+                fill: width
+                align: center
+                gap: 8
+                if isWaitingPostseason {
+                  PostseasonWaitArt { sz: 60; col: accentColor }
+                  Text { text: "Awaiting Playoff Seeding"; fontSize: 20; bold: true; color: foreground; align: center }
+                  Text { text: "${recordStr} • POSTSEASON • ${standingStr}"; style: small; bold: true; color: accentColor; align: center }
+                } else {
+                  OffseasonArt { sz: 60; col: accentColor }
+                  Text { text: "See you next season"; fontSize: 20; bold: true; color: foreground; align: center }
+                  Text { text: "Final ${recordStr} • PPG ${statOffPpg} vs ${statOppPpg}"; style: small; bold: true; color: accentColor; align: center }
+                  Text { text: "Tip: Resize the home tile to 4x2 or 3x2 during the offseason"; style: label; color: muted; align: center }
+                }
+              }
+            }
+          }
+
           Text { text: fgIsLive ? "CURRENT GAME" : (fgIsFinal ? "FINAL RESULT" : "NEXT MATCHUP"); style: label; color: muted }
 
           Box {
@@ -1599,7 +1874,7 @@ widget "hawkwatch" {
                 fill: width
                 align: center
                 Text {
-                  text: fgIsLive ? "● LIVE" : (fgIsFinal ? "FINAL SCORE" : "WEEK ${featuredGame.week.number ?? ''} MATCHUP")
+                  text: fgIsLive ? "● LIVE" : (fgIsFinal ? (fgIsPostseason ? "FINAL • ${fgPostLabel}" : "FINAL SCORE") : (fgIsPostseason ? fgPostLabel : "WEEK ${featuredGame.week.number ?? ''} MATCHUP"))
                   style: small
                   bold: true
                   color: accentColor
@@ -1679,6 +1954,9 @@ widget "hawkwatch" {
                     Text { text: "AT"; style: title; color: muted; bold: true; align: center }
                     Text { text: fgKickDate; style: small; color: foreground; align: center; bold: true }
                     Text { text: fgKickTime; style: small; color: accentColor; align: center; bold: true }
+                    if fgCountdown != "" {
+                      Text { text: fgCountdown; style: label; color: muted; align: center }
+                    }
                   } else {
                     Row {
                       gap: 6
@@ -1875,6 +2153,19 @@ widget "hawkwatch" {
                 }
               }
 
+              if canUndoSkip {
+                Box {
+                  fill: width
+                  padding: [10, 7]
+                  radius: 6 * corners
+                  background: alpha(surface, 0.55)
+                  border: 1
+                  borderColor: border
+                  onTap: { haptic(); skippedFinalId = "" }
+                  Text { text: "◂ Show Last Final & Game Leaders"; style: small; bold: true; color: foreground; align: center }
+                }
+              }
+
               // ESPN Gamecast button
               Box {
                 fill: width
@@ -1883,7 +2174,7 @@ widget "hawkwatch" {
                 background: alpha(accentColor, 0.12)
                 border: 1
                 borderColor: alpha(accentColor, 0.6)
-                onTap: { haptic(); url("https://www.espn.com/nfl/game/_/gameId/${featuredGame.id}") }
+                onTap: { if fgId != "" { haptic(); url("https://www.espn.com/nfl/game/_/gameId/${fgId}") } }
                 Text {
                   text: fgIsLive ? "ESPN Live Gamecast ↗" : (fgIsFinal ? "ESPN Box Score & Recap ↗" : "ESPN Matchup Preview ↗")
                   style: small
@@ -2120,7 +2411,7 @@ widget "hawkwatch" {
           }
 
           // NFC West Division Table
-          Text { text: "NFC WEST DIVISION RACE"; style: label; color: muted }
+          Text { text: "NFC WEST STANDINGS"; style: label; color: muted }
           Box {
             fill: width
             padding: 10
@@ -2371,7 +2662,7 @@ widget "hawkwatch" {
           gap: 8
           fill: width
 
-          Text { text: "LATEST SEAHAWKS NEWS"; style: label; color: muted }
+          Text { text: upper("LATEST Seahawks NEWS"); style: label; color: muted }
 
           NewsFilterBar { padY: 4; chipRadius: 8 }
 
@@ -2435,7 +2726,7 @@ widget "hawkwatch" {
           gap: 6
           fill: width
 
-          Text { text: "${schedule.season.year ?? 2026} REGULAR SEASON SCHEDULE"; style: label; color: muted }
+          Text { text: upper("${schedule.season.year ?? fmtTime(now, 'yyyy')} Seattle Seahawks SCHEDULE"); style: label; color: muted }
 
           for g in schedEvents key g.id {
             let gc = g.competitions[0]
@@ -2464,7 +2755,8 @@ widget "hawkwatch" {
                 align: center
                 gap: 8
 
-                Text { text: "W${g.week.number}"; style: small; color: isCurrent ? accentColor : muted; width: 32; bold: isCurrent }
+                let gIsPost = (g.seasonType.type ?? 2) == 3 || (g.season.type ?? 2) == 3
+                Text { text: gIsPost ? (g.week.number == 5 ? "SB" : (g.week.number == 3 ? "CONF" : (g.week.number == 2 ? "DIV" : "WC"))) : "W${g.week.number}"; style: small; color: (isCurrent || gIsPost) ? accentColor : muted; width: 36; bold: isCurrent || gIsPost }
                 TeamLogo { abbr: gOppAbbr; px: 22 }
                 Column {
                   gap: 1
@@ -2483,16 +2775,16 @@ widget "hawkwatch" {
                     }
                   }
                 }
-                Spacer { weight: 1 }
                 if isDone {
+                  let gTied = gSea.winner != true && gOpp.winner != true
                   Text {
-                    text: "${gWon ? 'W' : 'L'} ${scSea}-${scOpp}"
+                    text: "${gWon ? 'W' : (gTied ? 'T' : 'L')} ${scSea}-${scOpp}"
                     style: small
                     bold: true
-                    color: gWon ? winColor : red
+                    color: gWon ? winColor : (gTied ? muted : red)
                     padding: [6, 2]
                     radius: 4
-                    background: gWon ? alpha(winColor, 0.2) : alpha(red, 0.2)
+                    background: gWon ? alpha(winColor, 0.2) : (gTied ? alpha(muted, 0.2) : alpha(red, 0.2))
                   }
                 } else if gState == 'in' {
                   Text {
@@ -2508,7 +2800,7 @@ widget "hawkwatch" {
                   Text {
                     text: gc.status.type.shortDetail ?? 'Scheduled'
                     style: small
-                    color: isCurrent ? accent : muted
+                    color: isCurrent ? accentColor : muted
                     bold: isCurrent
                   }
                 }

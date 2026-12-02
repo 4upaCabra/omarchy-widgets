@@ -4287,3 +4287,13 @@
 {"a": "bokarev-a/google-search", "b": "aypex-agent/cataclysm", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 43, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
 {"a": "bokarev-a/google-search", "b": "lrdnik0n/outlook", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 43, "model": "claude-sonnet", "looks": 0.5, "useful": 1.0}
 {"a": "bokarev-a/google-search", "b": "simonschubert/today", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 43, "model": "claude-sonnet", "looks": 0.0, "useful": 0.0}
+{"a": "itutu-media/imasa", "b": "aypex-agent/sigye", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 44, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "itutu-media/imasa", "b": "salmun-nister/sunswitch", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 44, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "itutu-media/imasa", "b": "lucassynnott/year-left", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 44, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "itutu-media/imasa", "b": "abinanthankv/simkl", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "A", "useful": "B"}, "round": 44, "model": "claude-sonnet", "looks": 0.5, "useful": 1.0}
+{"a": "itutu-media/imasa", "b": "simonschubert/year-progress", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 44, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "itutu-media/imasa", "b": "rystedtcreative/astrometrics", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "A", "useful": "B"}, "round": 44, "model": "claude-sonnet", "looks": 0.0, "useful": 1.0}
+{"a": "itutu-media/imasa", "b": "madmasx/lcd-clock", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "A", "useful": "B"}, "round": 44, "model": "claude-sonnet", "looks": 0.0, "useful": 1.0}
+{"a": "itutu-media/imasa", "b": "aypex-agent/cataclysm", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 44, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "itutu-media/imasa", "b": "simonschubert/free-games", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 44, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "itutu-media/imasa", "b": "simonschubert/today", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "B", "useful": "A"}, "round": 44, "model": "claude-sonnet", "looks": 0.5, "useful": 0.0}

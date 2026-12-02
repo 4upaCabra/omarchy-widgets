@@ -1,7 +1,7 @@
 widget "ask claude" {
   size: 4x1
   minSize: 2x1
-  meta { owl: 24; description: "Sleek Ask Claude bar with message input, auto-stopping voice dictation, first-time link notice, and direct query launch"; version: "1.0"; license: "MIT"; category: "productivity" }
+  meta { owl: 24; description: "A bar to ask Claude: type or dictate a question and it opens in the Claude app or claude.ai, ready to send."; version: "1.1"; license: "MIT"; category: "productivity" }
   requires { pacman: [] }
   padding: [12, 8]
   fps: said.listening ? 30 : 1
@@ -19,7 +19,6 @@ widget "ask claude" {
       warningIntro: "When you open Claude from this widget, Claude shows a red warning box above your message (\"Use caution before sending...\")."
       warningSafe: "This is safe and expected: Claude shows that notice whenever any link pre-fills its text box. This widget only passes the exact message you typed or spoke, and never sends it automatically—you still tap send inside Claude."
       yourMessage: "Your message:"
-      readyCheck: "Are you ready to continue?"
       cancel: "Cancel"
       continueBtn: "Continue"
     }
@@ -33,7 +32,6 @@ widget "ask claude" {
   state lastHeardAt = 0
   state confirmed = false persist
   state pending = ""
-  state ready = false
 
   let claudeApp = find(d.apps, a => a.kind == "android" && contains(a.key, "com.anthropic.claude"))
   let compact = (tileWidth ?? 300) < 230
@@ -68,7 +66,6 @@ widget "ask claude" {
       } else {
         haptic("light")
         pending = q
-        ready = false
         screen()
       }
     }
@@ -125,7 +122,6 @@ widget "ask claude" {
           } else {
             haptic("light")
             pending = q
-            ready = false
             screen()
           }
         } else {
@@ -192,7 +188,6 @@ widget "ask claude" {
             } else {
               haptic("light")
               pending = q
-              ready = false
               screen()
             }
           }
@@ -291,44 +286,6 @@ widget "ask claude" {
 
         Row {
           fill: width
-          align: center
-          gap: 10
-          padding: [10, 10]
-          radius: 10 * corners
-          background: ready ? alpha(orange, 0.12) : alpha(background, 0.4)
-          border: 1
-          borderColor: ready ? alpha(orange, 0.5) : alpha(border, 0.4)
-          onTap: {
-            haptic("light")
-            ready = !ready
-          }
-
-          Box {
-            size: 20
-            align: center
-            radius: 5 * corners
-            background: ready ? orange : transparent
-            border: ready ? 0 : 1.5
-            borderColor: muted
-            if ready {
-              Canvas {
-                width: 16
-                height: 16
-                path([[3.5, 8.5], [6.8, 11.8], [12.5, 4.8]], stroke: background, width: 2.2, cap: round)
-              }
-            }
-          }
-
-          Text {
-            text: str.readyCheck
-            style: small
-            color: ready ? foreground : muted
-            weight: 1
-          }
-        }
-
-        Row {
-          fill: width
           gap: 10
           padding: [0, 4, 0, 0]
 
@@ -343,7 +300,6 @@ widget "ask claude" {
             onTap: {
               haptic("light")
               pending = ""
-              ready = false
               close()
             }
             Text { text: str.cancel; color: foreground; bold: true; align: center }
@@ -354,21 +310,16 @@ widget "ask claude" {
             padding: [12, 12]
             align: center
             radius: 12 * corners
-            background: ready ? orange : alpha(orange, 0.35)
-            opacity: ready ? 1 : 0.65
+            background: orange
+            opacity: 1
             onTap: {
-              if ready {
-                let q = pending
-                pending = ""
-                ready = false
-                confirmed = true
-                haptic("medium")
-                close()
-                if q != "" {
-                  url("https://claude.ai/new?q=${enc(q)}")
-                }
-              } else {
-                haptic("light")
+              let q = pending
+              pending = ""
+              confirmed = true
+              haptic("medium")
+              close()
+              if q != "" {
+                url("https://claude.ai/new?q=${enc(q)}")
               }
             }
             Text { text: str.continueBtn; color: background; bold: true; align: center }

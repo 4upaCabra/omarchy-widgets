@@ -1,10 +1,10 @@
-widget "ask chatgpt" {
+widget "ask bar" {
   size: 4x1
   minSize: 2x1
-  meta { owl: 24; description: "Sleek Ask ChatGPT bar with message input, animated auto-stopping voice dictation, and direct query launch"; version: "2.2"; license: "MIT"; category: "productivity" }
+  meta { owl: 24; description: "A sleek ask bar that sends your typed or dictated question to ChatGPT (chatgpt.com) or opens the ChatGPT app, with auto-stopping voice dictation"; version: "2.3"; license: "MIT"; category: "productivity" }
   requires { pacman: [] }
   padding: [12, 8]
-  fps: said.listening ? 30 : 1
+  fps: said.listening ? 30 : 0
   background: said.listening
     ? linear(0, 0, 1, 1, [alpha(red, 0.14), alpha(surface, 0.55)])
     : linear(0, 0, 1, 1, [alpha(accent, 0.08), alpha(surface, 0.45)])

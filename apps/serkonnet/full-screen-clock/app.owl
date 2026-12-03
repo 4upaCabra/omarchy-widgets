@@ -3,7 +3,7 @@ app "full screen clock" {
   // bisector cuts and rounded outer corners. Two taps close it; a long-press opens its settings,
   // which change only what this screen looks like.
 
-  meta { owl: 19; description: "A full-screen digital clock with no frame: hours, minutes and seconds on one line, drawn as seven-segment digits, with its own settings on a long-press"; version: "1.0"; license: "MIT"; category: "time" }
+  meta { owl: 19; description: "A full-screen digital clock with no frame: hours, minutes and seconds on one line, drawn as seven-segment digits, with its own settings on a long-press"; version: "1.1"; license: "MIT"; category: "time" }
 
   // No title row, no status bar, edge to edge: nothing of the launcher's around the clock.
   title: ""
@@ -37,7 +37,7 @@ app "full screen clock" {
   state armed = 0
 
   // A blue-leaning grey-blue for the digits, and the rest of the colours to choose from.
-  let inkColor = ink == "bluegrey" ? "#A4C8EC" : ink == "blue" ? "#3F88C8" : ink == "accent" ? accent : ink == "greyblue" ? "#B5C6D7" : ink == "ice" ? "#E9F2F9" : ink == "amber" ? "#E7BE7C" : ink == "moss" ? "#A9C7A1" : ink == "rose" ? "#D7A6A6" : ink == "theme" ? foreground : "#A4C8EC"
+  let inkColor = ink == "bluegrey" ? "#A4C8EC" : ink == "blue" ? "#3F88C8" : ink == "accent" ? accent : ink == "greyblue" ? "#B5C6D7" : ink == "ice" ? "#E9F2F9" : ink == "amber" ? "#E7BE7C" : ink == "moss" ? "#A9C7A1" : ink == "rose" ? "#D7A6A6" : "#A4C8EC"
   let groundColor = ground == "black" ? "#04070B" : ground == "navy" ? "#0A1526" : ground == "graphite" ? "#1B232B" : "#111A23"
 
   // A leap of black over the window's edges, to paint what the launcher keeps clear of a camera.
@@ -285,7 +285,7 @@ app "full screen clock" {
           radius: 18
           background: c
           border: 1
-          borderColor: alpha(foreground, 0.25)
+          borderColor: alpha("#FFFFFF", 0.25)
         }
         Text { text: ink == name ? "✓" : ""; width: 36; align: center; fontSize: 15; bold: true; color: tick }
       }
@@ -307,7 +307,7 @@ app "full screen clock" {
           radius: 9
           background: c
           border: 1
-          borderColor: alpha(foreground, 0.3)
+          borderColor: alpha("#FFFFFF", 0.3)
         }
         Text { text: ground == name ? "✓" : ""; width: 36; align: center; fontSize: 15; bold: true; color: "#FFFFFF" }
       }
@@ -316,7 +316,7 @@ app "full screen clock" {
 
   component Setting(label, value) {
     Row {
-      Text { text: label; style: small; color: muted; weight: 1 }
+      Text { text: label; style: small; color: alpha(inkColor, 0.6); weight: 1 }
       Text { text: value; style: small; color: inkColor }
     }
   }
@@ -344,7 +344,7 @@ app "full screen clock" {
           radius: 16 * corners
           background: groundColor
           border: 1
-          borderColor: alpha(foreground, 0.16)
+          borderColor: alpha("#FFFFFF", 0.16)
           align: center
           Face { fs: 24 + 0.26 * sizePct; ss: (24 + 0.26 * sizePct) * k }
           if brightness < 100 {
@@ -361,7 +361,7 @@ app "full screen clock" {
         Setting { label: "brightness"; value: "${round(brightness)}%" }
         Slider { value: brightness; min: 10; max: 100; step: 5; color: inkColor; onChange: brightness = value }
 
-        Text { text: "colour"; style: small; color: muted; padding: [0, 6, 0, 0] }
+        Text { text: "colour"; style: small; color: alpha(inkColor, 0.6); padding: [0, 6, 0, 0] }
         Row {
           gap: 10
           wrap: true
@@ -373,10 +373,9 @@ app "full screen clock" {
           InkSwatch { c: "#E7BE7C"; name: "amber"; tick: "#131A22" }
           InkSwatch { c: "#A9C7A1"; name: "moss"; tick: "#131A22" }
           InkSwatch { c: "#D7A6A6"; name: "rose"; tick: "#131A22" }
-          InkSwatch { c: foreground; name: "theme"; tick: "#FFFFFF" }
         }
 
-        Text { text: "background"; style: small; color: muted; padding: [0, 6, 0, 0] }
+        Text { text: "background"; style: small; color: alpha(inkColor, 0.6); padding: [0, 6, 0, 0] }
         Row {
           gap: 10
           wrap: true
@@ -391,8 +390,8 @@ app "full screen clock" {
         Setting { label: "camera"; value: land ? camera : "—" }
         Row {
           gap: 8
-          Text { text: "left"; style: small; color: camera == "left" ? accent : muted; padding: [12, 7]; border: 1; borderColor: camera == "left" ? alpha(accent, 0.55) : alpha(foreground, 0.16); radius: 10 * corners; onTap: camera = "left" }
-          Text { text: "right"; style: small; color: camera == "right" ? accent : muted; padding: [12, 7]; border: 1; borderColor: camera == "right" ? alpha(accent, 0.55) : alpha(foreground, 0.16); radius: 10 * corners; onTap: camera = "right" }
+          Text { text: "left"; style: small; color: camera == "left" ? accent : alpha(inkColor, 0.6); padding: [12, 7]; border: 1; borderColor: camera == "left" ? alpha(accent, 0.55) : alpha("#FFFFFF", 0.16); radius: 10 * corners; onTap: camera = "left" }
+          Text { text: "right"; style: small; color: camera == "right" ? accent : alpha(inkColor, 0.6); padding: [12, 7]; border: 1; borderColor: camera == "right" ? alpha(accent, 0.55) : alpha("#FFFFFF", 0.16); radius: 10 * corners; onTap: camera = "right" }
           Spacer { weight: 1 }
         }
 
@@ -400,16 +399,16 @@ app "full screen clock" {
           fill: width
           padding: [14, 12]
           radius: 12 * corners
-          background: alpha(foreground, 0.06)
+          background: alpha("#FFFFFF", 0.06)
           onTap: settings("display")
           Column {
             gap: 2
             Text { text: "screen timeout"; style: small; color: inkColor }
-            Text { text: "a longer timeout in Android's display settings keeps this clock on"; style: label; color: muted }
+            Text { text: "a longer timeout in Android's display settings keeps this clock on"; style: label; color: alpha(inkColor, 0.6) }
           }
         }
 
-        Text { text: "two taps close the clock"; style: label; color: muted }
+        Text { text: "two taps close the clock"; style: label; color: alpha(inkColor, 0.6) }
 
         Row {
           gap: 10

@@ -1,37 +1,42 @@
-widget "cat" {
+widget "Cat (Winter Update)" {
   size: 3x2
   minSize: 2x2
   padding: 0
-  fps: (ratActive || loveUntil > gt || catchUntil > gt || musicPlaying) ? (modes.saver ? 15 : 24) : (isSleep ? (modes.saver ? 4 : 6) : (modes.saver ? 5 : 10))
+  fps: (ratActive || loveUntil > gt || catchUntil > gt || musicPlaying || snowFlurryUntil > gt || snowmanBounceUntil > gt || snowCycleOn) ? (modes.saver ? 12 : 24) : (isNight ? (modes.saver ? 8 : 16) : (modes.saver ? 6 : 10))
 
   meta {
     owl: 23
-    description: "Blocky pixel cat pet: touch for love & hearts, tap the ground or wait for random rats to hunt, sleeps at night, dances to music, and randomly licks his paw, stretches, or bleps"
-    version: "1.1.1"
+    description: "Winter update: GPU aurora & moon, sun & clouds, snowfall & melt, pine tree, interactive snowman, cat scarf, translucent glass, adaptive themes, cleaner UI & Follow on GitHub button."
+    version: "2.0"
     license: "MIT"
-    category: "fun"
+    category: "pets"
   }
   requires { pacman: [] }
 
   strings {
     en {
-      screenTitle: name => "${name}.mc // block cat terminal"
-      ratsCaught: "RATS CAUGHT"
-      petsGiven: "PETS GIVEN"
-      actions: "ACTIONS"
-      spawnRat: "Spawn Rat"
-      giveLove: "Give Love"
-      lickPaw: "Lick Paw"
-      catCoat: "CAT COAT"
-      coatLabel: c => get({tabby: "tabby", tuxedo: "tuxedo", siamese: "siamese", void: "void"}, c, c)
-      dayNightCycle: "DAY / NIGHT CYCLE"
-      modeLabel: m => get({auto: "auto", day: "day", night: "night"}, m, m)
-      musicDanceSensor: "MUSIC DANCE SENSOR"
+      screenTitle: name => "${name}.mc // winter block cat"
+      ratsCaught: "Rats"
+      petsGiven: "Pets"
+      boopsGiven: "Snowman"
+      spawnRat: "Rat"
+      giveLove: "Pet"
+      lickPaw: "Groom"
+      boopSnowman: "Boop"
+      snowFlurry: "Snow"
+      catCoat: "Coat"
+      coatLabel: c => get({tabby: "Tabby", tuxedo: "Tuxedo", siamese: "Siamese", void: "Void"}, c, c)
+      season: "Season"
+      seasonLabel: s => s ? "Winter" : "Classic"
+      dayNightCycle: "Time"
+      modeLabel: m => get({auto: "Auto", day: "Day", night: "Night"}, m, m)
       audio: "Audio"
-      playing: title => "Playing: ${title} — Cat is dancing!"
-      grantMediaAccess: "Grant notification access in Android so the cat hears music."
-      musicIdle: "Idle — play any music on your phone and the cat will dance!"
-      enableMediaAccess: "Enable Media Access"
+      playing: title => "♪ Dancing to ${title}"
+      grantMediaAccess: "♪ Allow notification access for music"
+      musicIdle: "♪ Play music to make cat dance"
+      enableMediaAccess: "Allow"
+      tapToPet: "Tap to pet"
+      followGithub: "Follow on GitHub"
     }
   }
 
@@ -60,17 +65,32 @@ widget "cat" {
   state catchX = 0
 
   state loveUntil = -10
+  state snowmanBounceUntil = -10
+  state snowFlurryUntil = -10
+  state snowAccum = 0.45 persist
 
   state caughtCount = 0 persist
   state petsCount = 0 persist
+  state snowmanCount = 0 persist
   state coat = "tabby" persist
   state nightMode = "auto" persist
+  state winterMode = true persist
   state catName = "BIT" persist
 
   let hour = now != null ? num(fmtTime(now, "H")) : 12
+  let minute = now != null ? num(fmtTime(now, "m")) : 0
+  let minuteOfDay = hour * 60 + minute
   let autoNight = hour >= 22 || hour < 6
   let isNight = nightMode == "auto" ? autoNight : (nightMode == "night")
+  let dayFrac = clamp((minuteOfDay - 360) / 960, 0.04, 0.96)
+  let nightMin = minuteOfDay < 360 ? minuteOfDay + 1440 : minuteOfDay
+  let nightFrac = clamp((nightMin - 1320) / 480, 0.06, 0.94)
   let musicPlaying = media != null && media.playing == true
+  let snowCycleOn = winterMode && (isNight || snowFlurryUntil > gt || (gt % 38) < 11)
+
+  // Precomputed once so Canvas doesn't recompute hashes every frame
+  let snowFlakes = map(range(24), i => {x: hash(i, 40), y: hash(i, 43), d: hash(i, 45), r: 1.1 + hash(i, 45) * 1.5, spd: 8 + hash(i, 45) * 24, fr: 0.8 + hash(i, 42) * 1.4, fr2: 1.5 + hash(i, 44) * 1.6, ph: i * 2.1, ph2: hash(i, 46) * 6.28, amp: (1.2 + hash(i, 45) * 2.0) * 4.5, a: 0.25 + hash(i, 45) * 0.65})
+  let snowDrifts = map(range(4), i => {x: 0.14 + i * 0.21 + hash(i, 61) * 0.04, tall: i % 2 == 0})
 
   let arenaW = max(120, tileWidth ?? 297)
   let arenaH = max(90, tileHeight ?? 197)
@@ -360,29 +380,117 @@ widget "cat" {
   let heartArt = ["hh.hh", "hhhhh", ".hhh.", "..h.."]
   let noteArt = ["..nn", "..n.", ".nn.", "nnn.", ".n.."]
   let zArt = ["zzzz", "..z.", ".z..", "zzzz"]
-  let moonArt = ["..mmm.", ".mMMmm", "mMMMmm", "mmMMdm", ".mmdm.", "..mm.."]
-  let menuArt = ["mm.mm.mm"]
+  let menuArt = [
+    "....m....",
+    ".m.mmm.m.",
+    "..mmmmm..",
+    ".mm...mm.",
+    "mmm...mmm",
+    ".mm...mm.",
+    "..mmmmm..",
+    ".m.mmm.m.",
+    "....m...."
+  ]
+
+  // 11x14 blocky pixel snowman & 7x11 snow-dusted pine tree
+  let snowmanArt = [
+    "...hhhhh...",
+    "...rrrrr...",
+    "..hhhhhhh..",
+    "...wwwww...",
+    "..wwkwwkw..",
+    "ooowwwwww..",
+    "..wswwwsw..",
+    "...rrrrr...",
+    "..wwwrwww..",
+    ".twwbwbwwt.",
+    "t.wwwwwww.t",
+    "..wsbwwsw..",
+    "..wwwwwww..",
+    "...sssss..."
+  ]
+  let pineArt = [
+    "...w...",
+    "..wgw..",
+    "..ggg..",
+    ".wgggw.",
+    ".ggggg.",
+    "wgggggw",
+    "ggggggg",
+    ".wwgww.",
+    "..ggg..",
+    "...t...",
+    "...t..."
+  ]
 
   let effectiveCoat = coat
+  let isMono = (red == blue && green == blue) || contains(lower(sys.theme ?? ""), "mono")
 
-  // Fixed cat fur & feature colors so all 4 coats stay true across themes (switching to a black cat on ultra-bright themes), while the biome adapts to the theme.
-  let coatBase = effectiveCoat == "tuxedo" ? #262933 : effectiveCoat == "siamese" ? #eadbc3 : effectiveCoat == "void" ? #16181f : #e07b28
-  let coatDark = effectiveCoat == "tuxedo" ? #16181f : effectiveCoat == "siamese" ? #6b4937 : effectiveCoat == "void" ? #0b0c10 : #a64c14
-  let coatWhite = effectiveCoat == "void" ? #2e323e : effectiveCoat == "siamese" ? #fbf7f0 : effectiveCoat == "tabby" ? #f6efe4 : #f4f6f8
-  let coatEye = effectiveCoat == "tuxedo" ? #f2c744 : effectiveCoat == "siamese" ? #46b8f0 : effectiveCoat == "void" ? #f5c542 : #43c44b
+  // Adaptive cat fur: keeps natural orange tabby (and classic coats) on colored themes, and sleek silver-gray on monochrome themes
+  let coatBase = effectiveCoat == "tuxedo" ? #262933 : effectiveCoat == "siamese" ? (isMono ? #b8bec8 : #eadbc3) : effectiveCoat == "void" ? #16181f : (isMono ? #8c929e : #e07b28)
+  let coatDark = effectiveCoat == "tuxedo" ? #16181f : effectiveCoat == "siamese" ? (isMono ? #555b66 : #6b4937) : effectiveCoat == "void" ? #0b0c10 : (isMono ? #4a4f59 : #a64c14)
+  let coatWhite = effectiveCoat == "void" ? #2e323e : effectiveCoat == "siamese" ? (isMono ? #eef1f6 : #fbf7f0) : effectiveCoat == "tabby" ? (isMono ? #eef1f6 : #f6efe4) : #f4f6f8
+  let coatEye = isMono ? #d5dae2 : (effectiveCoat == "tuxedo" ? #f2c744 : effectiveCoat == "siamese" ? #46b8f0 : effectiveCoat == "void" ? #f5c542 : #43c44b)
   let catPalette = {
     b: coatBase,
     d: coatDark,
     w: coatWhite,
-    p: effectiveCoat == "void" ? #a8556a : effectiveCoat == "siamese" ? #e5919b : #f08ca4,
+    p: isMono ? #b4bac4 : (effectiveCoat == "void" ? #a8556a : effectiveCoat == "siamese" ? #e5919b : #f08ca4),
     e: coatEye,
-    k: effectiveCoat == "siamese" ? #241712 : effectiveCoat == "tabby" ? #1b120c : #06070a,
-    s: effectiveCoat == "tabby" ? #5c2c10 : effectiveCoat == "siamese" ? #4a3226 : #0c0e13,
-    t: #e85d82
+    k: isMono ? #111318 : (effectiveCoat == "siamese" ? #241712 : effectiveCoat == "tabby" ? #1b120c : #06070a),
+    s: isMono ? #2d3138 : (effectiveCoat == "tabby" ? #5c2c10 : effectiveCoat == "siamese" ? #4a3226 : #0c0e13),
+    t: isMono ? #9ca2ac : #e85d82
+  }
+  let scarfCol = isMono ? #8b919c : mix(#e04856, accent, 0.22)
+  let carrotCol = isMono ? #9da3ae : mix(#f08a24, accent, 0.15)
+
+  // Precomputed biome palettes (computed once per theme/time change, not every frame in Canvas)
+  let nightSnowW = isMono ? #d5dbe4 : mix(#e8f2ff, blue, 0.12)
+  let daySnowW = isMono ? #eef2f7 : mix(#f4f8ff, cyan, 0.06)
+  let nightSnowS = isMono ? #8d94a0 : mix(#9fb4cc, #182232, 0.22)
+  let daySnowS = isMono ? #b8c1ce : mix(#c6d7eb, muted, 0.20)
+  let nightGrass = isMono ? #4a505a : mix(#256b43, accent, 0.12)
+  let dayGrass = isMono ? #6a727e : mix(#35a062, accent, 0.12)
+  let nightGrassD = isMono ? #343942 : mix(#184a2d, accent, 0.10)
+  let dayGrassD = isMono ? #525964 : mix(#247646, accent, 0.10)
+  let nightDirt = isMono ? #252930 : mix(#1c2536, accent, 0.08)
+  let dayDirt = isMono ? #434954 : mix(#6d4c38, accent, 0.08)
+  let nightDirtD = isMono ? #181b20 : mix(#111724, accent, 0.06)
+  let dayDirtD = isMono ? #2f343d : mix(#4c3324, accent, 0.06)
+  let nightPineG = isMono ? #525965 : mix(#247046, accent, 0.14)
+  let dayPineG = isMono ? #6e7785 : mix(#36a666, accent, 0.14)
+  let snowWhite = isNight ? nightSnowW : daySnowW
+  let snowShade = isNight ? nightSnowS : daySnowS
+  let grassBase = isNight ? nightGrass : dayGrass
+  let grassBaseDark = isNight ? nightGrassD : dayGrassD
+  let dirtBase = isNight ? nightDirt : dayDirt
+  let dirtDark = isNight ? nightDirtD : dayDirtD
+  let pinePal = {
+    w: snowWhite,
+    g: isNight ? nightPineG : dayPineG,
+    t: isMono ? (isNight ? #3a3f48 : #545b66) : (isNight ? #523828 : #785239)
+  }
+  let smPal = {
+    h: isMono ? #232730 : #252b36,
+    r: scarfCol,
+    w: snowWhite,
+    s: snowShade,
+    k: #111318,
+    o: carrotCol,
+    b: isMono ? #343942 : #2b303a,
+    t: isMono ? #4c525e : #6c4a35
   }
 
   every frame {
     gt = gt + dt
+    if winterMode {
+      if isNight || snowFlurryUntil > gt || (gt % 38) < 11 {
+        let accumRate = snowFlurryUntil > gt ? 0.055 : 0.018
+        snowAccum = clamp(snowAccum + accumRate * dt, 0.0, 1.0)
+      } else {
+        snowAccum = clamp(snowAccum - 0.036 * dt, 0.0, 1.0)
+      }
+    }
     if !inited && tileWidth != null {
       catX = arenaW / 2
       targetX = arenaW / 2
@@ -489,23 +597,179 @@ widget "cat" {
     }
   }
 
+  Box {
+    fill: true
+
+    if isNight {
+      Shader {
+        fallback: transparent
+        uniforms: {
+          skyA: isMono ? #12151c : mix(#0b111e, mix(dark_background, blue, 0.35), 0.26),
+          skyB: isMono ? #1c202a : mix(#131d2e, mix(dark_background, cyan, 0.25), 0.26),
+          aGreen: isMono ? #b8d8cc : mix(#28e88c, bright_green, 0.24),
+          aCyan: isMono ? #94b8c8 : mix(#22d3ee, bright_cyan, 0.22),
+          aMag: isMono ? #8a94a8 : mix(#8b5cf6, accent, 0.36),
+          mFrac: nightMode == "auto" ? nightFrac : -1.0,
+          mCol: isMono ? #e5e9f0 : mix(#eef4ff, yellow, 0.18)
+        }
+        code: """
+          uniform half4 skyA;
+          uniform half4 skyB;
+          uniform half4 aGreen;
+          uniform half4 aCyan;
+          uniform half4 aMag;
+          uniform float mFrac;
+          uniform half4 mCol;
+
+          half4 main(float2 p) {
+            float2 uv = p / max(size, float2(1.0));
+            half3 sky = mix(skyA.rgb, skyB.rgb, clamp(uv.y * 1.15, 0.0, 1.0));
+
+            // Glowing crescent moon behind the aurora curtains (fast falloff)
+            float mf = mFrac < 0.0 ? (0.5 + 0.34 * sin(time * 0.025)) : mFrac;
+            float mr = max(8.0, min(size.x, size.y) * 0.072);
+            float2 moonC = float2(size.x * (0.12 + mf * 0.76), size.y * (0.14 + (1.0 - sin(mf * 3.14159)) * 0.22));
+            float md = length(p - moonC);
+            float hFall = max(0.0, 1.0 - md / (mr * 2.6));
+            float moonHalo = hFall * hFall * 0.28;
+            float moonDisc = 1.0 - smoothstep(mr - 1.5, mr + 1.0, md);
+            float2 shC = moonC + float2(-mr * 0.42, -mr * 0.18);
+            float crescent = smoothstep(mr * 0.68, mr * 1.08, length(p - shC));
+            float moonLit = moonDisc * (0.16 + 0.84 * crescent);
+
+            // Two flowing aurora curtains with dancing vertical rays
+            float w1 = 0.25 + 0.09 * sin(uv.x * 4.8 + time * 0.48) + 0.05 * cos(uv.x * 9.5 - time * 0.34);
+            float w2 = 0.19 + 0.08 * cos(uv.x * 5.6 - time * 0.38 + 1.4) + 0.04 * sin(uv.x * 11.0 + time * 0.52);
+
+            float d1 = uv.y - w1;
+            float d2 = uv.y - w2;
+
+            float b1 = d1 < 0.0 ? max(0.0, 1.0 + d1 * 4.2) : max(0.0, 1.0 - d1 * 13.0);
+            float band1 = b1 * b1;
+            float b2 = d2 < 0.0 ? max(0.0, 1.0 + d2 * 3.6) : max(0.0, 1.0 - d2 * 10.0);
+            float band2 = b2 * b2;
+
+            // Shimmering vertical ray pillars along the curtains
+            float rays1 = 0.55 + 0.45 * sin(uv.x * 20.0 + time * 0.95 + sin(uv.x * 5.0 - time * 0.4) * 2.4);
+            float rays2 = 0.50 + 0.50 * cos(uv.x * 26.0 - time * 0.80 + cos(uv.x * 6.5 + time * 0.3) * 2.0);
+
+            float a1 = band1 * (0.45 + 0.55 * rays1) * smoothstep(0.78, 0.15, uv.y);
+            float a2 = band2 * (0.40 + 0.60 * rays2) * smoothstep(0.75, 0.10, uv.y);
+
+            // Color shifts from vivid emerald at the lower rim -> cyan -> violet/magenta higher up
+            float hGrad1 = clamp((-d1) * 4.5, 0.0, 1.0);
+            half3 col1 = mix(aGreen.rgb, aCyan.rgb, clamp(hGrad1 * 1.4, 0.0, 1.0));
+            col1 = mix(col1, aMag.rgb, clamp((hGrad1 - 0.35) * 1.3, 0.0, 1.0));
+
+            float hGrad2 = clamp((-d2) * 4.0, 0.0, 1.0);
+            half3 col2 = mix(aCyan.rgb, aMag.rgb, hGrad2);
+
+            float veil = clamp(1.0 - (a1 + a2) * 0.55, 0.35, 1.0);
+            float skyAlpha = max(0.0, 0.24 - uv.y * 0.22);
+            half3 moonRgb = mCol.rgb * (moonHalo * 0.50 + moonLit * 0.75 * veil);
+            half3 glow = col1 * (a1 * 0.70) + col2 * (a2 * 0.45);
+            float outA = clamp(skyAlpha + a1 * 0.45 + a2 * 0.30 + moonHalo * 0.35 + moonLit * 0.72, 0.0, 0.90);
+            half3 outRgb = min(sky * skyAlpha + moonRgb + glow, half3(outA));
+            return half4(outRgb, outA);
+          }
+        """
+      }
+    } else {
+      Shader {
+        fallback: transparent
+        uniforms: {
+          skyA: isMono ? #383e49 : mix(#294a78, mix(blue, dark_background, 0.45), 0.30),
+          skyB: isMono ? #555d6b : mix(#4c74a4, mix(cyan, surface, 0.35), 0.25),
+          skyWarmCol: isMono ? #494f5c : mix(#5a3e58, orange, 0.35),
+          warmAmt: nightMode == "auto" && (dayFrac < 0.16 || dayFrac > 0.78) ? 1.0 : 0.0,
+          sFrac: nightMode == "auto" ? dayFrac : -1.0,
+          sCol: isMono ? #e5e9f0 : (nightMode == "auto" && (dayFrac < 0.16 || dayFrac > 0.78) ? #ff9e44 : #ffd95a),
+          cLight: #f7faff,
+          cShade: isMono ? #b4bcc8 : #c7d9ee
+        }
+        code: """
+          uniform half4 skyA;
+          uniform half4 skyB;
+          uniform half4 skyWarmCol;
+          uniform float warmAmt;
+          uniform float sFrac;
+          uniform half4 sCol;
+          uniform half4 cLight;
+          uniform half4 cShade;
+
+          half4 main(float2 p) {
+            float2 uv = p / max(size, float2(1.0));
+            half3 topC = mix(skyA.rgb, skyWarmCol.rgb, warmAmt * 0.7);
+            half3 sky = mix(topC, skyB.rgb, clamp(uv.y * 1.15, 0.0, 1.0));
+
+            // Soft glowing sun
+            float sf = sFrac < 0.0 ? (0.5 + 0.34 * sin(time * 0.025)) : sFrac;
+            float sr = max(8.0, min(size.x, size.y) * 0.068);
+            float2 sunC = float2(size.x * (0.12 + sf * 0.76), size.y * (0.14 + (1.0 - sin(sf * 3.14159)) * 0.22));
+            float sd = length(p - sunC);
+            float sHalo = max(0.0, 1.0 - sd / (sr * 3.2));
+            sHalo = sHalo * sHalo * 0.42;
+            float sDisc = 1.0 - smoothstep(sr - 1.5, sr + 1.0, sd);
+            half3 sunCore = mix(sCol.rgb, cLight.rgb, clamp(1.0 - sd / sr, 0.0, 1.0) * 0.60);
+
+            // Two seamless fluffy drifting clouds (merged puffs with max() = zero overlap seams)
+            float span = size.x + sr * 9.0;
+            float cx1 = mod(time * 10.0 + size.x * 0.22, span) - sr * 4.5;
+            float cy1 = size.y * 0.24;
+            float p1 = max(max(
+              smoothstep(sr * 1.35, sr * 0.45, length(p - float2(cx1, cy1))),
+              smoothstep(sr * 1.05, sr * 0.35, length(p - float2(cx1 - sr * 1.05, cy1 + sr * 0.22)))),
+              smoothstep(sr * 1.15, sr * 0.38, length(p - float2(cx1 + sr * 1.05, cy1 + sr * 0.18))));
+
+            float cx2 = mod(time * 6.5 + size.x * 0.72, span) - sr * 4.5;
+            float cy2 = size.y * 0.35;
+            float p2 = max(max(
+              smoothstep(sr * 1.15, sr * 0.40, length(p - float2(cx2, cy2))),
+              smoothstep(sr * 0.90, sr * 0.30, length(p - float2(cx2 - sr * 0.90, cy2 + sr * 0.18)))),
+              smoothstep(sr * 0.95, sr * 0.32, length(p - float2(cx2 + sr * 0.90, cy2 + sr * 0.15))));
+
+            float cloud = max(p1 * 0.50, p2 * 0.38);
+            half3 cRgb = mix(cShade.rgb, cLight.rgb, clamp((cy1 - p.y) / (sr * 2.0) + 0.6, 0.0, 1.0));
+
+            float skyAlpha = max(0.0, 0.16 - uv.y * 0.15);
+            float outA = clamp(skyAlpha + sHalo * 0.42 + sDisc * 0.86 + cloud * 0.50, 0.0, 0.92);
+            half3 outRgb = min(sky * skyAlpha + sunCore * (sHalo * 0.55 + sDisc * 0.84) + cRgb * (cloud * 0.54), half3(outA));
+            return half4(outRgb, outA);
+          }
+        """
+      }
+    }
+
   Canvas {
     fill: true
     let groundY = height - terrainH
-    let skyTop = alpha(isNight ? mix(color0, blue, 0.08) : mix(color0, blue, 0.16), 0.52)
-    let skyBot = alpha(isNight ? mix(color0, magenta, 0.08) : mix(color0, cyan, 0.14), 0.36)
-    let accentCol = isHunting ? red : isCatching ? green : isLoving ? red : isDancing ? cyan : isSleep ? blue : green
+    let skyWarm = !isNight && nightMode == "auto" && (dayFrac < 0.16 || dayFrac > 0.78)
+    let skyTop = alpha(isNight ? mix(color0, blue, winterMode ? 0.14 : 0.08) : skyWarm ? mix(color0, orange, 0.18) : mix(color0, blue, winterMode ? 0.22 : 0.16), 0.54)
+    let skyBot = alpha(isNight ? mix(color0, winterMode ? cyan : magenta, 0.10) : skyWarm ? mix(color0, yellow, 0.14) : mix(color0, cyan, 0.15), 0.38)
+    let accentCol = isHunting ? red : isCatching ? green : isLoving ? red : isDancing ? cyan : isSleep ? blue : (winterMode ? cyan : green)
+    let smCenterX = width - 8 * px
 
     onTap: {
       if x < 28 && y < 24 {
         screen()
       } else {
         let tapGroundY = arenaH - terrainH
+        let tapSmX = arenaW - 8 * px
         let hitCat = abs(x - catX) <= max(28, px * 7) && y >= tapGroundY - px * 15 && y <= tapGroundY + 2
+        let hitSnowman = winterMode && abs(x - tapSmX) <= max(24, px * 6) && y >= tapGroundY - px * 15 && y <= tapGroundY + 2
+        let hitSky = winterMode && y < tapGroundY * 0.42
         if hitCat {
           loveUntil = gt + 2.5
           awakeUntil = gt + 6.0
           petsCount = petsCount + 1
+          haptic("light")
+        } else if hitSnowman {
+          snowmanBounceUntil = gt + 0.9
+          awakeUntil = gt + 4.0
+          snowmanCount = snowmanCount + 1
+          haptic("light")
+        } else if hitSky {
+          snowFlurryUntil = gt + 4.5
           haptic("light")
         } else {
           ratX = clamp(x, 18, max(24, arenaW - 18))
@@ -519,86 +783,91 @@ widget "cat" {
       }
     }
 
-    // Sky backdrop
-    rect(0, 0, width, groundY, fill: linear(0, 0, 0, groundY, [skyTop, skyBot]))
-
-    // Subtle terminal scanlines
-    let scanStep = max(12, px * 3)
-    for s in range(floor(groundY / scanStep)) {
-      rect(0, s * scanStep, width, 1, fill: alpha(foreground, 0.025))
-    }
-
-    // Minimal corner brackets + tiny subtle settings dots in top-left
+    // Sky & Sun/Moon & Clouds/Aurora are rendered smoothly in the background GPU Shader
+    // Minimal corner brackets + tiny translucent settings gear in top-left
     let tickCol = alpha(accentCol, 0.45)
     rect(4, 4, 5, 1, fill: tickCol)
     rect(4, 4, 1, 5, fill: tickCol)
     rect(width - 9, 4, 5, 1, fill: tickCol)
     rect(width - 5, 4, 1, 5, fill: tickCol)
-    sprite(menuArt, 9, 8, 2, palette: {m: alpha(foreground, 0.28)})
+    sprite(menuArt, 8, 8, 1.25, palette: {m: alpha(foreground, 0.36)})
 
-    // Day vs Night sky
-    if isNight {
-      for i in range(9) {
-        let sx = floor(hash(i, 1) * max(10, floor(width / px) - 2)) * px
-        let sy = floor(2 + hash(i, 2) * max(4, floor(groundY / px) - 6)) * px
-        let tw = 0.25 + 0.65 * abs(sin(time * (1.0 + hash(i, 3) * 1.4) + i))
-        rect(sx, sy, px, px, fill: alpha(foreground, tw))
-      }
-      sprite(moonArt, width - 8 * px, 2 * px, px, palette: {
-        m: mix(foreground, yellow, 0.18),
-        M: mix(foreground, yellow, 0.45),
-        d: mix(muted, color0, 0.35)
-      })
+    if isNight && !winterMode {
       for i in range(3) {
         let fx = floor((hash(i, 9) * (width - 20) + 10 + sin(time * 0.7 + i * 2) * 8) / px) * px
         let fy = floor((groundY - 3 * px + cos(time * 1.1 + i * 1.7) * 2 * px) / px) * px
         let fa = max(0, sin(time * 1.8 + i * 1.5))
         rect(fx, fy, px, px, fill: alpha(yellow, fa * 0.85))
       }
-    } else {
-      let sunX = width - 7 * px
-      let sunY = 2 * px
-      rect(sunX - px, sunY - px, 6 * px, 6 * px, fill: alpha(yellow, 0.16))
-      rect(sunX, sunY, 4 * px, 4 * px, fill: yellow)
-      rect(sunX + px, sunY + px, 2 * px, 2 * px, fill: mix(yellow, foreground, 0.45))
-
-      let cloudSpan = width + 14 * px
-      for i in range(2) {
-        let cx = floor(((time * (4 + i * 2) + i * cloudSpan * 0.55) % cloudSpan - 10 * px) / px) * px
-        let cy = (2 + i * 3) * px
-        sprite(["..wwww..", "wwwwwwww", "ssssssss"], cx, cy, px, palette: {
-          w: alpha(foreground, 0.3),
-          s: alpha(muted, 0.22)
-        })
-      }
     }
 
-    // Minecraft grass & dirt block terrain
-    let grassTop = isNight ? mix(green, color0, 0.35) : green
-    let grassMid = isNight ? mix(green, color0, 0.55) : mix(green, color0, 0.22)
-    let dirtBase = isNight ? mix(orange, color0, 0.68) : mix(orange, color0, 0.48)
-    let dirtDark = isNight ? mix(orange, color0, 0.8) : mix(orange, color0, 0.66)
-    let blockW = 6 * px
+    // Minecraft block terrain (precomputed palettes; snow cover thickens during snowfall and melts in daytime sun)
+    let snowCover = isNight ? 1.0 : clamp(snowAccum * 1.35, 0.22, 1.0)
+    let grassTop = winterMode ? (snowCover > 0.95 ? snowWhite : mix(grassBase, snowWhite, snowCover)) : grassBase
+    let grassMid = winterMode ? (snowCover > 0.95 ? snowShade : mix(grassBaseDark, snowShade, snowCover)) : grassBaseDark
+    let blockW = 8 * px
     let colsN = ceil(width / blockW)
 
     rect(0, groundY, width, px, fill: grassTop)
     rect(0, groundY + px, width, terrainH - px, fill: dirtBase)
     for c in range(colsN) {
       let bx = c * blockW
-      if hash(c, 11) > 0.45 {
+      if c % 2 == 0 {
         rect(bx + px, groundY, px * 2, px, fill: grassMid)
       }
-      rect(bx + (c % 2) * px, groundY + px, px * 2, px, fill: grassMid)
-      if hash(c, 13) > 0.35 {
-        rect(bx + floor(hash(c, 14) * 4) * px, groundY + 2 * px, px, px, fill: dirtDark)
-      }
+      rect(bx + (c % 2) * 2 * px, groundY + px, px * 2, px, fill: grassMid)
+      rect(bx + ((c * 3) % 5) * px, groundY + 2 * px, px, px, fill: dirtDark)
     }
-    for i in range(3) {
-      let gx = floor((0.15 + i * 0.3 + hash(i, 21) * 0.08) * floor(width / px)) * px
-      rect(gx, groundY - px, px, px, fill: grassMid)
-      if i % 2 == 1 {
-        rect(gx + px, groundY - 2 * px, px, px, fill: isNight ? cyan : yellow)
-        rect(gx + px, groundY - px, px, px, fill: grassTop)
+
+    if winterMode {
+      // Accumulated snowdrifts along the ground (build during snowfall, melt to 0 in sunny daytime)
+      if snowAccum > 0.08 {
+        let driftW = (1 + floor(snowAccum * 4)) * px
+        for d in snowDrifts {
+          let dx = floor(d.x * width / px) * px
+          let dh = snowAccum > 0.58 && d.tall ? 2 * px : px
+          rect(dx, groundY - dh, driftW, dh, fill: snowWhite)
+        }
+      }
+
+      // Snow-dusted pine tree on the left (lighter green in day, deeper pine green at night + snow caps)
+      let treeX = 2 * px
+      let treeY = groundY - 11 * px
+      sprite(pineArt, treeX, treeY, px, palette: pinePal)
+      if snowAccum > 0.35 {
+        rect(treeX + 2 * px, treeY + px, 3 * px, px, fill: snowWhite)
+      }
+      if snowAccum > 0.58 {
+        rect(treeX + px, treeY + 3 * px, 5 * px, px, fill: snowWhite)
+      }
+      if snowAccum > 0.80 {
+        rect(treeX, treeY + 5 * px, 7 * px, px, fill: snowWhite)
+      }
+
+      // Interactive blocky snowman on the right
+      let smJump = snowmanBounceUntil > gt ? abs(sin((snowmanBounceUntil - gt) * 10)) * (2.2 * px) : 0
+      let smX = floor(smCenterX - 5.5 * px)
+      let smY = floor(groundY - 14 * px - smJump)
+      rect(smX + px, groundY, 9 * px, px, fill: alpha(black, 0.22))
+      sprite(snowmanArt, smX, smY, px, palette: smPal)
+
+      if snowmanBounceUntil > gt {
+        let bp = 1 - (snowmanBounceUntil - gt) / 0.9
+        for i in range(4) {
+          let ang = i * 1.57 + 0.4
+          let spx = floor((smCenterX + cos(ang) * bp * (5 * px)) / px) * px
+          let spy = floor((groundY - 8 * px - abs(sin(ang)) * bp * (5 * px)) / px) * px
+          rect(spx, spy, px, px, fill: alpha(i % 2 == 0 ? snowWhite : cyan, 1 - bp))
+        }
+      }
+    } else {
+      for i in range(3) {
+        let gx = floor((0.15 + i * 0.3 + hash(i, 21) * 0.08) * floor(width / px)) * px
+        rect(gx, groundY - px, px, px, fill: grassMid)
+        if i % 2 == 1 {
+          rect(gx + px, groundY - 2 * px, px, px, fill: isNight ? cyan : yellow)
+          rect(gx + px, groundY - px, px, px, fill: grassTop)
+        }
       }
     }
 
@@ -641,14 +910,32 @@ widget "cat" {
 
     let cx = floor(catX / px) * px
     let cy = groundY - 13 * px - jumpOffset
-    rect(cx - 5 * px, groundY, 10 * px, px, fill: alpha(#000000, 0.26))
+    let neckX = isDancing ? 5 : (isSleep || (idleMode == "loaf" && !isLoving && !isCatching && !isHunting)) ? 8 : (idleMode == "stretch" && !isLoving && !isCatching && !isHunting) ? 9 : 7
+    let neckY = isSleep ? 10 : (idleMode == "loaf" || idleMode == "stretch") && !isLoving && !isDancing && !isCatching && !isHunting ? 9 : 6
+    let neckW = (idleMode == "stretch" && !isLoving && !isDancing && !isCatching && !isHunting) ? 5 : 6
+    let scarfTailShift = (isDancing || (idleMode == "walk" && !isLoving && !isSleep) || isHunting) ? (floor(gt * 8) % 2) : 0
+    rect(cx - 5 * px, groundY, 10 * px, px, fill: alpha(black, 0.26))
 
     if danceFlip < 0 {
       scale(-1, 1, cx, cy) {
         sprite(activeSprite, cx - 8 * px, cy, px, palette: catPalette)
+        if winterMode {
+          let sx = cx - 8 * px + neckX * px
+          let sy = cy + neckY * px
+          rect(sx, sy, neckW * px, px, fill: scarfCol)
+          rect(sx + px, sy, px, px, fill: alpha(black, 0.25))
+          rect(sx - scarfTailShift * px, sy + px, px, 2 * px, fill: scarfCol)
+        }
       }
     } else {
       sprite(activeSprite, cx - 8 * px, cy, px, palette: catPalette)
+      if winterMode {
+        let sx = cx - 8 * px + neckX * px
+        let sy = cy + neckY * px
+        rect(sx, sy, neckW * px, px, fill: scarfCol)
+        rect(sx + px, sy, px, px, fill: alpha(black, 0.25))
+        rect(sx - scarfTailShift * px, sy + px, px, 2 * px, fill: scarfCol)
+      }
     }
 
     // Alert '!' on rat spot
@@ -703,23 +990,104 @@ widget "cat" {
         sprite(zArt, floor(zx), floor(zy), zSize, palette: {z: alpha(blue, (1 - zp) * 0.9)})
       }
     }
+
+    // Realistic multi-depth snowfall: gusty breeze, double-wave flutter, soft fade in/out, and near-flake glow
+    if snowCycleOn {
+      let flurry = snowFlurryUntil > gt
+      let flakeCount = flurry ? 20 : 15
+      let baseWind = flurry ? 16 : 6
+      let gustWave = sin(time * 0.38) * (flurry ? 16 : 8) + cos(time * 0.19) * 4
+      let spdMult = flurry ? 1.65 : 1.0
+      let spanY = max(20, groundY + 4)
+      for fl, i in snowFlakes.take(flakeCount) {
+        let sway = sin(time * fl.fr + fl.ph) * fl.amp + cos(time * fl.fr2 + fl.ph2) * (fl.amp * 0.45)
+        let fx = (fl.x * width + (time * baseWind + gustWave) * (0.35 + fl.d * 0.85) + sway) % width
+        let fy = (fl.y * spanY + time * fl.spd * spdMult) % spanY
+        let edgeFade = clamp(fy / 12, 0, 1) * clamp((groundY + 2 - fy) / 10, 0, 1)
+        let fa = fl.a * edgeFade
+        if fa > 0.04 {
+          if fl.d > 0.78 {
+            circle(fx, fy, fl.r * 1.9, fill: alpha(snowWhite, fa * 0.22))
+          }
+          circle(fx, fy, fl.r, fill: alpha(snowWhite, fa))
+        }
+      }
+    }
+  }
   }
 
   screen {
     title: str.screenTitle(catName)
     Column {
       scroll: true
-      gap: 12
-      padding: 4
+      gap: 10
+      padding: [4, 4]
 
       Box {
         fill: width
-        height: 160
+        height: 148
         background: alpha(isNight ? mix(color0, blue, 0.12) : mix(color0, cyan, 0.08), 0.55)
         border: 1
         borderColor: border
-        radius: 4 * corners
+        radius: 6 * corners
         clip: true
+        onTap: {
+          loveUntil = gt + 2.5
+          awakeUntil = gt + 6.0
+          petsCount = petsCount + 1
+          haptic("light")
+        }
+
+        if isNight {
+          Shader {
+            fallback: surface
+            uniforms: {
+              skyA: isMono ? #12151c : mix(#0b111e, mix(dark_background, blue, 0.35), 0.26),
+              skyB: isMono ? #1c202a : mix(#131d2e, mix(dark_background, cyan, 0.25), 0.26),
+              aGreen: isMono ? #b8d8cc : mix(#28e88c, bright_green, 0.24),
+              aCyan: isMono ? #94b8c8 : mix(#22d3ee, bright_cyan, 0.22),
+              aMag: isMono ? #8a94a8 : mix(#8b5cf6, accent, 0.36),
+              mFrac: nightMode == "auto" ? nightFrac : -1.0,
+              mCol: isMono ? #e5e9f0 : mix(#eef4ff, yellow, 0.18)
+            }
+            code: """
+              uniform half4 skyA;
+              uniform half4 skyB;
+              uniform half4 aGreen;
+              uniform half4 aCyan;
+              uniform half4 aMag;
+              uniform float mFrac;
+              uniform half4 mCol;
+
+              half4 main(float2 p) {
+                float2 uv = p / max(size, float2(1.0));
+                half3 sky = mix(skyA.rgb, skyB.rgb, clamp(uv.y * 1.15, 0.0, 1.0));
+                float mf = mFrac < 0.0 ? (0.5 + 0.34 * sin(time * 0.025)) : mFrac;
+                float mr = max(6.0, min(size.x, size.y) * 0.085);
+                float2 moonC = float2(size.x * (0.12 + mf * 0.76), size.y * (0.16 + (1.0 - sin(mf * 3.14159)) * 0.20));
+                float md = length(p - moonC);
+                float hFall = max(0.0, 1.0 - md / (mr * 2.6));
+                float moonHalo = hFall * hFall * 0.28;
+                float moonDisc = 1.0 - smoothstep(mr - 1.5, mr + 1.0, md);
+                float2 shC = moonC + float2(-mr * 0.42, -mr * 0.18);
+                float crescent = smoothstep(mr * 0.68, mr * 1.08, length(p - shC));
+                float moonLit = moonDisc * (0.16 + 0.84 * crescent);
+
+                float w1 = 0.26 + 0.09 * sin(uv.x * 4.8 + time * 0.48) + 0.05 * cos(uv.x * 9.5 - time * 0.34);
+                float d1 = uv.y - w1;
+                float b1 = d1 < 0.0 ? max(0.0, 1.0 + d1 * 4.2) : max(0.0, 1.0 - d1 * 13.0);
+                float band1 = b1 * b1;
+                float rays = 0.55 + 0.45 * sin(uv.x * 20.0 + time * 0.95 + sin(uv.x * 5.0 - time * 0.4) * 2.4);
+                float a1 = band1 * (0.45 + 0.55 * rays) * smoothstep(0.80, 0.15, uv.y);
+                float hGrad = clamp((-d1) * 4.5, 0.0, 1.0);
+                half3 col = mix(aGreen.rgb, aCyan.rgb, clamp(hGrad * 1.4, 0.0, 1.0));
+                col = mix(col, aMag.rgb, clamp((hGrad - 0.35) * 1.3, 0.0, 1.0));
+                float veil = clamp(1.0 - a1 * 0.55, 0.35, 1.0);
+                return half4(sky + mCol.rgb * (moonHalo + moonLit * 0.72 * veil) + col * (a1 * 0.88), 1.0);
+              }
+            """
+          }
+        }
 
         Canvas {
           fill: true
@@ -727,47 +1095,113 @@ widget "cat" {
           let gY = height - 3 * spx
           let cX = width / 2
           let cY = gY - 13 * spx
-          rect(0, 0, width, gY, fill: linear(0, 0, 0, gY, [alpha(mix(color0, blue, 0.15), 0.55), alpha(mix(color0, cyan, 0.12), 0.38)]))
-          rect(0, gY, width, spx, fill: isNight ? mix(green, color0, 0.35) : green)
-          rect(0, gY + spx, width, 2 * spx, fill: isNight ? mix(orange, color0, 0.68) : mix(orange, color0, 0.48))
+          let sSnow = isMono ? (isNight ? #d5dbe4 : #eef2f7) : (isNight ? mix(#e8f2ff, blue, 0.12) : mix(#f4f8ff, cyan, 0.06))
+          let sShade = isMono ? (isNight ? #8d94a0 : #b8c1ce) : (isNight ? mix(#9fb4cc, #182232, 0.22) : mix(#c6d7eb, muted, 0.20))
+          let sGrass = isMono ? (isNight ? #4a505a : #6a727e) : (isNight ? mix(#256b43, accent, 0.12) : mix(#35a062, accent, 0.12))
+          let sPineG = isMono ? (isNight ? #525965 : #6e7785) : (isNight ? mix(#247046, accent, 0.14) : mix(#36a666, accent, 0.14))
+          if !isNight {
+            rect(0, 0, width, gY, fill: linear(0, 0, 0, gY, [isMono ? #383e49 : mix(#294a78, accent, 0.12), isMono ? #555d6b : mix(#4c74a4, accent, 0.10)]))
+          }
+          rect(0, gY, width, spx, fill: winterMode ? sSnow : sGrass)
+          rect(0, gY + spx, width, 2 * spx, fill: isMono ? (isNight ? #252930 : #434954) : (isNight ? mix(#1c2536, accent, 0.08) : mix(#6d4c38, accent, 0.08)))
+          if winterMode {
+            sprite(pineArt, 3 * spx, gY - 11 * spx, spx, palette: {w: sSnow, g: sPineG, t: isMono ? #4c525e : #6c4a35})
+            sprite(snowmanArt, width - 14 * spx, gY - 14 * spx, spx, palette: {h: isMono ? #232730 : #252b36, r: scarfCol, w: sSnow, s: sShade, k: #111318, o: carrotCol, b: isMono ? #343942 : #2b303a, t: isMono ? #4c525e : #6c4a35})
+            for i in range(14) {
+              let sx = floor(((hash(i, 50) * width + time * 6) % width) / spx) * spx
+              let sy = floor(((hash(i, 51) * gY + time * (12 + hash(i, 52) * 12)) % max(20, gY)) / spx) * spx
+              rect(sx, sy, floor(spx * 0.7), floor(spx * 0.7), fill: alpha(sSnow, 0.65))
+            }
+          }
           let previewSprite = isLoving ? (floor(gt * 6) % 2 == 0 ? catLoveA : catLoveB) : isDancing ? catDance : isSleep ? catSleep : idleMode == "lick" ? (floor(gt * 4) % 2 == 0 ? catLickA : catLickB) : idleMode == "stretch" ? catStretch : catSit
           sprite(previewSprite, floor(cX - 8 * spx), floor(cY), spx, palette: catPalette)
+          if winterMode {
+            let pnx = isDancing ? 5 : isSleep ? 8 : idleMode == "stretch" ? 9 : 7
+            let pny = isDancing ? 6 : isSleep ? 10 : idleMode == "stretch" ? 9 : 6
+            let pnw = idleMode == "stretch" && !isLoving && !isDancing && !isSleep ? 5 : 6
+            let psx = floor(cX - 8 * spx) + pnx * spx
+            let psy = floor(cY) + pny * spx
+            rect(psx, psy, pnw * spx, spx, fill: scarfCol)
+            rect(psx + spx, psy, spx, spx, fill: alpha(black, 0.25))
+            rect(psx, psy + spx, spx, 2 * spx, fill: scarfCol)
+          }
+        }
+
+        Row {
+          fill: width
+          padding: [8, 8]
+          Spacer { weight: 1 }
+          Text {
+            text: str.tapToPet
+            style: small
+            color: alpha(foreground, 0.65)
+          }
+        }
+      }
+
+      Row {
+        fill: width
+        padding: [10, 10]
+        background: alpha(surface, 0.55)
+        border: 1
+        borderColor: border
+        radius: 6 * corners
+        align: center
+
+        Column {
+          weight: 1
+          align: center
+          gap: 1
+          Text { text: "${caughtCount}"; style: title; bold: true; color: yellow; align: center }
+          Text { text: str.ratsCaught; style: small; color: muted; align: center }
+        }
+        Column {
+          weight: 1
+          align: center
+          gap: 1
+          Text { text: "${petsCount}"; style: title; bold: true; color: magenta; align: center }
+          Text { text: str.petsGiven; style: small; color: muted; align: center }
+        }
+        if winterMode {
+          Column {
+            weight: 1
+            align: center
+            gap: 1
+            Text { text: "${snowmanCount}"; style: title; bold: true; color: cyan; align: center }
+            Text { text: str.boopsGiven; style: small; color: muted; align: center }
+          }
         }
       }
 
       Row {
         fill: width
         gap: 8
-        Column {
-          weight: 1
-          padding: 10
-          background: alpha(surface, 0.7)
-          border: 1
-          borderColor: border
-          radius: 4 * corners
-          Text { text: str.ratsCaught; style: label; font: mono; color: muted }
-          Text { text: "${caughtCount}"; style: title; font: mono; color: yellow }
-        }
-        Column {
-          weight: 1
-          padding: 10
-          background: alpha(surface, 0.7)
-          border: 1
-          borderColor: border
-          radius: 4 * corners
-          Text { text: str.petsGiven; style: label; font: mono; color: muted }
-          Text { text: "${petsCount}"; style: title; font: mono; color: magenta }
-        }
-      }
 
-      Text { text: str.actions; style: label; font: mono; color: muted }
-      Row {
-        fill: width
-        gap: 8
-        Button {
+        Box {
           weight: 1
-          text: str.spawnRat
-          color: red
+          align: center
+          padding: [6, 10]
+          background: alpha(accent, 0.14)
+          border: 1
+          borderColor: alpha(accent, 0.45)
+          radius: 6 * corners
+          onTap: {
+            loveUntil = gt + 2.5
+            awakeUntil = gt + 6.0
+            petsCount = petsCount + 1
+            haptic("light")
+          }
+          Text { text: str.giveLove; style: body; bold: true; color: accent; align: center }
+        }
+
+        Box {
+          weight: 1
+          align: center
+          padding: [6, 10]
+          background: alpha(red, 0.14)
+          border: 1
+          borderColor: alpha(red, 0.45)
+          radius: 6 * corners
           onTap: {
             ratX = catX > arenaW / 2 ? 28 : max(36, arenaW - 28)
             ratDir = ratX >= catX ? 1 : -1
@@ -776,85 +1210,201 @@ widget "cat" {
             awakeUntil = gt + 8.0
             haptic("light")
           }
+          Text { text: str.spawnRat; style: body; bold: true; color: red; align: center }
         }
-        Button {
-          weight: 1
-          text: str.giveLove
-          color: accent
-          onTap: {
-            loveUntil = gt + 2.5
-            awakeUntil = gt + 6.0
-            petsCount = petsCount + 1
-            haptic("light")
-          }
-        }
-        Button {
-          weight: 1
-          text: str.lickPaw
-          color: green
-          onTap: {
-            loveUntil = -10
-            catchUntil = -10
-            ratActive = false
-            awakeUntil = gt + 6.0
-            idleMode = "lick"
-            nextIdleAt = gt + 4.0
-          }
-        }
-      }
 
-      Text { text: str.catCoat; style: label; font: mono; color: muted }
-      Row {
-        fill: width
-        gap: 6
-        for c in ["tabby", "tuxedo", "siamese", "void"] {
-          Button {
+        if winterMode {
+          Box {
             weight: 1
-            text: str.coatLabel(c)
-            color: coat == c ? accent : muted
-            onTap: coat = c
-          }
-        }
-      }
-
-      Text { text: str.dayNightCycle; style: label; font: mono; color: muted }
-      Row {
-        fill: width
-        gap: 6
-        for m in ["auto", "day", "night"] {
-          Button {
-            weight: 1
-            text: str.modeLabel(m)
-            color: nightMode == m ? accent : muted
+            align: center
+            padding: [6, 10]
+            background: alpha(blue, 0.14)
+            border: 1
+            borderColor: alpha(blue, 0.45)
+            radius: 6 * corners
             onTap: {
-              nightMode = m
-              if m == "night" {
-                awakeUntil = -10
-              }
+              snowFlurryUntil = gt + 4.5
+              haptic("light")
             }
+            Text { text: str.snowFlurry; style: body; bold: true; color: blue; align: center }
+          }
+          Box {
+            weight: 1
+            align: center
+            padding: [6, 10]
+            background: alpha(cyan, 0.14)
+            border: 1
+            borderColor: alpha(cyan, 0.45)
+            radius: 6 * corners
+            onTap: {
+              snowmanBounceUntil = gt + 0.9
+              awakeUntil = gt + 4.0
+              snowmanCount = snowmanCount + 1
+              haptic("light")
+            }
+            Text { text: str.boopSnowman; style: body; bold: true; color: cyan; align: center }
+          }
+        } else {
+          Box {
+            weight: 1
+            align: center
+            padding: [6, 10]
+            background: alpha(green, 0.14)
+            border: 1
+            borderColor: alpha(green, 0.45)
+            radius: 6 * corners
+            onTap: {
+              loveUntil = -10
+              catchUntil = -10
+              ratActive = false
+              awakeUntil = gt + 6.0
+              idleMode = "lick"
+              nextIdleAt = gt + 4.0
+              haptic("light")
+            }
+            Text { text: str.lickPaw; style: body; bold: true; color: green; align: center }
           }
         }
       }
 
       Column {
         fill: width
-        padding: 10
-        background: alpha(surface, 0.7)
+        padding: [12, 12]
+        gap: 10
+        background: alpha(surface, 0.55)
         border: 1
         borderColor: border
-        radius: 4 * corners
-        gap: 4
-        Text { text: str.musicDanceSensor; style: label; font: mono; color: muted }
+        radius: 6 * corners
+
+        Column {
+          fill: width
+          gap: 5
+          Text { text: str.season; style: small; bold: true; color: muted }
+          Row {
+            fill: width
+            padding: [3, 3]
+            gap: 4
+            background: alpha(background, 0.5)
+            radius: 5 * corners
+            for s in [true, false] {
+              Box {
+                weight: 1
+                align: center
+                padding: [6, 7]
+                radius: 4 * corners
+                background: winterMode == s ? alpha(accent, 0.22) : transparent
+                border: winterMode == s ? 1 : 0
+                borderColor: alpha(accent, 0.55)
+                onTap: {
+                  winterMode = s
+                  haptic("light")
+                }
+                Text { text: str.seasonLabel(s); style: small; bold: winterMode == s; color: winterMode == s ? accent : muted; align: center }
+              }
+            }
+          }
+        }
+
+        Column {
+          fill: width
+          gap: 5
+          Text { text: str.dayNightCycle; style: small; bold: true; color: muted }
+          Row {
+            fill: width
+            padding: [3, 3]
+            gap: 4
+            background: alpha(background, 0.5)
+            radius: 5 * corners
+            for m in ["auto", "day", "night"] {
+              Box {
+                weight: 1
+                align: center
+                padding: [4, 7]
+                radius: 4 * corners
+                background: nightMode == m ? alpha(accent, 0.22) : transparent
+                border: nightMode == m ? 1 : 0
+                borderColor: alpha(accent, 0.55)
+                onTap: {
+                  nightMode = m
+                  if m == "night" {
+                    awakeUntil = -10
+                  }
+                  haptic("light")
+                }
+                Text { text: str.modeLabel(m); style: small; bold: nightMode == m; color: nightMode == m ? accent : muted; align: center }
+              }
+            }
+          }
+        }
+
+        Column {
+          fill: width
+          gap: 5
+          Text { text: str.catCoat; style: small; bold: true; color: muted }
+          Row {
+            fill: width
+            padding: [3, 3]
+            gap: 4
+            background: alpha(background, 0.5)
+            radius: 5 * corners
+            for c in ["tabby", "tuxedo", "siamese", "void"] {
+              Box {
+                weight: 1
+                align: center
+                padding: [4, 7]
+                radius: 4 * corners
+                background: coat == c ? alpha(accent, 0.22) : transparent
+                border: coat == c ? 1 : 0
+                borderColor: alpha(accent, 0.55)
+                onTap: {
+                  coat = c
+                  haptic("light")
+                }
+                Text { text: str.coatLabel(c); style: small; bold: coat == c; color: coat == c ? accent : muted; align: center }
+              }
+            }
+          }
+        }
+      }
+
+      Row {
+        fill: width
+        align: center
+        gap: 8
+        padding: [12, 10]
+        background: alpha(surface, 0.55)
+        border: 1
+        borderColor: musicPlaying ? alpha(cyan, 0.45) : border
+        radius: 6 * corners
+
         Text {
+          weight: 1
           text: musicPlaying ? str.playing(media.title ?? str.audio) : (media != null && media.available == false ? str.grantMediaAccess : str.musicIdle)
           style: small
-          font: mono
-          color: musicPlaying ? cyan : foreground
-          maxLines: 2
+          color: musicPlaying ? cyan : muted
+          maxLines: 1
         }
         if media != null && media.available == false {
-          Button { text: str.enableMediaAccess; onTap: media("open") }
+          Text {
+            text: str.enableMediaAccess
+            style: small
+            bold: true
+            color: accent
+            padding: [8, 4]
+            background: alpha(accent, 0.16)
+            border: 1
+            borderColor: alpha(accent, 0.5)
+            radius: 4 * corners
+            onTap: media("open")
+          }
         }
+      }
+
+      Button {
+        fill: width
+        text: str.followGithub
+        color: accent
+        onTap: url("https://github.com/aikudev")
       }
     }
   }

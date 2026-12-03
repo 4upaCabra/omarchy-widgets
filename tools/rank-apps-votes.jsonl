@@ -810,3 +810,13 @@
 {"a": "aikudev/block-rush", "b": "simonschubert/climbing", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 31, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
 {"a": "aikudev/block-rush", "b": "simonschubert/islehold", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 31, "model": "claude-sonnet", "looks": 0.5, "useful": 1.0}
 {"a": "aikudev/block-rush", "b": "simonschubert/pixel-pinball", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "A", "useful": "B"}, "round": 31, "model": "claude-sonnet", "looks": 0.0, "useful": 1.0}
+{"a": "serkonnet/full-screen-clock", "b": "simonschubert/climbing", "ab": {"looks": "A", "useful": "A"}, "ba": {"looks": "B", "useful": "B"}, "round": 32, "model": "claude-sonnet", "looks": 1.0, "useful": 1.0}
+{"a": "serkonnet/full-screen-clock", "b": "ghostonthe3rdfloor/wallpaper-cycle", "ab": {"looks": "A", "useful": "B"}, "ba": {"looks": "B", "useful": "B"}, "round": 32, "model": "claude-sonnet", "looks": 1.0, "useful": 0.5}
+{"a": "serkonnet/full-screen-clock", "b": "dgtwt/color-relay", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "A", "useful": "B"}, "round": 32, "model": "claude-sonnet", "looks": 0.0, "useful": 1.0}
+{"a": "serkonnet/full-screen-clock", "b": "simonschubert/checkmate", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "A", "useful": "A"}, "round": 32, "model": "claude-sonnet", "looks": 0.0, "useful": 0.5}
+{"a": "serkonnet/full-screen-clock", "b": "simonschubert/braincup", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 32, "model": "claude-sonnet", "looks": 0.0, "useful": 0.0}
+{"a": "serkonnet/full-screen-clock", "b": "simonschubert/formula-1", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 32, "model": "claude-sonnet", "looks": 0.0, "useful": 0.0}
+{"a": "serkonnet/full-screen-clock", "b": "simonschubert/lantern", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 32, "model": "claude-sonnet", "looks": 0.0, "useful": 0.0}
+{"a": "serkonnet/full-screen-clock", "b": "simonschubert/sunset-heist", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 32, "model": "claude-sonnet", "looks": 0.0, "useful": 0.0}
+{"a": "serkonnet/full-screen-clock", "b": "simonschubert/sky-raid", "ab": {"looks": "B", "useful": "A"}, "ba": {"looks": "A", "useful": "A"}, "round": 32, "model": "claude-sonnet", "looks": 0.0, "useful": 0.5}
+{"a": "serkonnet/full-screen-clock", "b": "simonschubert/skyline-bay", "ab": {"looks": "B", "useful": "B"}, "ba": {"looks": "A", "useful": "A"}, "round": 32, "model": "claude-sonnet", "looks": 0.0, "useful": 0.0}

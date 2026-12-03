@@ -4,7 +4,7 @@ widget "Hololive Streams" {
     persistSources: true
     persistEverySeconds: 120
     description: "Live, recent and upcoming Hololive streams from Holodex, with talent oshi marks."
-    version: "1.3"
+    version: "1.4"
     license: "MIT"
     category: "media"
   }
@@ -17,7 +17,7 @@ widget "Hololive Streams" {
   state showID = true persist
   state showJP = true persist
   state hiddenTalents = {} persist
-  state settingsOpen = false persist
+  state settingsOpen = false
   state talentSectionOpen = true persist
   state talentSearch = ""
   source live = http(apiKey == null ? null : "https://holodex.net/api/v2/live?org=Hololive&status=live&type=stream&limit=50&include=live_info", {"X-APIKEY": apiKey}) every 2m timeout 15s json status

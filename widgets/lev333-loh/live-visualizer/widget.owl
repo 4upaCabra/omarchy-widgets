@@ -4,7 +4,7 @@ widget "live-visualizer" {
   padding: 0
   meta {
     description: "60fps real-time spectrum visualizer (bars & dot-matrix, normal & mirrored) via VisBridge"
-    version: "1.9"
+    version: "1.9.1"
     license: "MIT"
     category: "media"
     owl: 21
@@ -123,7 +123,7 @@ widget "live-visualizer" {
           name, c["mode"], c["background"], c["foreground"], c["accent"], c["muted"], surf, surfAlt, c["color8"], c["red"]
       }
     ' "$f"
-  """) every 10s json optional
+  """) every 5m json optional
 
   source vis = ws("ws://127.0.0.1:18765") json status
 
@@ -139,7 +139,8 @@ widget "live-visualizer" {
   let compact = (tileHeight ?? 120) < 105
   let isDot = styleMode == "dot"
   let isMirror = mirror == true
-  fps: active ? 60 : (idleWave && playing ? 20 : 1)
+  let moving = active && (playing || any(target, v => v > 0.01) || any(smooth, v => v > 0.01))
+  fps: moving ? 60 : (idleWave && playing ? 20 : 0)
 
   when vis.open {
     if omarchyTheme != null { send(vis, {type: "theme", theme: omarchyTheme}) }

@@ -1,0 +1,437 @@
+widget "shoebill" {
+  meta { owl: 21; description: "A pixel shoebill by a swamp pond. It stalks and catches fish on its own; tap the bucket to feed it, the pond to add fish. Pet it, it clatters its bill"; version: "1.0"; license: "MIT"; category: "pets" }
+  size: 3x3
+  minSize: 2x2
+  padding: 0
+
+  // A shoebill, cloned from the tiger. It stands at the edge of a swamp pond,
+  // stares at the fish, and every so often lunges and catches one (or misses,
+  // as shoebills do). The pond slowly refills on its own.
+  //
+  // Taps: the bird is a pet (it clatters its bill), a second tap right after
+  // makes it bow, a drag is a scritch, the bucket feeds it a fish, the pond
+  // drops a new fish in, the sun or moon cycles rain (with the weather, always,
+  // never), and anywhere else it looks there. It sleeps standing up at night
+  // (22 to 7); a tap makes it peek, a second tap wakes it.
+  source now = clock every 1s
+  source modes = android.modes
+
+  state born = 0 persist
+  state fed = 0 persist
+  state pets = 0 persist
+  state caught = 0 persist           // fish it caught by itself
+  state handFed = 0 persist          // fish you gave it
+  state fish = 3 persist             // fish in the pond
+  state hunts = 0 persist
+  state wakeUntil = 0 persist
+  state rainMode = "auto" persist
+  // A hunt in progress: seconds into it (-1 when not hunting), and whether it lands one.
+  state huntT = -1
+  state huntHit = true
+  // The last tap.
+  state tapAt = -100
+  state tapNow = 0
+  state tapX = 0
+  state tapY = 0
+  state tapKind = ""
+  state dragAt = -100
+  state dragNow = 0
+  state dragX = 0
+
+  source wx = http(rainMode == "auto" ? "https://wttr.in/?format=%C" : null) every 1h timeout 10s status
+
+  // ---- Mood ------------------------------------------------------------------
+  let hour = num(fmtTime(now, "H"))
+  let night = hour != null && (hour >= 22 || hour < 7)
+  let asleep = night && now >= wakeUntil
+  let hungry = fed > 0 && now - fed > 4 * 3600
+  let day = born > 0 ? floor((now - born) / 86400) + 1 : 1
+  let sky = wx != null && wx.ok ? lower(wx.out ?? "") : ""
+  let realRain = contains(sky, "rain") || contains(sky, "drizzle") || contains(sky, "shower") || contains(sky, "sleet")
+  let raining = rainMode == "on" || rainMode == "auto" && realRain
+  let fresh = now - tapNow < 6 || now - dragNow < 3
+  let hunting = huntT >= 0
+  fps: modes != null && modes.saver ? (hunting || fresh ? 20 : 5) : hunting || fresh ? 30 : asleep ? 6 : 12
+
+  // ---- Fishing, on its own ------------------------------------------------------
+  // Every 25 s, awake and with fish in the pond, it strikes; one in three misses.
+  every 25s {
+    if !asleep && fish > 0 && huntT < 0 && !(tapKind == "feed" && now - tapNow < 4) {
+      huntHit = hunts % 3 != 2
+      hunts = hunts + 1
+      huntT = 0
+    }
+  }
+  every frame {
+    if huntT >= 0 {
+      if huntHit && huntT < 1.45 && huntT + dt >= 1.45 {
+        fish = max(fish - 1, 0)
+        caught = caught + 1
+        fed = now
+        born = born > 0 ? born : now
+      }
+      huntT = huntT + dt > 4.2 ? -1 : huntT + dt
+    }
+  }
+  // The pond restocks itself slowly.
+  every 180s { fish = min(fish + 1, 5) }
+
+  // ---- Geometry --------------------------------------------------------------
+  let W = tileWidth ?? 300
+  let H = tileHeight ?? 300
+  let textH = 16
+  let p = clamp(floor(min(W / 34, (H - textH) / 31)), 2, 9)
+  let h2 = p / 2                                    // fish are drawn on a half grid
+  let s = p + 0.5
+  let ox = floor((W - 34 * p) / 2 / p) * p
+  let groundY = floor((H - textH - 6 * p) / p) * p  // the bank, and the water's surface
+  let bottom = H - textH
+  let bx = ox + 5 * p                               // the bird's left edge
+  let by = groundY - 23 * p                         // its top
+  let pondX = bx + 12 * p
+  let pondW = W - pondX
+  let bucketX = ox + p / 2
+  let bucketY = groundY - 6 * p + p
+  let sunX = W - 5 * p
+  let sunY = 4 * p
+
+  // ---- Sprites ----------------------------------------------------------------
+  // The head, facing right, with its huge shoe of a bill hooked at the tip.
+  let headArt = [
+    "..cc..............",
+    ".cggg.............",
+    "ggggggg...........",
+    "gggggggbbbbbbbb...",
+    "gggggggbbbbbbbbbb.",
+    "ggggggbbbbbbbbbbbb",
+    ".gggggbbbbbbbbbbbB",
+    "..ggggBBBBBBBBBB.B"
+  ]
+  // Neck, body with folded wings, the tail behind, and long legs.
+  let bodyArt = [
+    "..gggg....",
+    "..gggg....",
+    ".gggggg...",
+    "ggGGGGgg..",
+    "gGGGGGGgg.",
+    "gGGGGGGGg.",
+    "dGGGGGGGgg",
+    "dgGGGGGGgg",
+    "ddgGGGGgg.",
+    "d..gggg...",
+    "....y.y...",
+    "....y.y...",
+    "....y.y...",
+    "....y.y...",
+    "...yyyyyy."
+  ]
+  let fishR = ["o..oo.", ".ooooo", "o..oo."]
+  let fishL = [".oo..o", "ooooo.", ".oo..o"]
+  let bucketArt = ["..o.o.", "...o..", "uUUUUu", "uuuuuu", ".uUUu.", ".uuuu."]
+  let heartArt = [".h.h.", "hhhhh", "hhhhh", ".hhh.", "..h.."]
+  let fishThought = ["o..oo.", ".ooooo", "o..oo."]
+
+  // ---- Colors ----------------------------------------------------------------
+  let grey = #8e99a2
+  let greyDark = #6b767e
+  let ink = #1b1e21
+  let paleEye = #f1e6a2
+  let billC = #cdbd8f
+  let billDark = #8f7f57
+  let birdPal = {g: grey, G: greyDark, d: #4b545b, c: #a9b3ba, b: billC, B: billDark, y: #aab2b8}
+  let fishColors = [#e6a23c, #9aa86a, #d9d3c4, #c8693a, #7f8f9a, #e6a23c]
+  let mud = mix(#7a5a3a, background, 0.45)
+  let mudDark = mix(#7a5a3a, background, 0.65)
+  let water = mix(#2f7d8c, background, 0.35)
+  let waterDeep = mix(#1f5866, background, 0.35)
+  let shine = alpha(mix(#bfe8ee, foreground, 0.2), 0.45)
+  let reed = mix(#8fae4a, background, 0.25)
+  let reedDark = mix(#8fae4a, background, 0.5)
+  let tuft = mix(#c9d67a, background, 0.2)
+  let grass = mix(green, background, 0.35)
+  let grassLight = mix(green, foreground, 0.25)
+  let pad = mix(#4f9a4a, background, 0.2)
+  let pal = {h: #e8506a, u: #9a6a3a, U: #b9844e, o: #e6a23c}
+
+  // ---- Scenery worked out once per tile size --------------------------------
+  // Papyrus: tall stalks with a starburst of fronds on top, behind the pond and the bird.
+  let papyrus = [
+    {x: pondX + 3 * p, top: floor((H * 0.30) / p) * p},
+    {x: pondX + 7 * p, top: floor((H * 0.22) / p) * p},
+    {x: W - 6 * p, top: floor((H * 0.36) / p) * p},
+    {x: W - 3 * p, top: floor((H * 0.26) / p) * p},
+    {x: ox + 2 * p, top: floor((H * 0.40) / p) * p}
+  ]
+  let fronds = [[-3, -1], [-2, -2], [-1, -3], [0, -3], [1, -3], [2, -2], [3, -1], [-3, 0], [3, 0]]
+  let blades = range(floor(pondX / (2 * p)) + 1).map(k => {
+    x: k * 2 * p + (k % 2) * p, h: (1 + (k * 7) % 3) * p, sways: k % 3 == 0
+  }).filter(g => g.x < pondX)
+  let pads = [
+    {x: pondX + floor(pondW * 0.35 / p) * p, w: 4 * p},
+    {x: pondX + floor(pondW * 0.75 / p) * p, w: 3 * p}
+  ]
+  let drops = range(26).map(k => {x: floor((W * ((k * 53) % 29) / 29) / p) * p, speed: 1.1 + (k % 3) * 0.25, phase: k * 0.37})
+  let stars = range(6).map(k => {x: floor((W * (0.08 + 0.12 * k)) / p) * p, y: (2 + (k * 7) % 5) * p, phase: k * 1.9})
+  let moon = range(25).map(c => {i: c % 5 - 2, j: floor(c / 5) - 2})
+    .filter(d => d.i * d.i + d.j * d.j <= 5 && (d.i + 1) * (d.i + 1) + (d.j + 1) * (d.j + 1) > 4)
+  let sun = range(25).map(c => {i: c % 5 - 2, j: floor(c / 5) - 2}).filter(d => d.i * d.i + d.j * d.j <= 5)
+
+  Canvas {
+    onTap: {
+      tapKind = x > W - 9 * p && y < 8 * p ? "rain"
+        : asleep ? (now - tapNow <= 3 && tapKind == "peek" ? "wake" : "peek")
+        : x < bx && y >= bucketY - 2 * p && y < groundY + p ? "feed"
+        : x >= pondX && y >= groundY ? "stock"
+        : x >= bx - p && x < bx + 18 * p && y >= by - 2 * p && y < groundY ? (now - tapNow <= 2 && (tapKind == "pet" || tapKind == "bow") ? "bow" : "pet")
+        : "look"
+      tapKind = tapKind == "feed" && huntT >= 0 ? "look" : tapKind
+      pets = tapKind == "pet" || tapKind == "bow" ? pets + 1 : pets
+      fed = tapKind == "feed" ? now : fed
+      handFed = tapKind == "feed" ? handFed + 1 : handFed
+      fish = tapKind == "stock" ? min(fish + 1, 6) : fish
+      wakeUntil = tapKind == "wake" ? now + 300 : wakeUntil
+      rainMode = tapKind != "rain" ? rainMode : rainMode == "auto" ? "on" : rainMode == "on" ? "off" : "auto"
+      born = born > 0 ? born : now
+      tapAt = time
+      tapNow = now
+      tapX = x
+      tapY = y
+    }
+    onDrag: {
+      dragX = clamp((time - dragAt < 0.5 ? dragX : 0) + dx, -60, 60)
+      dragAt = time
+      dragNow = now
+    }
+
+    let since = now - tapNow < 6 && time >= tapAt ? time - tapAt : 1000
+    let scritch = !asleep && now - dragNow < 3 && time >= dragAt && time - dragAt < 0.7 ? 1 - max(time - dragAt - 0.3, 0) / 0.4 : 0
+    let sway = round(sin(now * 0.9)) * p
+    let recent = since < 2.5
+
+    // ---- Sky: sun by day, moon and stars by night (tap either for rain) ----
+    if night {
+      for d in moon { rect(sunX + d.i * p, sunY + d.j * p, s, s, fill: yellow) }
+      for st in stars { rect(st.x, st.y, p, p, fill: alpha(foreground, 0.3 + 0.5 * abs(sin(now * 0.8 + st.phase)))) }
+    } else if !raining {
+      for d in sun { rect(sunX + d.i * p, sunY + d.j * p, s, s, fill: alpha(#ffc94a, 0.85)) }
+    } else {
+      for d in sun { rect(sunX + d.i * p, sunY + d.j * p, s, s, fill: alpha(muted, 0.35)) }
+    }
+
+    // ---- Papyrus, behind everything ----
+    for pp in papyrus {
+      rect(pp.x, pp.top, p, groundY - pp.top, fill: reed)
+      for f in fronds {
+        let fx = pp.x + f[0] * p + (f[1] < -1 ? sway / 2 : 0)
+        rect(floor(fx / p) * p, pp.top + f[1] * p, p, p, fill: f[1] == -3 ? tuft : reedDark)
+      }
+      rect(pp.x - p, pp.top - p, 3 * p, p, fill: tuft)
+    }
+
+    // ---- The bank: mud and grass up to the water ----
+    rect(0, groundY, pondX + p, bottom - groundY, fill: mud)
+    rect(0, groundY + 3 * p, pondX + p, p, fill: mudDark)
+    for g in blades {
+      let gx = g.sways ? g.x + (sway > 0 ? p : 0) : g.x
+      rect(gx, groundY - g.h, p, g.h, fill: g.sways ? grassLight : grass)
+    }
+
+    // ---- The pond ----
+    rect(pondX, groundY, pondW, bottom - groundY, fill: water)
+    rect(pondX, bottom - 2 * p, pondW, 2 * p, fill: waterDeep)
+    rect(pondX, groundY, pondW, p / 2, fill: shine)
+    for k in range(3) {
+      let rx = pondX + floor((pondW * ((k * 0.31 + now * 0.013) % 1)) / p) * p
+      rect(rx, groundY + (2 + k) * p, 2 * p, p / 3, fill: shine)
+    }
+
+    // ---- Fish swimming back and forth ----
+    for k in range(fish) {
+      let a = time * (0.22 + 0.06 * k) + k * 1.7
+      let fx = floor((pondX + 2 * p + (pondW - 6 * p) * (sin(rad(a * 57.3)) + 1) / 2) / h2) * h2
+      let fy = groundY + floor((1.2 + (k % 3) * 1.4) * 2) * h2
+      sprite(cos(rad(a * 57.3)) > 0 ? fishR : fishL, fx, fy, h2, palette: {o: fishColors[k % 6]})
+    }
+
+    // Lily pads on top of the water.
+    for lp in pads {
+      rect(lp.x, groundY - p / 3, lp.w, p, radius: p / 2, fill: pad)
+      rect(lp.x + p, groundY - p / 3, p / 2, p / 2, fill: water)
+    }
+
+    // A dropped-in fish (stocking the pond): it falls, splashes and a ring spreads.
+    if tapKind == "stock" && since < 2 {
+      let t = since
+      if t < 0.5 {
+        sprite(fishR, floor(tapX / h2) * h2, lerp(groundY - 10 * p, groundY, t / 0.5), h2, palette: {o: #e6a23c})
+      } else {
+        let r = (t - 0.5) * 6 * p
+        rect(tapX - r, groundY - p / 3, 2 * r + p, p / 3, fill: alpha(foreground, max(0, 0.6 - (t - 0.5) * 0.4)))
+      }
+    }
+
+    // ---- The bucket of fish ----
+    sprite(bucketArt, bucketX, bucketY, p, palette: pal)
+
+    // ---- A dragonfly by day, fireflies at night ----
+    if night {
+      for k in range(3) {
+        let fx = pondX + pondW * (0.5 + 0.4 * sin(rad(time * (12 + k * 5) + k * 90)))
+        let fy = groundY - (3 + k * 2) * p + sin(rad(time * 40 + k * 70)) * p
+        rect(floor(fx / p) * p, floor(fy / p) * p, p / 2, p / 2, fill: alpha(#e8ff7a, 0.3 + 0.6 * abs(sin(rad(time * 60 + k * 50)))))
+      }
+    } else if !raining {
+      let dfx = floor((W * 0.55 + sin(rad(time * 25)) * W * 0.3) / h2) * h2
+      let dfy = floor((9 * p + sin(rad(time * 70)) * 2 * p) / h2) * h2
+      rect(dfx, dfy, 3 * h2, h2, fill: #3fb7c9)
+      if floor(time * 12) % 2 == 0 { rect(dfx + h2, dfy - h2, h2, 3 * h2, fill: alpha(foreground, 0.5)) }
+    }
+
+    // ---- Rain ----
+    if raining {
+      let wet = alpha(mix(blue, foreground, 0.3), 0.55)
+      for d in drops { rect(d.x, floor((((time * d.speed + d.phase) % 1) * bottom) / p) * p, s, 3 * p, fill: wet) }
+    }
+
+    // ---- Where the head goes ----
+    let ht = huntT
+    let feeding = tapKind == "feed" && since < 2.6
+    let bowing = tapKind == "bow" && since < 2.2
+    let petting = tapKind == "pet" && since < 2.5
+    let peeking = tapKind == "peek" && since < 2.5
+    let waking = tapKind == "wake" && since < 2.2
+    let looking = tapKind == "look" && since < 2.5
+    let gulping = hunting && ht >= 2.9 && huntHit || feeding && since > 0.7
+    let hx = asleep ? 0
+      : hunting ? (ht < 1.2 ? 0 : ht < 1.45 ? round((ht - 1.2) / 0.25 * 8) * p : ht < 2.3 ? 8 * p : ht < 2.9 ? round((1 - (ht - 2.3) / 0.6) * 8) * p : 0)
+      : bowing ? p
+      : scritch > 0 ? sign(dragX) * p : 0
+    let hy = asleep ? 3 * p
+      : hunting ? (ht < 1.2 ? round(ht / 1.2 * 2) * p : ht < 1.45 ? round(lerp(2, 17, (ht - 1.2) / 0.25)) * p : ht < 2.3 ? 17 * p : ht < 2.9 ? round((1 - (ht - 2.3) / 0.6) * 17) * p : (huntHit ? -p : 0))
+      : gulping ? -p
+      : bowing ? round(abs(sin(rad(since * 160))) * 5) * p
+      : now % 9 == 0 ? p : 0
+    let headX = bx + hx
+    let headY = by + hy
+
+    // ---- The bird: body, then a neck to wherever the head is, then the head ----
+    let bodyX = bx + (scritch > 0 ? sign(dragX) * p / 2 : 0)
+    sprite(bodyArt, bodyX, by + 8 * p, p, palette: birdPal)
+    for k in range(7) {
+      let t = k / 6
+      let nx = lerp(bodyX + 2 * p, headX + 2 * p, t)
+      let ny = lerp(by + 9 * p, headY + 5 * p, t)
+      rect(floor(nx / p) * p, floor(ny / p) * p, 4 * p, 3 * p, fill: grey)
+    }
+    sprite(headArt, headX, headY, p, palette: birdPal)
+
+    // Bill clatter: the bill opens and snaps shut, a shoebill's hello.
+    let clatter = petting && floor(since * 10) % 2 == 0 || waking && since < 1.4
+    if clatter || gulping && floor(time * 6) % 2 == 0 { rect(headX + 7 * p, headY + 6 * p, 10 * p, s / 2, fill: ink) }
+
+    // ---- The eye: that famous pale stare ----
+    let eyeX = headX + 4 * p
+    let eyeY = headY + 3 * p
+    if asleep && !peeking {
+      rect(eyeX, eyeY + p / 2, p, p / 3, fill: ink)
+    } else if asleep && peeking {
+      rect(eyeX, eyeY, s, s, fill: paleEye)
+      rect(eyeX + p / 2, eyeY + p / 4, p / 3, p / 2, fill: ink)
+    } else if petting || scritch > 0 || gulping || waking {
+      rect(eyeX, eyeY + p / 2, p, p / 3, fill: ink)
+    } else if now % 8 == 5 && !hunting {
+      rect(eyeX, eyeY + p / 2, p, p / 3, fill: ink)
+    } else {
+      let lx = hunting && ht < 2.3 ? 1 : looking ? sign(tapX - eyeX) : [0, 1, 0, -1][floor(now / 4) % 4]
+      let ly = hunting && ht < 2.3 ? 1 : looking ? (tapY < eyeY ? -1 : tapY > eyeY + 3 * p ? 1 : 0) : 0
+      rect(eyeX, eyeY, s, s, fill: paleEye)
+      rect(eyeX + (lx + 1) * p / 3, eyeY + (ly + 1) * p / 3, p / 3, p / 3, fill: ink)
+    }
+
+    // ---- Hunting effects: the splash, the fish in its bill ----
+    if hunting && ht >= 1.4 && ht < 2.6 {
+      let f = ht - 1.4
+      for k in range(6) {
+        let sx = headX + (10 + k * 1.3) * p + (k - 2.5) * f * 3 * p
+        let sy = groundY - f * 9 * p + f * f * 14 * p
+        if sy <= groundY { rect(floor(sx / h2) * h2, floor(sy / h2) * h2, h2, h2, fill: alpha(mix(#bfe8ee, foreground, 0.2), 0.8)) }
+      }
+      rect(headX + 9 * p - f * 4 * p, groundY - p / 3, 8 * p + f * 8 * p, p / 3, fill: alpha(foreground, max(0, 0.5 - f * 0.4)))
+    }
+    if hunting && huntHit && ht >= 1.6 && ht < 3.6 {
+      let wig = floor(time * 10) % 2 == 0
+      sprite(wig ? fishR : fishL, headX + 12 * p, headY + 6 * p, h2, palette: {o: #9aa86a})
+    }
+    if hunting && !huntHit && ht >= 1.6 && ht < 2.9 {
+      // Missed: only weed in the bill.
+      rect(headX + 12 * p, headY + 8 * p, p / 2, 2 * p, fill: grass)
+      rect(headX + 13 * p, headY + 8 * p, p / 2, p, fill: grass)
+    }
+
+    // ---- Feeding: a fish flies from the bucket into the bill ----
+    if feeding && since <= 0.7 {
+      let t = since / 0.7
+      sprite(fishR, lerp(bucketX + p, bx + 11 * p, t), lerp(bucketY, by + 6 * p, t) - sin(rad(t * 180)) * 8 * p, h2, palette: {o: #e6a23c})
+    }
+    if feeding && since > 0.7 && since < 1.8 {
+      sprite(fishR, headX + 12 * p, headY + 6 * p, h2, palette: {o: #e6a23c})
+    }
+
+    // ---- Little effects around it ----
+    if petting {
+      for k in range(3) {
+        let t = since - k * 0.35
+        if t > 0 && t < 1.8 {
+          layer(1 - t / 1.8) { sprite(heartArt, floor((bx + [-2, 8, 16][k] * p + sin(rad(t * 280 + k * 60)) * p) / p) * p, floor((by - t * 6 * p) / p) * p, p, palette: pal) }
+        }
+      }
+      text("clack clack", bx + 13 * p, by - p - since * 2 * p, size: 2 * p, bold: true, color: alpha(foreground, 1 - since / 2.5), align: center)
+    }
+    if bowing {
+      text("*bows*", bx + 9 * p, by - 2 * p, size: 2 * p, bold: true, color: alpha(foreground, 1 - since / 2.2), align: center)
+    }
+    if scritch > 0 {
+      for k in range(4) {
+        let t = (time * 1.5 + k / 4) % 1
+        let ang = k * 90 + time * 60
+        rect(floor((bx + 6 * p + cos(rad(ang)) * 9 * p) / p) * p, floor((by + 8 * p + sin(rad(ang)) * 7 * p) / p) * p, p, p, fill: alpha(paleEye, (1 - t) * scritch))
+      }
+    }
+    if looking {
+      text("?", bx + 4 * p, by - 3 * p, size: 3 * p, bold: true, color: alpha(foreground, 1 - since / 2.5), align: center)
+    }
+    if asleep && !peeking {
+      for k in range(3) {
+        let t = ((now + k * 2) % 6) / 6
+        text("z", bx + 2 * p - t * 3 * p, by + 2 * p - t * 6 * p, size: (2 + t * 2) * p, bold: true, color: alpha(foreground, 1 - t))
+      }
+    }
+    if hunting && ht >= 2.9 && huntHit {
+      text("gulp", bx + 9 * p, by - 2 * p, size: 2 * p, bold: true, color: alpha(foreground, 1 - (ht - 2.9) / 1.3), align: center)
+    }
+    if hungry && !hunting && !feeding && !asleep {
+      let cloud = mix(background, foreground, 0.22)
+      let tx = bx + 9 * p
+      rect(tx, by - p, p, p, fill: cloud)
+      rect(tx + p, by - 6 * p, 6 * p, 4 * p, radius: p, fill: cloud)
+      sprite(fishThought, tx + 2 * p, by - 5 * p, h2, palette: {o: #e6a23c})
+    }
+
+    // ---- What it's up to, along the bottom ----
+    let status = recent && tapKind == "rain" ? "rain ${rainMode == "auto" ? "with the weather" : rainMode}"
+      : asleep ? (peeking ? "…one eye open" : "zzz · asleep standing up")
+      : hunting && ht < 1.2 ? "stalking… don't move"
+      : hunting && ht < 2.9 ? (huntHit ? "SPLASH! got one" : "SPLASH! …missed")
+      : hunting ? (huntHit ? "gulp · caught ${caught}" : "pretends it meant to miss")
+      : recent && tapKind == "pet" ? "clack clack · ♥︎${pets}"
+      : recent && tapKind == "bow" ? "it bows back"
+      : recent && tapKind == "feed" ? "nom · fed by you ${handFed}"
+      : recent && tapKind == "stock" ? (fish >= 6 ? "pond's full · ${fish} fish" : "plop · ${fish} fish in the pond")
+      : recent && tapKind == "wake" ? "clatter… good morning"
+      : scritch > 0 ? "scritches · happy stare"
+      : hungry ? "hungry · tap the bucket"
+      : fish == 0 ? "pond's empty · tap it for fish"
+      : "day ${day} · caught ${caught} · ♥︎${pets}"
+    text(status, W / 2, H - textH / 2, size: 11, align: center, color: muted)
+  }
+}

@@ -2,7 +2,7 @@ widget "clicker" {
   size: 3x4
   minSize: 3x3
 
-  meta { owl: 23; description: "A little clicker game: tap the dial for points, buy more per tap and bots, and rebirth for a permanent +1x multiplier each time."; version: "1.1"; license: "MIT"; category: "fun" }
+  meta { owl: 23; description: "A little clicker game: tap the dial for points, buy more per tap and bots, and rebirth for a permanent +1x multiplier each time."; version: "1.2"; license: "MIT"; category: "fun" }
 
   state score = 0 persist
   state power = 1 persist
@@ -27,13 +27,17 @@ widget "clicker" {
 
   let shown = fmtNum(score)
   let digits = len(shown)
-  let dial = clamp(min((tileWidth ?? 183) - 30, (tileHeight ?? 270) - 95), 44, 170)
+  let dial = clamp(min((tileWidth ?? 183) - 30, (tileHeight ?? 270) - 125), 44, 170)
   let numSize = min(dial * 0.4, dial * 1.45 / digits)
 
-  // Bots earn a point each, every second this page is on screen.
+  // Taps and bots both earn the multiplier.
+  let perTap = power * mult
+  let perSec = bots * mult
+
+  // Bots earn their points every second this page is on screen.
   every 1s {
     if bots > 0 {
-      score = score + bots
+      score = score + perSec
     }
   }
   when score > best {
@@ -43,7 +47,7 @@ widget "clicker" {
   Column {
     gap: 6
     onTap: {
-      score = score + power
+      score = score + perTap
       haptic("light")
     }
     onPress: pressed = true
@@ -52,7 +56,7 @@ widget "clicker" {
     Row {
       gap: 6
       Text { text: "best ${fmtNum(best)}"; style: label; color: muted; weight: 1 }
-      Text { text: bots > 0 ? "${fmtNum(bots)}/s" : "idle"; style: label; color: bots > 0 ? accent : muted }
+      Text { text: bots > 0 ? "${fmtNum(perSec)}/s" : "idle"; style: label; color: bots > 0 ? accent : muted }
     }
 
     Box {
@@ -75,7 +79,7 @@ widget "clicker" {
         gap: 0
         fill: width
         Text { text: shown; fontSize: numSize; fontWeight: 700; align: center; maxLines: 1 }
-        Text { text: "+${fmtNum(power)} a tap"; style: label; color: muted; align: center; maxLines: 1 }
+        Text { text: "+${fmtNum(perTap)} a tap"; style: label; color: muted; align: center; maxLines: 1 }
       }
     }
 
@@ -117,6 +121,30 @@ widget "clicker" {
         Text { text: "bot +1/s"; style: label; color: canBot ? accent : muted; maxLines: 1 }
         Text { text: fmtNum(botCost); style: small; fontWeight: 600; maxLines: 1 }
       }
+    }
+
+    // Rebirth: the first tap asks, the second starts over at the next multiplier.
+    Row {
+      padding: [6, 5]
+      gap: 6
+      radius: 8 * corners
+      background: asked ? alpha(accent, 0.35) : canRebirth ? alpha(accent, 0.18) : alpha(surface, 0.5)
+      border: 1
+      borderColor: canRebirth ? alpha(accent, 0.7) : transparent
+      onTap: {
+        if canRebirth && asked {
+          score = 0
+          power = 1
+          bots = 0
+          rebirths = rebirths + 1
+          asked = false
+          haptic("strong")
+        } else if canRebirth {
+          asked = true
+        }
+      }
+      Text { text: asked && canRebirth ? "rebirth? tap again" : "rebirth ${fmtNum(nextMult)}x"; style: label; color: canRebirth ? accent : muted; weight: 1; maxLines: 1 }
+      Text { text: fmtNum(rebirthCost); style: small; fontWeight: 600; maxLines: 1 }
     }
   }
 }

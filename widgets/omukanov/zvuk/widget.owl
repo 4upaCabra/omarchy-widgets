@@ -1,0 +1,494 @@
+widget "Zvuk" {
+  page: 1
+  order: 20
+  size: 6x3
+  minSize: 3x2
+  meta { description: "A remote for Zvuk: cover, progress, play/pause, skip, seek, speed, volume, a sleep timer and the app's own buttons. Tap to open Zvuk"; version: "1.3"; license: "MIT"; category: "media"; owl: 23 }
+  fps: 20
+
+  strings {
+    en {
+      zvuk: "Zvuk"
+      nowPlayingZvuk: "Now playing in Zvuk"
+      allowNotifications: "Allow notification access"
+      allowHint: "The launcher needs it to see and control what Zvuk plays. Tap to open the setting."
+      openSettings: "Open settings"
+      nothingInZvuk: "Nothing is playing in Zvuk"
+      startInZvuk: "Start a track in Zvuk"
+      openZvuk: "Open Zvuk"
+      appNotFound: "The Zvuk app was not found"
+      otherApp: app => "Now playing in ${app}"
+      actions: "Buttons from Zvuk"
+      volume: "Volume"; sleep: "Sleep"; sleepOff: "Off"
+      speed: "Speed"; speedX: s => "${s}×"
+      sleepMin: m => "${m} min"
+    }
+    ru {
+      zvuk: "Звук"
+      nowPlayingZvuk: "Сейчас играет в Звуке"
+      allowNotifications: "Разреши доступ к уведомлениям"
+      allowHint: "Лаунчеру нужен доступ, чтобы видеть и управлять тем, что играет Звук. Нажми, чтобы открыть настройку."
+      openSettings: "Открыть настройки"
+      nothingInZvuk: "В Звуке ничего не играет"
+      startInZvuk: "Включи трек в Звуке"
+      openZvuk: "Открыть Звук"
+      appNotFound: "Приложение Звук не найдено"
+      otherApp: app => "Сейчас играет ${app}"
+      actions: "Кнопки Звука"
+      volume: "Громкость"; sleep: "Сон"; sleepOff: "Выкл"
+      speed: "Скорость"; speedX: s => "${s}×"
+      sleepMin: m => "${m} мин"
+    }
+  }
+
+  // Android shares another app's media session only with notification access.
+  source m = android.media
+  source apps = android.apps
+  source now = clock every 1s
+  source vol = android.volume
+
+  state sleepAt = 0
+  state sleepChoice = 0
+
+  let allowed = m == null || m.available != false
+  let isZvuk = m != null && (contains(lower(m.package ?? ""), "zvooq") || contains(lower(m.package ?? ""), "zvuk") || contains(lower(m.app ?? ""), "звук") || contains(lower(m.app ?? ""), "zvuk"))
+  let zvukApp = first((apps ?? []).filter(a => contains(lower(a.name ?? ""), "звук") || contains(lower(a.name ?? ""), "zvuk") || contains(lower(a.package ?? ""), "zvooq") || contains(lower(a.package ?? ""), "zvuk")))
+  let has = m != null && m.title != null
+  let show = allowed && has && isZvuk
+  let dur = num(m.duration, 0)
+  let pos = dur > 0 ? clamp(num(m.position, 0), 0, dur) : num(m.position, 0)
+  let actions = m != null && m.actions != null ? m.actions : []
+  let likeAction = first(actions.filter(a => (contains(lower(a.title ?? ""), "like") || contains(lower(a.title ?? ""), "нрав") || contains(lower(a.title ?? ""), "любим")) && !contains(lower(a.title ?? ""), "dislike") && !contains(lower(a.title ?? ""), "палец вниз")))
+  let dislikeAction = first(actions.filter(a => contains(lower(a.title ?? ""), "dislike") || contains(lower(a.title ?? ""), "палец вниз") || contains(lower(a.title ?? ""), "thumb down") || contains(lower(a.title ?? ""), "вниз")))
+  let otherActions = actions.filter(a => (likeAction == null || a.id != likeAction.id) && (dislikeAction == null || a.id != dislikeAction.id))
+  let narrow = cols != null && cols < 5
+  let art = clamp((tileHeight ?? 130) - 26, 40, 132)
+  let sleepChoices = [15, 30, 60]
+  let speeds = [0.75, 1, 1.25, 1.5, 2]
+
+  onTap: screen()
+
+  at sleepAt {
+    media("pause")
+    sleepAt = 0
+    sleepChoice = 0
+  }
+
+  component Clock(s) {
+    Text { text: s == null ? "" : "${floor(s / 60)}:${pad(floor(s % 60), 2, "0")}"; style: label; color: muted; font: mono; maxLines: 1; width: len("${floor(s / 60)}") * 7 + 22 }
+  }
+
+  component Bars() {
+    Canvas {
+      width: 14
+      height: 12
+      for i in range(3) {
+        let h = 3 + (sin(time * (5 + i * 1.7) + i * 2) * 0.5 + 0.5) * (height - 3)
+        rect(i * 5, height - h, 3, h, radius: 1, color: accent)
+      }
+    }
+  }
+
+  component Control(kind, big = false) {
+    Box {
+      size: big ? 40 : 34
+      onTap: media(kind)
+      Canvas {
+        let cx = width / 2
+        let cy = height / 2
+        let d = min(width, height)
+        if kind == "toggle" {
+          circle(cx, cy, d / 2, fill: foreground)
+          if m.playing == true {
+            rect(cx - d * 0.15, cy - d * 0.18, d * 0.11, d * 0.36, radius: d * 0.03, fill: background)
+            rect(cx + d * 0.04, cy - d * 0.18, d * 0.11, d * 0.36, radius: d * 0.03, fill: background)
+          } else {
+            path([[cx - d * 0.12, cy - d * 0.2], [cx + d * 0.21, cy], [cx - d * 0.12, cy + d * 0.2]], closed: true, fill: background)
+          }
+        } else {
+          let dir = kind == "next" ? 1 : -1
+          path([[cx - d * 0.19 * dir, cy - d * 0.2], [cx + d * 0.1 * dir, cy], [cx - d * 0.19 * dir, cy + d * 0.2]], closed: true, fill: foreground)
+          rect(dir > 0 ? cx + d * 0.1 : cx - d * 0.18, cy - d * 0.2, d * 0.08, d * 0.4, radius: d * 0.03, fill: foreground)
+        }
+      }
+    }
+  }
+
+  component SkipIcon(forward = true) {
+    Box {
+      size: 46
+      radius: 23
+      align: center
+      background: alpha(foreground, 0.06)
+      onTap: media("seek", clamp(pos + (forward ? 10 : -10), 0, dur))
+      Canvas {
+        width: 46
+        height: 46
+        let cx = width / 2
+        let cy = height / 2
+        let r = 14
+        let a = forward ? 330 : 30
+        let ex = cx + r * sin(rad(a))
+        let ey = cy - r * cos(rad(a))
+        let tx = (forward ? 1 : -1) * cos(rad(a))
+        let ty = (forward ? 1 : -1) * sin(rad(a))
+        arc(cx, cy, r, forward ? 30 : 330, forward ? 300 : -300, stroke: accent, width: 2.2, cap: round)
+        path([[ex + tx * 3.5, ey + ty * 3.5], [ex - tx * 2 - ty * 4.5, ey - ty * 2 + tx * 4.5], [ex - tx * 2 + ty * 4.5, ey - ty * 2 - tx * 4.5]], closed: true, fill: accent)
+        text("10", cx, cy + 0.5, size: 11, align: center, color: accent, bold: true)
+      }
+    }
+  }
+
+  component Thumb(action, down = false) {
+    Box {
+      size: 44
+      radius: 22
+      align: center
+      background: alpha(foreground, 0.06)
+      onTap: media("action", action.id)
+      Text { text: down ? "👎" : "👍"; fontSize: 22; color: down ? muted : accent }
+    }
+  }
+
+  component Bar() {
+    if m.canSeek == true {
+      Slider { value: pos; max: dur; color: accent; track: alpha(muted, 0.2); onChange: media("seek", value) }
+    } else {
+      Progress { value: pos; max: dur; color: accent; track: alpha(muted, 0.2); animate value: tween(900ms, "linear") }
+    }
+  }
+
+  component Art(src, d) {
+    Box {
+      size: d
+      radius: 10
+      clip: true
+      align: center
+      background: alpha(accent, 0.15)
+      if src != null {
+        Image { src: src; fit: cover; fill: true }
+      } else {
+        Canvas {
+          rect(0, 0, width, height, fill: linear(0, 0, width, height, [alpha(accent, 0.55), alpha(muted, 0.25)]))
+          text("♪", width / 2, height / 2, size: d * 0.45, align: center, color: alpha(foreground, 0.85))
+        }
+      }
+    }
+  }
+
+  component AppBadge(d) {
+    Box {
+      size: d
+      radius: 14
+      clip: true
+      align: center
+      background: alpha(accent, 0.18)
+      if zvukApp != null && zvukApp.icon != null {
+        Image { src: zvukApp.icon; fit: cover; fill: true }
+      } else {
+        Text { text: "♪"; fontSize: d * 0.45; color: alpha(foreground, 0.85) }
+      }
+    }
+  }
+
+  component OpenButton() {
+    Text {
+      text: str.openZvuk
+      style: body
+      bold: true
+      color: background
+      padding: [14, 10]
+      radius: 10
+      background: accent
+      onTap: { if zvukApp != null { androidApp(zvukApp.key) } else { media("open") } }
+    }
+  }
+
+  component OpenIcon() {
+    Box {
+      size: 46
+      radius: 23
+      align: center
+      background: alpha(foreground, 0.06)
+      onTap: { if zvukApp != null { androidApp(zvukApp.key) } else { media("open") } }
+      if zvukApp != null && zvukApp.icon != null {
+        Box {
+          size: 30
+          radius: 8
+          clip: true
+          Image { src: zvukApp.icon; fit: cover; fill: true }
+        }
+      } else {
+        Text { text: "↗"; fontSize: 22; color: accent }
+      }
+    }
+  }
+
+  component ShareIcon() {
+    Box {
+      size: 46
+      radius: 23
+      align: center
+      background: alpha(foreground, 0.06)
+      onTap: share("${m.title} — ${m.artist ?? ""}")
+      Canvas {
+        width: 46
+        height: 46
+        let cx = width / 2
+        let cy = height / 2
+        line(cx - 8, cy, cx + 8, cy - 7, stroke: accent, width: 2.2, cap: round)
+        line(cx - 8, cy, cx + 8, cy + 7, stroke: accent, width: 2.2, cap: round)
+        circle(cx - 8, cy, 3.4, fill: accent)
+        circle(cx + 8, cy - 7, 3.4, fill: accent)
+        circle(cx + 8, cy + 7, 3.4, fill: accent)
+      }
+    }
+  }
+
+  component OpenSettings() {
+    Text {
+      text: str.openSettings
+      style: body
+      bold: true
+      color: background
+      padding: [14, 10]
+      radius: 10
+      background: accent
+      onTap: media("open")
+    }
+  }
+
+  component ActionChips() {
+    if len(otherActions) > 0 {
+      Flow {
+        gap: 8
+        for a in otherActions key a.id {
+          Text {
+            text: a.title
+            style: label
+            color: foreground
+            padding: [12, 8]
+            radius: 8
+            background: alpha(foreground, 0.06)
+            maxLines: 1
+            onTap: media("action", a.id)
+          }
+        }
+      }
+    }
+  }
+
+  if !allowed {
+    Row {
+      align: center
+      gap: 12
+      AppBadge { d: 44 }
+      Column {
+        weight: 1
+        gap: 2
+        Text { text: str.allowNotifications; style: body; bold: true; maxLines: 2 }
+        Text { text: str.allowHint; style: small; color: muted; maxLines: 2 }
+      }
+    }
+  } else if !show {
+    Row {
+      align: center
+      gap: 12
+      AppBadge { d: art }
+      Column {
+        weight: 1
+        gap: 3
+        Text { text: has && !isZvuk ? str.otherApp(m.app ?? "") : str.nothingInZvuk; style: body; bold: true; maxLines: 2 }
+        Text { text: zvukApp != null ? str.startInZvuk : str.appNotFound; style: small; color: muted; maxLines: 2 }
+        if zvukApp != null {
+          OpenButton { }
+        }
+      }
+    }
+  } else {
+    Row {
+      align: center
+      gap: 12
+      if !narrow {
+        Art { src: m.art; d: art }
+      }
+      Column {
+        weight: 1
+        gap: 2
+        Row {
+          align: center
+          gap: 6
+          if m.playing == true {
+            Bars { }
+          }
+          Text { text: str.nowPlayingZvuk; style: label; color: accent; maxLines: 1 }
+        }
+        Text { text: m.title; style: body; bold: true; maxLines: narrow ? 2 : 1 }
+        Text { text: m.artist ?? ""; style: small; color: muted; maxLines: 1 }
+        Spacer { weight: 1 }
+        if dur > 0 {
+          Bar { }
+        }
+        Row {
+          align: center
+          gap: 4
+          if dur > 0 {
+            Clock { s: pos }
+            Text { text: "/"; style: label; color: alpha(muted, 0.5); width: 8 }
+            Clock { s: dur }
+          }
+          Spacer { weight: 1 }
+          Control { kind: "previous" }
+          Control { kind: "toggle"; big: true }
+          Control { kind: "next" }
+        }
+      }
+    }
+  }
+
+  screen {
+    title: str.zvuk
+    Column {
+      scroll: true
+      padding: 20
+      gap: 14
+
+      if !allowed {
+        AppBadge { d: 72 }
+        Text { text: str.allowNotifications; style: title; bold: true }
+        Text { text: str.allowHint; style: body; color: muted; maxLines: 4 }
+        OpenSettings { }
+      } else if !show {
+        AppBadge { d: 72 }
+        Text { text: has && !isZvuk ? str.otherApp(m.app ?? "") : str.nothingInZvuk; style: title; bold: true; maxLines: 2 }
+        Text { text: zvukApp != null ? str.startInZvuk : str.appNotFound; style: body; color: muted; maxLines: 3 }
+        if zvukApp != null {
+          OpenButton { }
+        }
+      } else {
+        Row {
+          gap: 16
+          align: center
+          Art { src: m.art; d: 150 }
+          Column {
+            weight: 1
+            gap: 3
+            Row {
+              align: center
+              gap: 6
+              if m.playing == true {
+                Bars { }
+              }
+              Text { text: str.nowPlayingZvuk; style: label; color: accent }
+            }
+            Text { text: m.title; style: title; bold: true; maxLines: 3 }
+            Text { text: m.artist ?? ""; style: body; color: muted; maxLines: 2 }
+            Text { text: m.album ?? ""; style: small; color: muted; maxLines: 2 }
+          }
+        }
+        if dur > 0 {
+          Bar { }
+          Row {
+            align: center
+            gap: 6
+            Clock { s: pos }
+            Spacer { weight: 1 }
+            Clock { s: dur }
+          }
+        }
+        Row {
+          align: center
+          gap: 10
+          Spacer { weight: 1 }
+          if dislikeAction != null { Thumb { action: dislikeAction; down: true } }
+          Control { kind: "previous" }
+          Control { kind: "toggle"; big: true }
+          Control { kind: "next" }
+          if likeAction != null { Thumb { action: likeAction } }
+          Spacer { weight: 1 }
+        }
+        if m.canSeek == true && dur > 0 {
+          Row {
+            align: center
+            gap: 18
+            Spacer { weight: 1 }
+            SkipIcon { forward: false }
+            SkipIcon { forward: true }
+            Spacer { weight: 1 }
+          }
+        }
+        Row {
+          align: center
+          gap: 8
+          Text { text: str.speed; style: label; color: muted }
+          for s in speeds {
+            Text {
+              text: str.speedX(s)
+              style: label
+              color: abs((m.speed ?? 1) - s) < 0.02 ? accent : muted
+              padding: [10, 8]
+              radius: 8
+              background: alpha(foreground, 0.06)
+              onTap: media("speed", s)
+            }
+          }
+          Spacer { weight: 1 }
+        }
+        Row {
+          align: center
+          gap: 10
+          Text { text: str.volume; style: label; color: muted; width: 100 }
+          Slider {
+            value: vol == null ? 0 : (vol.level ?? 0)
+            min: 0
+            max: 100
+            height: 28
+            color: accent
+            track: alpha(muted, 0.2)
+            weight: 1
+            onChange: volume(round(value))
+          }
+          Text { text: vol == null ? "" : "${vol.level ?? 0}"; style: label; color: muted; width: 32; align: end }
+        }
+        Row {
+          gap: 8
+          align: center
+          Text { text: str.sleep; style: label; color: muted }
+          for mins in sleepChoices {
+            Text {
+              text: str.sleepMin(mins)
+              style: label
+              color: sleepChoice == mins ? accent : muted
+              padding: [12, 8]
+              radius: 8
+              background: alpha(foreground, 0.06)
+              onTap: { sleepChoice = mins; sleepAt = now + mins * 60 }
+            }
+          }
+          Text {
+            text: str.sleepOff
+            style: label
+            color: sleepChoice == 0 ? accent : muted
+            padding: [12, 8]
+            radius: 8
+            background: alpha(foreground, 0.06)
+            onTap: { sleepAt = 0; sleepChoice = 0 }
+          }
+          Spacer { weight: 1 }
+        }
+        if len(otherActions) > 0 {
+          Text { text: str.actions; style: label; color: muted }
+          ActionChips { }
+        }
+        Row {
+          gap: 12
+          align: center
+          Spacer { weight: 1 }
+          OpenIcon { }
+          ShareIcon { }
+          Spacer { weight: 1 }
+        }
+      }
+    }
+  }
+}

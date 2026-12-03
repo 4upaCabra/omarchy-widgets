@@ -1,0 +1,1297 @@
+widget "rat house" {
+  meta { description: "Two adult rats and four colorful baby rats in a cozy rat house with a hammock, curved tube, water bottle, shavings forts and Swiss cheese"; version: "1.3"; license: "MIT"; category: "pets"; owl: 10 }
+  page: 3
+  order: 1
+  size: 6x3
+  minSize: 2x2
+  padding: 0
+  background: alpha(background, 0)
+
+  // Two adult rats (white with a grey spot, and ginger) plus four little baby
+  // rats of different colors scurrying around their big cozy rat house.
+  // They periodically walk over to the mounted water bottle to sip water.
+  // Tap anywhere inside the house to drop Swiss cheese wedges for all of them.
+  state fedAt = -100
+  state fromK = []
+  state plan = []
+  state drops = []
+  // Wood-shavings structures built by the rats (`forts`) and loose scattered
+  // shavings (`chips`) kicked around when the user taps to smash a fort.
+  // Each fort: {id, fx, fy, lvl (0..1), kind (0: crater nest, 1: tall mound, 2: burrow wall), seed}
+  state forts = [
+    {id: 1, fx: 0.36, fy: 0.25, lvl: 0.72, kind: 0, seed: 11},
+    {id: 2, fx: 0.35, fy: 0.65, lvl: 0.42, kind: 1, seed: 29}
+  ]
+  // Each chip: {at, sx, sy, x, y, ang, sz, tone} in fractions of the tile (fx, fy)
+  state chips = []
+  state smashAt = -100
+  state nextFortId = 3
+
+  // Room clock synced to wall time so the rats keep moving while off-screen
+  // without jumping when returning.
+  source wall = clock every 1s
+  state off = null
+  state fix = 0
+  state fixAt = 0
+  state fixFor = 1.5
+  state lag = 0
+  state ranFor = 0
+  state tickE = 0
+  state lastE = 0
+  state away = false
+  on wall first {
+    let E = value + 0.5
+    if off != null && time == ranFor && E - tickE > 0.6 {
+      away = true
+    } else {
+      if off == null || away || time < ranFor {
+        let el = time < ranFor ? time : time - ranFor
+        off = (lastE > 0 ? lastE : (wall ?? 0) + 0.5) + 0.05 - lag + el - time
+        fix = 0
+        away = false
+      }
+      if abs(E - lag - time - off) > 2 {
+        let shown = off + fix * (1 - pow(clamp((time - fixAt) / fixFor, 0, 1), 2) * (3 - 2 * clamp((time - fixAt) / fixFor, 0, 1)))
+        let keep = clamp(E - lag - time - shown, -10, 10)
+        lag = E - time - shown - keep
+        off = shown + keep
+        fix = -keep
+        fixAt = time
+        fixFor = max(abs(keep) / 0.15, 1.5)
+      }
+      if time != ranFor { tickE = E }
+      ranFor = time
+      // Forts ONLY grow when a rat is physically there building (`building[i] > 0.75`),
+      // and finish to 1.0 only after the builder rat has walked away (`building < 0.05`)
+      // so `buildFort` never disappears out from under a rat mid-action!
+      if activity > 0.22 {
+        let growing = forts.find(ft => ft.lvl < 1.0)
+        if growing != null {
+          if growing.lvl >= 0.98 && (buildIdx < 0 || building[buildIdx] < 0.05) {
+            forts = forts.map(ft => ft.id == growing.id ? merge(ft, {lvl: 1.0}) : ft)
+          } else if buildIdx >= 0 && building[buildIdx] > 0.75 && growing.lvl < 0.98 {
+            forts = forts.map(ft => ft.id == growing.id ? merge(ft, {lvl: min(0.98, ft.lvl + 0.055)}) : ft)
+            if len(chips) > 0 {
+              chips = chips.drop(1)
+            }
+          }
+        } else if len(forts) < 2 && E - smashAt > 4 {
+          // Pick an awake rat currently in the open floor area to start a new pile right in front of its nose
+          let starter = range(len(rats)).find(i =>
+            sleeping[i] < 0.05 && sipping[i] < 0.05 && socializing[i] < 0.05 &&
+            bodies[i][0][0] > wallT + 10 * p && bodies[i][0][0] < W - wallT - 10 * p &&
+            bodies[i][0][1] > wallT + 10 * p && bodies[i][0][1] < H - wallT - 14 * p &&
+            !(bodies[i][0][0] > W * 0.5 && bodies[i][0][1] > H * 0.62) &&
+            !any(fortsNow, ft => sqrt(pow(bodies[i][0][0] - ft.x, 2) + pow(bodies[i][0][1] - ft.y, 2)) < 22 * p)
+          )
+          if starter != null && (len(chips) > 0 || floor(E) % 6 == 0) {
+            let sid = nextFortId
+            let rx = bodies[starter][0][0] / W
+            let ry = bodies[starter][0][1] / H
+            forts = forts + [{id: sid, fx: rx, fy: ry, lvl: 0.14, kind: sid % 3, seed: sid * 17, builder: starter}]
+            nextFortId = sid + 1
+            if len(chips) > 0 { chips = chips.drop(1) }
+          }
+        }
+      }
+    }
+    lastE = max(lastE, E)
+  }
+  let back = off == null || away || time < ranFor
+  let elapsed = time < ranFor ? time : time - ranFor
+  let roomTime = back ? (lastE > 0 ? lastE : (wall ?? 0) + 0.5) + 0.05 - lag + elapsed :
+    [clamp((time - fixAt) / fixFor, 0, 1)].map(u => off + time + fix * (1 - u * u * (3 - 2 * u)))[0]
+
+  // Time of day lighting: soft moonlit night, warm rose-gold morning, bright
+  // afternoon, and cozy amber evening.
+  source now = clock every 1m
+  state previewHour = -1
+  let hr = previewHour >= 0 ? previewHour : num(fmtTime(now, "H"), 12) + num(fmtTime(now, "m"), 0) / 60
+  let keys = [[0, 0], [4.3, 0], [5.7, 1], [11.3, 1], [12.7, 2], [16.3, 2], [17.7, 3], [19.4, 3], [20.6, 0], [24, 0]]
+  let seg = clamp(count(keys, k => k[0] <= hr) - 1, 0, len(keys) - 2)
+  let ku = [clamp((hr - keys[seg][0]) / (keys[seg + 1][0] - keys[seg][0]), 0, 1)].map(u => u * u * (3 - 2 * u))[0]
+  let wts = range(4).map(i => (keys[seg][1] == i ? 1 - ku : 0) + (keys[seg + 1][1] == i ? ku : 0))
+  let phase = hr >= 5 && hr < 12 ? "morning" : hr >= 12 && hr < 17 ? "afternoon" : hr >= 17 && hr < 20 ? "evening" : "night"
+
+  let todN = ns => sum(range(4).map(i => ns[i] * wts[i]))
+  let todC = cs => rgb(sum(range(4).map(i => cs[i][0] * wts[i])), sum(range(4).map(i => cs[i][1] * wts[i])), sum(range(4).map(i => cs[i][2] * wts[i])))
+  let todTint = [[[156, 172, 214], [255, 232, 212], [255, 250, 240], [252, 194, 142]]].map(todC)[0]
+  let todBeam = [[[186, 208, 255], [255, 218, 172], [255, 248, 216], [255, 176, 102]]].map(todC)[0]
+  let todLift = [[0.78, 1.02, 1.1, 0.92]].map(todN)[0]
+  let todBeamA = [[0.18, 0.22, 0.18, 0.22]].map(todN)[0]
+  let todShade = [[0.38, 0.24, 0.22, 0.3]].map(todN)[0]
+  let ratTint = [[[182, 194, 230], [255, 244, 236], [255, 255, 250], [255, 224, 192]]].map(todC)[0]
+  // Circadian activity cycle [night, morning, afternoon, evening]:
+  // rats are most active in the evening/night, calmer in the morning, and sleepy in the afternoon.
+  let activity = [[0.85, 0.55, 0.25, 1.0]].map(todN)[0]
+  let moodLabel = activity < 0.4 ? "${phase} · nap time" : activity < 0.7 ? "${phase} · calm" : "${phase} · active"
+
+  // 8 body spine points + 5 tail points (13 segments = 14 spine points)
+  let baseShape = [0.65, 1.55, 2.55, 3.45, 3.95, 3.65, 2.35, 0.78]
+  let segCount = 13
+
+  // Two adult rats + four colorful baby rats (wandering ovals kept clear of the
+  // left play tube so rats NEVER clip through the tube's side walls!).
+  let rats = [
+    // Adult 1: white with a grey spot
+    {cx: 0.56, cy: 0.50, rx: 0.23, ry: 0.27, ratio: 1, ph: 0.4, speed: 0.15, dir: 1, n: 8, sc: 1.0,
+     kind: "white",
+     fur: mix(rgb(246, 244, 240), ratTint, 0.12),
+     spot: mix(rgb(132, 136, 146), ratTint, 0.14),
+     earOuter: mix(rgb(236, 234, 230), ratTint, 0.12),
+     ear: mix(rgb(242, 178, 184), ratTint, 0.12),
+     tail: mix(rgb(236, 170, 176), ratTint, 0.12)},
+    // Adult 2: ginger
+    {cx: 0.59, cy: 0.48, rx: 0.24, ry: 0.29, ratio: 1, ph: -0.6, speed: 0.13, dir: -1, n: 8, sc: 0.96,
+     kind: "ginger",
+     fur: mix(rgb(224, 122, 52), ratTint, 0.14),
+     spot: mix(rgb(196, 94, 34), ratTint, 0.14),
+     earOuter: mix(rgb(210, 108, 44), ratTint, 0.14),
+     ear: mix(rgb(242, 176, 172), ratTint, 0.14),
+     tail: mix(rgb(234, 168, 166), ratTint, 0.14)},
+    // Baby 1: charcoal black
+    {cx: 0.54, cy: 0.34, rx: 0.21, ry: 0.18, ratio: 1, ph: 1.4, speed: 0.20, dir: 1, n: 8, sc: 0.62,
+     kind: "baby",
+     fur: mix(rgb(68, 66, 76), ratTint, 0.14),
+     spot: mix(rgb(50, 48, 56), ratTint, 0.14),
+     earOuter: mix(rgb(58, 56, 66), ratTint, 0.14),
+     ear: mix(rgb(232, 168, 176), ratTint, 0.12),
+     tail: mix(rgb(224, 158, 166), ratTint, 0.12)},
+    // Baby 2: warm cream / champagne
+    {cx: 0.57, cy: 0.63, rx: 0.22, ry: 0.18, ratio: 1, ph: -1.8, speed: 0.18, dir: -1, n: 8, sc: 0.60,
+     kind: "baby",
+     fur: mix(rgb(238, 214, 176), ratTint, 0.12),
+     spot: mix(rgb(218, 190, 148), ratTint, 0.12),
+     earOuter: mix(rgb(226, 200, 162), ratTint, 0.12),
+     ear: mix(rgb(244, 182, 182), ratTint, 0.12),
+     tail: mix(rgb(238, 174, 176), ratTint, 0.12)},
+    // Baby 3: Russian blue-grey
+    {cx: 0.59, cy: 0.37, rx: 0.20, ry: 0.21, ratio: 1, ph: 2.6, speed: 0.21, dir: -1, n: 8, sc: 0.58,
+     kind: "baby",
+     fur: mix(rgb(138, 154, 176), ratTint, 0.14),
+     spot: mix(rgb(112, 128, 150), ratTint, 0.14),
+     earOuter: mix(rgb(124, 140, 162), ratTint, 0.14),
+     ear: mix(rgb(238, 178, 184), ratTint, 0.12),
+     tail: mix(rgb(232, 170, 178), ratTint, 0.12)},
+    // Baby 4: chocolate brown
+    {cx: 0.53, cy: 0.65, rx: 0.20, ry: 0.17, ratio: 1, ph: 0.9, speed: 0.19, dir: 1, n: 8, sc: 0.60,
+     kind: "baby",
+     fur: mix(rgb(142, 94, 64), ratTint, 0.14),
+     spot: mix(rgb(118, 76, 50), ratTint, 0.14),
+     earOuter: mix(rgb(128, 84, 56), ratTint, 0.14),
+     ear: mix(rgb(236, 174, 172), ratTint, 0.12),
+     tail: mix(rgb(228, 166, 166), ratTint, 0.12)}
+  ]
+
+  let stale = roomTime < fedAt
+  let since = stale ? 1000 : roomTime - fedAt
+  let floorDrops = stale ? [] : drops.map(d => merge(d, {age: roomTime - d.at}))
+  let afloat = count(floorDrops, d => any(d.pel, q => q.eat == null ? roomTime < q.land + 10 : q.eat > roomTime))
+
+  let W = tileWidth ?? 300
+  let H = tileHeight ?? 200
+  let p = clamp(min(W, H) / 70, 2, 5)
+  let turn = 2 * rad(180)
+
+  // Big rat house layout: wooden wall thickness, water bottle, and cozy props
+  let wallT = clamp(min(W, H) * 0.045, 10, 18)
+  // Wooden sleeping house (домик для сна) in the bottom-right corner, with room
+  // around it so sleeping rats' pink noses and tails can peek out from under the roof.
+  let hW = 12.6 * p
+  let hH = 15.0 * p
+  let nestX = clamp(W - wallT - hW * 0.5 - 6.8 * p, wallT + hW * 0.6, W - wallT - hW * 0.5 - 3.5 * p)
+  let nestY = clamp(H - wallT - hH * 0.5 - 5.2 * p, wallT + hH * 0.6, H - wallT - hH * 0.5 - 3.0 * p)
+  let hx1 = nestX - hW * 0.5
+  let hx2 = nestX + hW * 0.5
+  let hy1 = nestY - hH * 0.5
+  let hy2 = nestY + hH * 0.5
+  let bowlR = clamp(min(W, H) * 0.075, 14, 28)
+  let bowlX = wallT + bowlR * 1.45
+  let bowlY = H - wallT - bowlR * 1.45
+  let hamS = min(W, H) * 0.34
+  let hx0 = W - wallT
+  let hy0 = wallT
+  let hamCX = hx0 - hamS * 0.46
+  let hamCY = hy0 + hamS * 0.46
+  let hamLen = hamS * 0.74
+  let hamWid = hamS * 0.44
+  // Long S-curved flexible play tube along the left wall (bulges visibly as a rat runs through it)
+  let tunCX = wallT + 8.6 * p
+  let tunBend = 3.8 * p
+  let tunY = H * 0.45
+  let tunHalfW = 3.0 * p
+  let tunH = clamp(42 * p, H * 0.36, H * 0.54)
+  let tunY1 = tunY - tunH * 0.5
+  let tunY2 = tunY + tunH * 0.5
+  // Point [x, y] on the S-curved tube centerline for u in [0..1] (extends smoothly past ends)
+  let tubePt = u => [tunCX + sin(clamp(u, 0, 1) * turn) * tunBend, lerp(tunY1, tunY2, u)]
+  // Water bottle mounted on the right wall; spout tip is where rats drink
+  let botX = W - wallT - 2.6 * p
+  let botY = H * 0.44
+  let spoutX = botX - 4.2 * p
+  let spoutY = botY
+  let shadowCol = alpha(rgb(24, 14, 8), todShade)
+
+  // Each rat's rig, with per-rat segment spacing scaled to its body size
+  let rig = rats.map((f, i) => [(8 + (i % 3) * 3.5) * p * (0.75 + 0.25 * f.sc)].map(fr => {
+    i: i, f: f, fr: fr, ds: 1.85 * p * f.sc, s2: -f.dir,
+    cx: f.cx * W, cy: f.cy * H, rx: f.rx * W, ry: f.ry * H
+  })[0])
+
+  let homeAt = v => [
+    v[0].cx + v[0].rx * sin(v[1]), v[0].cy + v[0].ry * cos(v[0].f.ratio * v[1]),
+    v[0].f.dir * v[0].rx * cos(v[1]), -v[0].f.dir * v[0].ry * v[0].f.ratio * sin(v[0].f.ratio * v[1])
+  ]
+
+  // Long, peaceful circadian cycles so the house feels calm and unhurried.
+  // Sleep: 240s (4 min) cycle (6s calm walk in/out; ~170s afternoon nap, ~48s evening nap).
+  let napDur = lerp(172, 48, activity)
+  let sleepAt = v => [(v[1] + v[0] * 40) % 240].map(c =>
+    c < 6.0 ? [c / 6.0].map(u => u * u * (3 - 2 * u))[0] :
+    c < napDur - 6.0 ? 1 :
+    c < napDur ? [1 - (c - (napDur - 6.0)) / 6.0].map(u => u * u * (3 - 2 * u))[0] : 0
+  )[0]
+  let sleepW = rats.map((f, i) => [[i, roomTime]].map(sleepAt)[0])
+
+  // Raw independent schedules (zero nested calls!) combined once in `weightsAt`
+  // so transition trail sampling is O(1) instead of exponential.
+  let rawDrinkAt = v => [(v[1] + v[0] * 35) % 210].map(c =>
+    c < 5.5 ? [c / 5.5].map(u => u * u * (3 - 2 * u))[0] :
+    c < 13.0 ? 1 :
+    c < 18.5 ? [1 - (c - 13.0) / 5.5].map(u => u * u * (3 - 2 * u))[0] : 0
+  )[0]
+
+  // Sleeping slots inside the wooden sleeping house: [noseX, noseY, backDx, backDy]
+  let napSlots = [
+    [hx1 - 0.85 * p, nestY - 2.4 * p, 1.0, -0.06],
+    [hx1 - 0.85 * p, nestY + 2.4 * p, 1.0, 0.06],
+    [hx1 - 0.75 * p, hy1 + 5.2 * p, 0.72, -0.69],
+    [hx1 - 0.75 * p, hy2 - 5.2 * p, 0.72, 0.69],
+    [hx1 + 4.8 * p, hy1 - 0.65 * p, 0.68, 0.73],
+    [hx1 + 4.8 * p, hy2 + 0.65 * p, 0.68, -0.73]
+  ]
+
+  // Long unhurried stop-and-go wandering cycle per rat (52-72s): strolls ~23-32s,
+  // then rests/grooms/scratches/blinks calmly for ~29-40s.
+  let walkAt = v => [52 + (v[0] % 3) * 10].map(P =>
+    [(v[1] + v[0] * 13.7) / P].map(u => [floor(u), u - floor(u)]).map(cf =>
+      [[cf[0], cf[1], 0.45]].map(w =>
+        w[1] < w[2] ? [w[1] / w[2]].map(g => [
+          (w[0] + g * g * (3 - 2 * g)) * P * w[2],
+          clamp(6 * g * (1 - g), 0, 1),
+          0,
+          floor(hash(w[0], v[0], 71) * 3)
+        ])[0] : [
+          (w[0] + 1) * P * w[2],
+          0,
+          clamp(min((w[1] - w[2]) * P / 1.2, (1 - w[1]) * P / 1.2), 0, 1),
+          floor(hash(w[0], v[0], 71) * 3)
+        ]
+      )[0]
+    )[0]
+  )[0]
+  let walkState = rats.map((f, i) => [[i, roomTime]].map(walkAt)[0])
+
+  // Calm social cycle: every ~2 minutes (115s) two awake rats meet nose-to-nose.
+  let socPer = 115
+  let socInfoAt = t => [floor(t / socPer)].map(sc => [
+    sc, t - sc * socPer,
+    floor(hash(sc, 91) * len(rats)),
+    (floor(hash(sc, 91) * len(rats)) + 1 + floor(hash(sc, 92) * (len(rats) - 1))) % len(rats),
+    floor(hash(sc, 93) * 2),
+    wallT + (0.34 + 0.38 * hash(sc, 94)) * (W - 2 * wallT),
+    wallT + (0.22 + 0.46 * hash(sc, 95)) * (H - 2 * wallT),
+    cos(hash(sc, 96) * turn),
+    sin(hash(sc, 96) * turn)
+  ])[0]
+  let socNow = [roomTime].map(socInfoAt)[0]
+  let socA = socNow[2]
+  let socB = socNow[3]
+  let socKind = socNow[4]
+  let meetX = socNow[5]
+  let meetY = socNow[6]
+  let meetDx = socNow[7]
+  let meetDy = socNow[8]
+
+  let rawSocAt = v => [[v[1]].map(socInfoAt)[0]].map(si =>
+    v[0] != si[2] && v[0] != si[3] ? 0 :
+    [[(si[1] < 5.5 ? [si[1] / 5.5].map(u => u * u * (3 - 2 * u))[0] :
+       si[1] < 17.5 ? 1 :
+       si[1] < 23.0 ? [1 - (si[1] - 17.5) / 5.5].map(u => u * u * (3 - 2 * u))[0] : 0),
+      max([[si[2], v[1]]].map(sleepAt)[0], [[si[3], v[1]]].map(sleepAt)[0])
+    ]].map(wb => wb[0] * clamp(1 - wb[1] * 2.5, 0, 1))[0]
+  )[0]
+
+  // Active shavings structures in dp coordinates
+  let fortsNow = forts.map(ft => {
+    id: ft.id, kind: ft.kind, lvl: ft.lvl, seed: ft.seed, builder: ft.builder ?? (ft.id % len(rats)),
+    x: clamp(ft.fx * W, wallT + 14 * p, W - wallT - 9 * p),
+    y: clamp(ft.fy * H, wallT + 9 * p, H - wallT - 9 * p),
+    r: (3.8 + 5.2 * ft.lvl) * p
+  })
+  let buildFort = fortsNow.find(ft => ft.lvl < 1.0)
+  let buildPer = 75
+  let buildIdx = buildFort == null ? -1 : buildFort.builder
+  let rawBuildAt = v => buildFort == null || v[0] != buildIdx ? 0 :
+    [(v[1] + buildFort.seed) % buildPer].map(c =>
+      c < 5.0 ? [c / 5.0].map(u => u * u * (3 - 2 * u))[0] :
+      c < 21.0 ? 1 :
+      c < 26.0 ? [1 - (c - 21.0) / 5.0].map(u => u * u * (3 - 2 * u))[0] : 0
+    )[0]
+
+  // Climbing into a built wood-shavings nest: 68s cycle (5s in, 30s inside, 5s out).
+  let cozyFort = fortsNow.find(ft => ft.kind == 0 && ft.lvl >= 0.65) ?? fortsNow.find(ft => ft.lvl >= 0.65)
+  let nestPer = 68
+  let nestIdxAt = t => cozyFort == null ? -1 :
+    [[floor((t + cozyFort.seed) / nestPer), (floor((t + cozyFort.seed) / nestPer) + 0.4) * nestPer - cozyFort.seed]].map(cm =>
+      [cm[0] % len(rats)].map(r0 =>
+        [[r0, cm[1]]].map(sleepAt)[0] < 0.05 ? r0 :
+        [[(r0 + 2) % len(rats), cm[1]]].map(sleepAt)[0] < 0.05 ? (r0 + 2) % len(rats) :
+        (r0 + 4) % len(rats)
+      )[0]
+    )[0]
+  let rawNestAt = v => cozyFort == null || v[0] != [v[1]].map(nestIdxAt)[0] ? 0 :
+    [(v[1] + cozyFort.seed) % nestPer].map(c =>
+      c < 5.0 ? [c / 5.0].map(u => u * u * (3 - 2 * u))[0] :
+      c < 35.0 ? 1 :
+      c < 40.0 ? [1 - (c - 35.0) / 5.0].map(u => u * u * (3 - 2 * u))[0] : 0
+    )[0]
+
+  // Swinging hammock in the top-right corner: 84s cycle (5.5s on, 36s swinging, 5.5s off).
+  let hamPer = 84
+  let hamInfoAt = t => [[floor(t / hamPer), (floor(t / hamPer) + 0.35) * hamPer]].map(hc => [
+    t - hc[0] * hamPer,
+    hash(hc[0], 111) > 0.38 ? 2 : 1,
+    [floor(hash(hc[0], 112) * len(rats))].map(r0 =>
+      [[r0, hc[1]]].map(sleepAt)[0] < 0.05 ? r0 :
+      [[(r0 + 2) % len(rats), hc[1]]].map(sleepAt)[0] < 0.05 ? (r0 + 2) % len(rats) :
+      (r0 + 4) % len(rats)
+    )[0],
+    hc[0], hc[1]
+  ]).map(h => [
+    h[0], h[1], h[2],
+    [[(h[2] + 1 + floor(hash(h[3], 113) * (len(rats) - 1))) % len(rats)]].map(r1 =>
+      [[r1[0], h[4]]].map(sleepAt)[0] < 0.05 ? r1[0] :
+      (h[2] + 3) % len(rats)
+    )[0]
+  ])[0]
+  let hamNow = [roomTime].map(hamInfoAt)[0]
+  let hamA = hamNow[2]
+  let hamB = hamNow[1] == 2 ? hamNow[3] : -1
+  let rawHamAt = v => [[v[1]].map(hamInfoAt)[0]].map(hi =>
+    v[0] != hi[2] && (hi[1] < 2 || v[0] != hi[3]) ? 0 :
+    hi[0] < 5.5 ? [hi[0] / 5.5].map(u => u * u * (3 - 2 * u))[0] :
+    hi[0] < 41.5 ? 1 :
+    hi[0] < 47.0 ? [1 - (hi[0] - 41.5) / 5.5].map(u => u * u * (3 - 2 * u))[0] : 0
+  )[0]
+
+  // Play tube run along the left wall: every 64s an awake rat calmly runs through.
+  let tubePer = 64
+  let tubeInfoAt = t => [[floor((t + 19) / tubePer), (floor((t + 19) / tubePer) + 0.25) * tubePer - 19]].map(tc => [
+    (t + 19) - tc[0] * tubePer,
+    [floor(hash(tc[0], 121) * len(rats))].map(r0 =>
+      [[r0, tc[1]]].map(sleepAt)[0] < 0.05 ? r0 :
+      [[(r0 + 2) % len(rats), tc[1]]].map(sleepAt)[0] < 0.05 ? (r0 + 2) % len(rats) :
+      (r0 + 4) % len(rats)
+    )[0],
+    tc[0] % 2 == 0 ? 1 : -1
+  ])[0]
+  let tubeNow = [roomTime].map(tubeInfoAt)[0]
+  let rawTubeAt = v => [[v[1]].map(tubeInfoAt)[0]].map(ti =>
+    v[0] != ti[1] ? 0 :
+    ti[0] < 4.5 ? [ti[0] / 4.5].map(u => u * u * (3 - 2 * u))[0] :
+    ti[0] < 16.5 ? 1 :
+    ti[0] < 21.0 ? [1 - (ti[0] - 16.5) / 4.5].map(u => u * u * (3 - 2 * u))[0] : 0
+  )[0]
+  let tubeUAt = ti => [clamp((ti[0] - 4.5) / 12.0, 0, 1)].map(u =>
+    ti[2] > 0 ? lerp(-0.08, 1.08, u) : lerp(1.08, -0.08, u)
+  )[0]
+
+  // Flat single-pass priority cascade: [sleep, drink, social, build, nest, hammock, tube]
+  // Evaluates each schedule AT MOST ONCE per sample (eliminates exponential re-evaluation!).
+  let weightsAt = v => [[
+    [[v[0], v[1]]].map(sleepAt)[0],
+    [[v[0], v[1]]].map(rawDrinkAt)[0],
+    [[v[0], v[1]]].map(rawSocAt)[0],
+    [[v[0], v[1]]].map(rawBuildAt)[0],
+    [[v[0], v[1]]].map(rawNestAt)[0],
+    [[v[0], v[1]]].map(rawHamAt)[0],
+    [[v[0], v[1]]].map(rawTubeAt)[0]
+  ]].map(r => [
+    r[0],
+    r[1] * clamp(1 - r[0] * 2.5, 0, 1),
+    r[2] * clamp(1 - max(r[0], r[1]) * 2.5, 0, 1),
+    r[3] * clamp(1 - max(r[0], max(r[1], r[2])) * 2.5, 0, 1),
+    r[4] * clamp(1 - max(max(r[0], r[1]), max(r[2], r[3])) * 2.5, 0, 1),
+    r[5] * clamp(1 - max(max(r[0], r[1]), max(max(r[2], r[3]), r[4])) * 2.5, 0, 1),
+    r[6] * clamp(1 - max(max(r[0], r[1]), max(max(r[2], r[3]), max(r[4], r[5]))) * 2.5, 0, 1)
+  ])[0]
+  let allW = rats.map((f, i) => [[i, roomTime]].map(weightsAt)[0])
+  let drinkW = allW.map(w => w[1])
+  let socialW = allW.map(w => w[2])
+  let buildW = allW.map(w => w[3])
+  let nestW = allW.map(w => w[4])
+  let hamW = allW.map(w => w[5])
+  let tubeW = allW.map(w => w[6])
+  let hamLoadNow = clamp(sum(hamW), 0, 1.4)
+  // Gentle, relaxing rocking displacement along perpendicular normal [-0.707, 0.707]
+  let hamSwingAt = t => sin(t * 1.45) * (0.2 + 1.75 * hamLoadNow) * p
+
+  // Head position [x, y] of rat `v[0]` (rig) at time `v[1]` with dh `v[2]`.
+  let idleHeadAt = v => [[
+    [[v[0].i, v[1]]].map(walkAt)[0][0],
+    [[v[0].i, v[1]]].map(weightsAt)[0],
+    [v[1]].map(socInfoAt)[0],
+    [v[1]].map(hamInfoAt)[0],
+    [v[1]].map(tubeInfoAt)[0]
+  ]].map(s => [
+    [[v[0], v[0].f.ph + v[0].f.dir * s[0] * v[0].f.speed + v[2]]].map(homeAt)[0],
+    napSlots[v[0].i], s[1], s[2], s[3], s[4]
+  ]).map(q =>
+    q[2][0] > 0.001 ? [lerp(q[0][0], q[1][0] + q[1][2] * 0.8 * p * v[0].f.sc, q[2][0]), lerp(q[0][1], q[1][1] + q[1][3] * 0.8 * p * v[0].f.sc, q[2][0])] :
+    q[2][1] > 0.001 ? [lerp(q[0][0], spoutX - 1.2 * p * v[0].f.sc, q[2][1]), lerp(q[0][1], spoutY, q[2][1])] :
+    q[2][2] > 0.001 ? [
+      [(v[0].i == q[3][2] ? -1 : 1), q[3][4] == 1 ? sin(v[1] * 11 + (v[0].i == q[3][2] ? 0 : 1.8)) * 0.65 * p : 0]
+    ].map(m => [
+      lerp(q[0][0], q[3][5] + m[0] * q[3][7] * (1.5 * p * v[0].f.sc + m[1]), q[2][2]),
+      lerp(q[0][1], q[3][6] + m[0] * q[3][8] * (1.5 * p * v[0].f.sc + m[1]), q[2][2])
+    ])[0] :
+    q[2][3] > 0.001 && buildFort != null ? [
+      lerp(q[0][0], buildFort.x + buildFort.r * 0.95 + sin(v[1] * 8) * 0.45 * p, q[2][3]),
+      lerp(q[0][1], buildFort.y + cos(v[1] * 4) * 0.4 * p, q[2][3])
+    ] :
+    q[2][4] > 0.001 && cozyFort != null ? [
+      lerp(q[0][0], cozyFort.x + cos(0.4) * 2.2 * p * v[0].f.sc, q[2][4]),
+      lerp(q[0][1], cozyFort.y + sin(0.4) * 2.2 * p * v[0].f.sc, q[2][4])
+    ] :
+    q[2][5] > 0.001 ? [[
+      [v[1]].map(hamSwingAt)[0],
+      q[4][1] == 2 ? (v[0].i == q[4][2] ? -1 : 1) : 0
+    ]].map(hs => [
+      lerp(q[0][0], hamCX - 0.707 * hs[0] + 0.707 * hs[1] * 2.6 * p - 0.707 * 1.8 * p * v[0].f.sc, q[2][5]),
+      lerp(q[0][1], hamCY + 0.707 * hs[0] + 0.707 * hs[1] * 2.6 * p - 0.707 * 1.8 * p * v[0].f.sc, q[2][5])
+    ])[0] :
+    q[2][6] > 0.001 ? [[q[5]].map(tubeUAt)[0]].map(tu => [[tu].map(tubePt)[0]].map(tp => [
+      lerp(q[0][0], tp[0], q[2][6]),
+      lerp(q[0][1], tp[1], q[2][6])
+    ])[0])[0] : [q[0][0], q[0][1]]
+  )[0]
+
+  // Idle spine: 100% continuous at every boundary (zero snaps when arriving or leaving!):
+  // - w <= 0.001: analytical oval spine.
+  // - w >= 0.999: exact parked pose (sleep / drink / social / build / nest / hammock / inside tube).
+  // - 0 < w < 1: smoothly blends ovalSpine -> forward-facing trailSpine -> parkSpine
+  //   using a flat-top window `midW` so there is NEVER a snap at w=0 or w=1!
+  let ovalSpine = v => range(segCount + 1).map(k => v[1] - v[0].f.dir * k * v[0].ds / 2 / max(sqrt(pow(v[0].rx * cos(v[1]), 2) + pow(v[0].ry * v[0].f.ratio * sin(v[0].f.ratio * v[1]), 2)), 1))
+    .map((m, k) => v[1] - v[0].f.dir * k * v[0].ds / max(sqrt(pow(v[0].rx * cos(m), 2) + pow(v[0].ry * v[0].f.ratio * sin(v[0].f.ratio * m), 2)), 1))
+    .map(t => [[v[0], t]].map(homeAt)[0])
+
+  let parkSpine = v =>
+    v[2] >= v[1] && v[2] >= v[4] && v[2] >= v[5] && v[2] >= v[6] && v[2] >= v[7] && v[2] >= v[8] ?
+      range(segCount + 1).map(k => [v[3][0] + v[3][2] * (0.8 + k * 1.85) * p * v[0].f.sc, v[3][1] + v[3][3] * (0.8 + k * 1.85) * p * v[0].f.sc]) :
+    v[1] >= v[4] && v[1] >= v[5] && v[1] >= v[6] && v[1] >= v[7] && v[1] >= v[8] ?
+      range(segCount + 1).map(k => [spoutX - (1.2 + k * 1.85) * p * v[0].f.sc, spoutY + (v[0].i % 2 == 0 ? 1 : -1) * pow(k / segCount, 1.5) * 4.5 * p * v[0].f.sc]) :
+    v[4] >= v[5] && v[4] >= v[6] && v[4] >= v[7] && v[4] >= v[8] ?
+      range(segCount + 1).map(k => [
+        [(v[0].i == socA ? -1 : 1), socKind == 1 ? sin(roomTime * 11 + (v[0].i == socA ? 0 : 1.8)) * 0.65 * p : 0]
+      ].map(m => [meetX + m[0] * meetDx * ((1.5 + k * 1.85) * p * v[0].f.sc + m[1]), meetY + m[0] * meetDy * ((1.5 + k * 1.85) * p * v[0].f.sc + m[1])])[0]) :
+    v[5] >= v[6] && v[5] >= v[7] && v[5] >= v[8] && buildFort != null ?
+      range(segCount + 1).map(k => [buildFort.x + buildFort.r * 0.95 + (k * 1.85) * p * v[0].f.sc + sin(roomTime * 8) * 0.4 * p, buildFort.y + sin(roomTime * 4 + k * 0.2) * 0.35 * p]) :
+    v[6] >= v[7] && v[6] >= v[8] && cozyFort != null ?
+      range(segCount + 1).map(k => [0.4 + k * 0.44].map(a => [cozyFort.x + cos(a) * 2.2 * p * v[0].f.sc, cozyFort.y + sin(a) * 2.2 * p * v[0].f.sc])[0]) :
+    v[7] >= v[8] ?
+      [[[roomTime].map(hamSwingAt)[0], hamNow[1] == 2 ? (v[0].i == hamA ? -1 : 1) : 0]].map(hs =>
+        range(segCount + 1).map(k => [
+          hamCX - 0.707 * hs[0] + 0.707 * hs[1] * 2.6 * p + 0.707 * (-1.8 + k * 1.45) * p * v[0].f.sc + 0.707 * sin(k * 0.35) * 0.9 * p * v[0].f.sc,
+          hamCY + 0.707 * hs[0] + 0.707 * hs[1] * 2.6 * p + 0.707 * (-1.8 + k * 1.45) * p * v[0].f.sc - 0.707 * sin(k * 0.35) * 0.9 * p * v[0].f.sc
+        ])
+      )[0] :
+    // Running smoothly along the S-curved play tube centerline
+    [[tubeNow].map(tubeUAt)[0]].map(hu =>
+      range(segCount + 1).map(k => [hu - tubeNow[2] * k * v[0].ds / max(tunH, 1)].map(tubePt)[0])
+    )[0]
+
+  let loop = v => [[v[0].f.ph + v[0].f.dir * walkState[v[0].i][0] * v[0].f.speed + v[1], drinkW[v[0].i], sleepW[v[0].i], napSlots[v[0].i], socialW[v[0].i], buildW[v[0].i], nestW[v[0].i], hamW[v[0].i], tubeW[v[0].i]]].map(st =>
+    [max(max(st[2], st[1]), max(max(st[4], st[5]), max(st[6], max(st[7], st[8]))))].map(w =>
+      w <= 0.001 ? [[v[0], st[0]]].map(ovalSpine)[0] :
+      w >= 0.999 ? [[v[0], st[1], st[2], st[3], st[4], st[5], st[6], st[7], st[8]]].map(parkSpine)[0] :
+      // Transitioning (0 < w < 1): pure forward-facing arc-length trail along the
+      // head's actual path so rats NEVER slide sideways across the map!
+      // Only settles into parkSpine in the final 8% (w > 0.92) once already arrived.
+      [range(14).map(j => [[v[0], roomTime - j * 0.24, v[1]]].map(idleHeadAt)[0])].map(tr =>
+        [range(1, 14).reduce((acc, j) => acc + [acc[len(acc) - 1] + sqrt(pow(tr[j][0] - tr[j - 1][0], 2) + pow(tr[j][1] - tr[j - 1][1], 2))], [0])].map(cd =>
+          [[tr[13][0] - tr[0][0], tr[13][1] - tr[0][1]]].map(dv =>
+            [sqrt(dv[0] * dv[0] + dv[1] * dv[1])].map(dl =>
+              dl > 0.5 ? [dv[0] / dl, dv[1] / dl] :
+              [w < 0.5 ? [[v[0], st[0]]].map(ovalSpine)[0] : [[v[0], st[1], st[2], st[3], st[4], st[5], st[6], st[7], st[8]]].map(parkSpine)[0]].map(fb =>
+                [[fb[1][0] - fb[0][0], fb[1][1] - fb[0][1]]].map(fv =>
+                  [max(sqrt(fv[0] * fv[0] + fv[1] * fv[1]), 0.001)].map(fl => [fv[0] / fl, fv[1] / fl])[0]
+                )[0]
+              )[0]
+            )[0]
+          ).map(ld =>
+            [range(segCount + 1).map(k => [k * v[0].ds].map(td =>
+              td >= cd[13] ? [tr[13][0] + ld[0] * (td - cd[13]), tr[13][1] + ld[1] * (td - cd[13])] :
+              [clamp(count(cd, d => d <= td) - 1, 0, 12)].map(j =>
+                [clamp((td - cd[j]) / max(cd[j + 1] - cd[j], 0.001), 0, 1)].map(f =>
+                  [lerp(tr[j][0], tr[j + 1][0], f), lerp(tr[j][1], tr[j + 1][1], f)]
+                )[0]
+              )[0]
+            )[0])].map(trail =>
+              w <= 0.92 ? trail :
+              [[[clamp((w - 0.92) / 0.08, 0, 1)].map(u => u * u * (3 - 2 * u))[0], [[v[0], st[1], st[2], st[3], st[4], st[5], st[6], st[7], st[8]]].map(parkSpine)[0]]].map(pk =>
+                range(segCount + 1).map(k => [lerp(trail[k][0], pk[1][k][0], pk[0]), lerp(trail[k][1], pk[1][k][1], pk[0])])
+              )[0]
+            )[0]
+          )[0]
+        )[0]
+      )[0]
+    )[0]
+  )[0]
+
+  let spin = v => [
+    v[1][0] + (v[0][0] - v[1][0]) * cos(v[2]) - (v[0][1] - v[1][1]) * sin(v[2]),
+    v[1][1] + (v[0][0] - v[1][0]) * sin(v[2]) + (v[0][1] - v[1][1]) * cos(v[2])
+  ]
+
+  let route = v => [[v[0][0] - v[2] * v[3] * v[1][1], v[0][1] + v[2] * v[3] * v[1][0]]]
+    .map(c => [c, v[4][0] - c[0], v[4][1] - c[1], v[5] * v[6] - v[2] * v[3]])
+    .map(w => [w[0], w[1], w[2], w[3], max(w[1] * w[1] + w[2] * w[2], 0.001), sqrt(max(w[1] * w[1] + w[2] * w[2] - w[3] * w[3], 0))])
+    .map(w => [w, [(w[5] * w[1] + w[3] * w[2]) / w[4], (w[5] * w[2] - w[3] * w[1]) / w[4]]])
+    .map(w => [w[0], w[1], v[2] * (atan2(w[1][1], w[1][0]) - atan2(v[1][1], v[1][0]))])
+    .map(w => [w[0], w[1], w[2] - turn * floor(w[2] / turn)])
+    .map(w => {
+      ok: w[0][4] > pow(abs(w[0][3]) + 0.01, 2),
+      a: v[0], s1: v[2], R: v[3], c1: w[0][0], phi: w[2], u: w[1], lam: w[0][5],
+      t1: [w[0][0][0] + v[2] * v[3] * w[1][1], w[0][0][1] - v[2] * v[3] * w[1][0]],
+      c2: v[4], s2: v[5], r2: v[6],
+      t2: [v[4][0] + v[5] * v[6] * w[1][1], v[4][1] - v[5] * v[6] * w[1][0]],
+      len: v[3] * w[2] + w[0][5]
+    })[0]
+
+  let along = v => v[1] < v[0].R * v[0].phi ? [[v[0].a, v[0].c1, v[0].s1 * v[1] / v[0].R]].map(spin)[0] :
+    v[1] < v[0].R * v[0].phi + v[0].lam ? [v[0].t1[0] + v[0].u[0] * (v[1] - v[0].R * v[0].phi), v[0].t1[1] + v[0].u[1] * (v[1] - v[0].R * v[0].phi)] :
+    [[v[0].t2, v[0].c2, v[0].s2 * (v[1] - v[0].R * v[0].phi - v[0].lam) / v[0].r2]].map(spin)[0]
+
+  let legOf = v => [clamp(v[1] / (28 * p), 0.65, 4)].map(T => {
+    c: v[0], S: max(v[1], 0.001), t0: v[2], T: T,
+    m0: clamp(v[3] * T / max(v[1], 0.001), 0, 3), m1: clamp(v[4] * T / max(v[1], 0.001), 0, 3)
+  })[0]
+  let swum = v => [clamp((v[1] - v[0].t0) / v[0].T, 0, 1)]
+    .map(g => v[0].S * (3 * g * g - 2 * g * g * g + v[0].m0 * (g * g * g - 2 * g * g + g) + v[0].m1 * (g * g * g - g * g)))[0]
+
+  let trips = rig.map(r => [fromK[r.i]].map(k => k == null ? {r: r, stops: [], dh: 0} :
+    [[[k.body[0][0], k.body[0][1]], k.body[0][0] - k.body[1][0], k.body[0][1] - k.body[1][1]]]
+      .map(h => [h[0], [h[1] / max(sqrt(h[1] * h[1] + h[2] * h[2]), 0.001), h[2] / max(sqrt(h[1] * h[1] + h[2] * h[2]), 0.001)]])
+      .map(h => [h, drops.filter(d => any(d.pel, q => q.k == r.i && q.eat == null))
+        .map(d => {at: d.at, c: [clamp(d.x, wallT + r.fr + 2 * p, W - wallT - r.fr - 2 * p), clamp(d.y, wallT + r.fr + 2 * p, H - wallT - r.fr - 2 * p)]})])
+      .map(h => range(len(h[1])).reduce((a, n) =>
+        [a.left.sortBy(d => pow(d.c[0] - a.pt[0], 2) + pow(d.c[1] - a.pt[1], 2))]
+          .map(o => [o[0], o.drop(1), flatten([6, 12, 22].map(m => [1, -1].map(s1 => [a.pt, a.hd, s1, m * p, o[0].c, r.s2, r.fr]))).map(route)
+            .filter(c => c.ok).sortBy(c => c.len + c.R)])
+          .map(o => [o[0], o[1], len(o[2]) == 0 ? null : [[o[2][0], o[2][0].len, a.t, a.v, r.fr * r.f.speed]].map(legOf)[0]])
+          .map(o => [o[0], o[1], o[2], a.t + (o[2] == null ? 0 : o[2].T), o[2] == null ? a.pt : o[2].c.t2])
+          .map(o => [o, {at: o[0].at, fx: o[0].c[0], fy: o[0].c[1], go: o[2], arr: o[3], tl: o[3] + 2.8 + (r.i % 3) * 0.4,
+            dl: atan2(o[4][0] - o[0].c[0], o[4][1] - o[0].c[1]) - r.f.dir * r.f.speed * o[3]}])
+          .map(w => [w[0], w[1], w[1].dl + r.f.dir * r.f.speed * w[1].tl])
+          .map(w => {pt: [w[1].fx + r.fr * sin(w[2]), w[1].fy + r.fr * cos(w[2])], hd: [r.f.dir * cos(w[2]), -r.f.dir * sin(w[2])],
+            t: w[1].tl, v: r.fr * r.f.speed, left: w[0][1], stops: a.stops + [w[1]]})[0],
+        {pt: h[0][0], hd: h[0][1], t: fedAt, v: k.speed, left: h[1], stops: []}))
+      .map(a => len(a.stops) == 0 ? {r: r, stops: [], dh: 0} : [a]
+        .map(a => [a, flatten(range(12).map(j => [j * turn / 12, [[r, j * turn / 12]].map(homeAt)[0]])
+          .map(q => [q[0], q[1], sqrt(q[1][2] * q[1][2] + q[1][3] * q[1][3])])
+          .map(q => [q[0], q[1], [q[1][2] / q[2], q[1][3] / q[2]], q[2]])
+          .map(q => [1, -1].map(s3 => [1, -1].map(s1 => [a.pt, a.hd, s1, 6 * p, [q[1][0] - s3 * 6 * p * q[2][1], q[1][1] + s3 * 6 * p * q[2][0]], s3, 6 * p])
+            .map(route).filter(c => c.ok)
+            .map(c => [c, q[0], q[3] * r.f.speed, c.len + 6 * p * [s3 * (atan2(q[2][1], q[2][0]) - atan2(c.u[1], c.u[0]))].map(x => x - turn * floor(x / turn))[0]]))))
+          .map(q => flatten(q)).sortBy(q => q[3])[0]])
+        .map(w => [w[0], [[w[1][0], w[1][3], w[0].t, w[0].v, w[1][2]]].map(legOf)[0], w[1][1]])
+        .map(w => {
+          r: r, stops: w[0].stops, last: w[0].t, back: w[1], ret: w[0].t + w[1].T,
+          dh: w[2] - r.f.ph - r.f.dir * r.f.speed * (w[0].t + w[1].T)
+        })[0])[0])[0])
+
+  let headAt = v => len(v[0].stops) == 0 || v[1] >= v[0].ret ? [[v[0].r, v[0].r.f.ph + v[0].r.f.dir * v[0].r.f.speed * v[1] + v[0].dh]].map(homeAt)[0] :
+    [v[0].stops.filter(s => v[1] < s.tl)].map(l => len(l) == 0 ? [[v[0].back, v[1]]].map(swum).map(s => [v[0].back.c, s]).map(along)[0] :
+      v[1] < l[0].arr && l[0].go != null ? [[l[0].go, v[1]]].map(swum).map(s => [l[0].go.c, s]).map(along)[0] :
+      [l[0].dl + v[0].r.f.dir * v[0].r.f.speed * v[1]].map(th => [l[0].fx + v[0].r.fr * sin(th), l[0].fy + v[0].r.fr * cos(th)])[0])[0]
+
+  let odometer = v => sum(v[0].stops.map(s => (s.go == null ? 0 : [[s.go, v[1]]].map(swum)[0]) + v[0].r.fr * v[0].r.f.speed * clamp(v[1] - s.arr, 0, s.tl - s.arr)))
+    + [[v[0].back, v[1]]].map(swum)[0]
+    + (v[1] < v[0].ret ? 0 : [[v[0].r.f.ph + v[0].r.f.dir * v[0].r.f.speed * v[0].ret + v[0].dh, v[0].r.f.ph + v[0].r.f.dir * v[0].r.f.speed * v[1] + v[0].dh]]
+      .map(a => [a[0], (a[0] + a[1]) / 2, a[1]].map(th => [[v[0].r, th]].map(homeAt)[0]).map(q => sqrt(q[2] * q[2] + q[3] * q[3])))
+      .map(q => v[0].r.f.speed * (v[1] - v[0].ret) / 6 * (q[0] + 4 * q[1] + q[2]))[0])
+
+  let live = rig.map((r, i) => stale ? {r: r, stops: [], dh: plan[i].dh ?? 0} : plan[i] ?? {r: r, stops: [], dh: 0})
+
+  let bodies = live.map((t, i) => len(t.stops) == 0 || roomTime > t.ret + 4 ? [[rig[i], t.dh]].map(loop)[0] :
+    [range(15).map(j => roomTime - j * min(since, 18) / 14)]
+      .map(ts => [ts, ts.map(tau => [t, tau]).map(odometer)])
+      .map(w => [w[0], w[1].map(o => w[1][0] - o)])
+      .map(w => range(segCount + 1).map(k => k * rig[i].ds >= w[1][14] ?
+          [clamp((k * rig[i].ds - w[1][14]) / rig[i].ds, 0, segCount - 0.001)]
+            .map(x => [fromK[i].body[floor(x)], fromK[i].body[floor(x) + 1], x - floor(x)])
+            .map(q => [lerp(q[0][0], q[1][0], q[2]), lerp(q[0][1], q[1][1], q[2])])[0] :
+          [clamp(count(w[1], o => o <= k * rig[i].ds) - 1, 0, 13)]
+            .map(j => [[t, lerp(w[0][j], w[0][j + 1], clamp((k * rig[i].ds - w[1][j]) / max(w[1][j + 1] - w[1][j], 0.001), 0, 1))]].map(headAt)[0])[0]))[0])
+
+  // Active drinking, sleeping & social state (all break off to chase cheese)
+  let sipping = live.map((t, i) => len(t.stops) == 0 || roomTime > t.ret + 4 ? drinkW[i] : 0)
+  let anySipping = sipping.reduce((a, b) => max(a, b), 0)
+  let sleeping = live.map((t, i) => len(t.stops) == 0 || roomTime > t.ret + 4 ? sleepW[i] : 0)
+  let anySleeping = sleeping.reduce((a, b) => max(a, b), 0)
+  let socializing = live.map((t, i) => len(t.stops) == 0 || roomTime > t.ret + 4 ? socialW[i] : 0)
+  let pairMeeting = min(socializing[socA], socializing[socB])
+  let building = live.map((t, i) => len(t.stops) == 0 || roomTime > t.ret + 4 ? buildW[i] : 0)
+  let inNest = live.map((t, i) => len(t.stops) == 0 || roomTime > t.ret + 4 ? nestW[i] : 0)
+  let anyInNest = inNest.reduce((a, b) => max(a, b), 0)
+  let onHammock = live.map((t, i) => len(t.stops) == 0 || roomTime > t.ret + 4 ? hamW[i] : 0)
+  let hamSwingNow = [roomTime].map(hamSwingAt)[0]
+
+  // Proximity sniff check: detects when any two awake rats' noses pass close by
+  let nearOther = rats.map((f, i) => sleeping[i] > 0.3 ? 0 :
+    range(len(rats)).filter(j => j != i && sleeping[j] < 0.3)
+      .map(j => clamp(1 - sqrt(pow(bodies[i][0][0] - bodies[j][0][0], 2) + pow(bodies[i][0][1] - bodies[j][0][1], 2)) / (11 * p), 0, 1))
+      .reduce((a, b) => max(a, b), 0))
+
+  // Cheese wedges on the floor
+  let wedges = flatten(floorDrops.map(d => d.pel.filter(q => q.eat == null ? roomTime < q.land + 10 : roomTime < q.eat + 1.0).map(q => merge(q, {d: d, t: live[q.k]}))))
+    .map(q => merge(q, {to: q.eat == null ? [q.x, q.y] : q.eat < fedAt ? [q.tox, q.toy] : roomTime < q.eat - 1.4 ? [q.x, q.y] :
+      [[[q.t, q.eat], [q.t, q.eat + 0.05]].map(headAt)]
+        .map(h => [h[0], h[1][0] - h[0][0], h[1][1] - h[0][1]])
+        .map(h => [h[0][0] + h[1] / max(sqrt(h[1] * h[1] + h[2] * h[2]), 0.001) * 1.2 * p, h[0][1] + h[2] / max(sqrt(h[1] * h[1] + h[2] * h[2]), 0.001) * 1.2 * p])[0]}))
+
+  let wedgesNow = wedges.map(q => [[clamp((roomTime - q.from) / max(q.land - q.from, 0.001), 0, 1),
+      [max(q.land, (q.eat ?? q.land + 10) - 0.85)].map(s0 => pow(clamp((roomTime - s0) / max((q.eat ?? q.land + 10) - s0, 0.001), 0, 1), 2))[0]]].map(u => merge(q, {
+    dropZ: roomTime < q.land ? (1 - u[0] * u[0]) * 14 * p : roomTime < q.land + 0.22 ? sin((roomTime - q.land) / 0.22 * rad(180)) * 2.2 * p : 0,
+    x: roomTime < q.land ? lerp(q.sx, q.x, u[0]) : lerp(q.x, q.to[0], u[1]),
+    y: roomTime < q.land ? lerp(q.sy, q.y, u[0]) : lerp(q.y, q.to[1], u[1]),
+    s: q.size * (roomTime < q.land ? 1.25 - 0.25 * u[0] : 1) * (q.eat == null ? 1 : 1 - 0.65 * clamp((roomTime - q.eat + 0.25) / 0.25, 0, 1)),
+    o: q.eat == null ? clamp((q.land + 10 - roomTime) / 2.5, 0, 1) : 1,
+    up: roomTime < (q.eat ?? q.land + 10)
+  }))[0])
+
+  let excite = live.map(t => len(t.stops) == 0 || roomTime > t.ret ? 0 : clamp(since / 0.3, 0, 1) *
+    [t.stops.filter(s => roomTime < s.tl)].map(l => len(l) == 0 ? 0.55 * clamp(1 - (roomTime - t.last) / max(t.ret - t.last, 0.1), 0, 1) :
+      1 - 0.35 * clamp((roomTime - l[0].arr + 0.4) / 0.9, 0, 1))[0])
+
+  let nibbles = range(len(rats)).map(k => wedges.filter(q => q.k == k && q.eat != null)
+    .map(q => roomTime - q.eat).map(d => d > -0.35 && d < 0.15 ? sin((d + 0.35) / 0.5 * rad(180)) : 0)
+    .reduce((a, b) => max(a, b), 0))
+
+  Box {
+    fill: true
+    clip: true
+    radius: 8 * corners
+
+    onTap: {
+      // Check if the user tapped on a wood-shavings structure to smash & scatter it!
+      let hitFort = fortsNow.find(ft => sqrt(pow(x - ft.x, 2) + pow(y - ft.y, 2)) < ft.r * 1.45)
+      if hitFort != null {
+        forts = forts.filter(ft => ft.id != hitFort.id)
+        smashAt = roomTime
+        let burst = range(12).map(j => [[hash(roomTime, j, 31) * turn, (5 + 15 * hash(roomTime, j, 32)) * p]].map(v => {
+          at: roomTime,
+          sx: hitFort.x / W,
+          sy: hitFort.y / H,
+          x: clamp(hitFort.x + cos(v[0]) * v[1], wallT + 3 * p, W - wallT - 3 * p) / W,
+          y: clamp(hitFort.y + sin(v[0]) * v[1], wallT + 3 * p, H - wallT - 3 * p) / H,
+          ang: hash(roomTime, j, 33) * 360,
+          sz: 1.5 + 1.1 * hash(roomTime, j, 34),
+          tone: j % 3
+        })[0])
+        let allChips = chips + burst
+        chips = allChips.drop(max(len(allChips) - 20, 0))
+      } else {
+        // Kick any loose scattered shavings near the tap outward across the floor
+        if len(chips) > 0 {
+          chips = chips.map(ch => [[ch.x * W - x, ch.y * H - y]].map(d =>
+            [sqrt(d[0] * d[0] + d[1] * d[1])].map(dist =>
+              dist > 14 * p ? ch :
+              [dist < 0.5 ? hash(roomTime, ch.ang, 41) * turn : atan2(d[1], d[0])].map(a =>
+                merge(ch, {
+                  at: roomTime,
+                  sx: ch.x,
+                  sy: ch.y,
+                  x: clamp(ch.x * W + cos(a) * (10 + 10 * hash(roomTime, ch.ang, 42)) * p, wallT + 3 * p, W - wallT - 3 * p) / W,
+                  y: clamp(ch.y * H + sin(a) * (10 + 10 * hash(roomTime, ch.ang, 42)) * p, wallT + 3 * p, H - wallT - 3 * p) / H,
+                  ang: ch.ang + 120
+                })
+              )[0]
+            )[0]
+          )[0])
+        }
+        // Drop Swiss cheese wedges on open floor
+        if afloat < 3 {
+          let speeds = live.map(t => [[t, roomTime], [t, roomTime - 0.1]].map(headAt))
+            .map(q => sqrt(pow(q[0][0] - q[1][0], 2) + pow(q[0][1] - q[1][1], 2)) / 0.1)
+          fromK = bodies.map((b, i) => {body: b, speed: speeds[i]})
+          let kept = floorDrops.map(d => {at: d.at, x: d.x, y: d.y, pel: wedgesNow.filter(q => q.d.at == d.at && (q.eat != null || roomTime < q.land + 10))
+            .map(q => [{j: q.j, k: q.k, n: q.n, sx: q.sx, sy: q.sy, x: q.x, y: q.y, from: q.from, land: q.land, ld: q.ld, size: q.size, ang: q.ang, eat: q.eat, tox: q.to[0], toy: q.to[1]}]
+              .map(e => q.eat != null && q.eat <= roomTime ? e : roomTime < q.land ? merge(e, {x: q.d.pel.find(o => o.j == q.j).x, y: q.d.pel.find(o => o.j == q.j).y, eat: null}) :
+                merge(e, {sx: q.x, sy: q.y, from: roomTime, land: roomTime, eat: null}))[0])})
+            .filter(d => d.at > roomTime - 6 || len(d.pel) > 0)
+          // Drop 6 Swiss cheese wedges — one for each rat (adults + babies)
+          let fresh = {at: roomTime, x: x, y: y, pel: range(6).map(j => [[hash(roomTime, j, 1) * turn, (1.8 + 4.4 * hash(roomTime, j, 2)) * p, roomTime + 0.14 + 0.04 * j + 0.05 * hash(roomTime, j, 3)]]
+            .map(v => {j: j, k: j % len(rats), n: 0, sx: x, sy: y,
+              x: clamp(x + cos(v[0]) * v[1], wallT + 4 * p, W - wallT - 4 * p),
+              y: clamp(y + sin(v[0]) * v[1], wallT + 4 * p, H - wallT - 4 * p),
+              from: roomTime, land: v[2], ld: v[2],
+              size: (2.4 + 0.8 * hash(roomTime, j, 5)) * p,
+              ang: hash(roomTime, j, 6) * 360,
+              eat: null, tox: 0, toy: 0})[0])}
+          drops = kept + [fresh]
+          fedAt = roomTime
+          plan = trips
+          drops = drops.map(d => merge(d, {pel: d.pel.map(q => q.eat != null ? q : [plan[q.k].stops.filter(s => s.at == d.at)]
+            .map(l => len(l) == 0 ? q : merge(q, {eat: max(q.land + 0.25, l[0].arr + 0.35 + (l[0].tl - l[0].arr - 0.6) * (0.3 + 0.4 * hash(d.at, q.j, 4)))}))[0])}))
+        }
+      }
+    }
+
+    // Big cozy rat house seen from above: thick warm wooden walls framing
+    // a soft wood-shavings bedding floor with subtle window light.
+    Shader {
+      fill: true
+      fallback: mix(rgb(186, 152, 112), todTint, 0.25)
+      uniforms: {
+        dims: [W, H],
+        wallT: wallT,
+        tint: todTint,
+        beam: todBeam,
+        lift: todLift,
+        beamA: todBeamA
+      }
+      code: """
+        uniform float2 dims;
+        uniform float wallT;
+        uniform half4 tint;
+        uniform half4 beam;
+        uniform float lift;
+        uniform float beamA;
+
+        float hash21(float2 p) {
+          return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453);
+        }
+
+        half4 main(float2 px) {
+          float2 uv = px / size;
+          float2 q = uv * dims;
+
+          float dL = q.x;
+          float dR = dims.x - q.x;
+          float dT = q.y;
+          float dB = dims.y - q.y;
+          float dEdge = min(min(dL, dR), min(dT, dB));
+
+          float3 bedA = float3(0.76, 0.63, 0.45);
+          float3 bedB = float3(0.67, 0.53, 0.36);
+          float3 bedC = float3(0.84, 0.72, 0.54);
+
+          float2 c1 = floor(q / 12.0);
+          float2 f1 = fract(q / 12.0) - 0.5;
+          float h1 = hash21(c1);
+          float ang = h1 * 6.283;
+          float2 rot1 = float2(f1.x * cos(ang) - f1.y * sin(ang), f1.x * sin(ang) + f1.y * cos(ang));
+          float chip1 = smoothstep(0.45, 0.15, length(rot1 * float2(1.0, 2.6)));
+
+          float2 c2 = floor((q + 6.0) / 18.0);
+          float2 f2 = fract((q + 6.0) / 18.0) - 0.5;
+          float h2 = hash21(c2 + 19.0);
+          float ang2 = h2 * 6.283;
+          float2 rot2 = float2(f2.x * cos(ang2) - f2.y * sin(ang2), f2.x * sin(ang2) + f2.y * cos(ang2));
+          float chip2 = smoothstep(0.42, 0.14, length(rot2 * float2(1.0, 2.2)));
+
+          float wave = sin(q.x * 0.03 + sin(q.y * 0.025)) * 0.5 + 0.5;
+          float3 col = mix(bedB, bedA, wave);
+          col = mix(col, h1 > 0.5 ? bedC : bedB * 0.92, chip1 * 0.42);
+          col = mix(col, h2 > 0.45 ? bedC * 1.03 : bedA * 0.9, chip2 * 0.32);
+
+          float inWall = dEdge - wallT;
+          float innerShadow = smoothstep(0.0, 22.0, inWall);
+          col *= 0.62 + 0.38 * innerShadow;
+
+          if (dEdge < wallT) {
+            float along = (dL < dT && dL < dB || dR < dT && dR < dB) ? q.y : q.x;
+            float across = dEdge;
+            float grain = sin(across * 0.65 + sin(along * 0.04) * 2.2) * 0.5 + 0.5;
+            float3 wallCol = mix(float3(0.42, 0.26, 0.15), float3(0.54, 0.35, 0.21), grain);
+            float rim = smoothstep(0.0, 2.5, dEdge) * smoothstep(0.0, 2.5, wallT - dEdge);
+            float hi = smoothstep(wallT * 0.65, wallT * 0.15, dEdge) * 0.12;
+            col = wallCol * (0.72 + 0.28 * rim) + hi;
+            float2 cornerD = float2(min(dL, dR) - wallT * 0.5, min(dT, dB) - wallT * 0.5);
+            if (length(cornerD) < 2.4) {
+              col = float3(0.76, 0.62, 0.36);
+            }
+          }
+
+          col *= float3(tint.rgb) * lift;
+
+          if (dEdge >= wallT) {
+            float2 wuv = float2(uv.x - uv.y * 0.18, uv.y);
+            float patchX = smoothstep(0.12, 0.24, wuv.x) * smoothstep(0.76, 0.62, wuv.x);
+            float patchY = smoothstep(0.10, 0.22, wuv.y) * smoothstep(0.78, 0.64, wuv.y);
+            col += float3(beam.rgb) * patchX * patchY * beamA;
+          }
+
+          return half4(half3(col), 1.0);
+        }
+      """
+    }
+
+    Canvas {
+      fill: true
+
+      clip(0, 0, width, height) {
+        // Soft bedding floor & dark interior shadow under the sleeping house (drawn under the rats)
+        let houseBase = [[hx1, hy1], [hx2, hy1], [hx2, hy2], [hx1, hy2]]
+        path(houseBase.map(q => [q[0] + 1.4 * p, q[1] + 1.8 * p]), closed: true, fill: alpha(rgb(18, 10, 6), 0.34))
+        path(houseBase, closed: true, fill: alpha(rgb(42, 26, 16), 0.72))
+        // Cozy fleece doormat peeking out of the left entrance
+        path([[hx1 - 2.2 * p, nestY - 3.6 * p], [hx1 + 0.5 * p, nestY - 3.6 * p], [hx1 + 0.5 * p, nestY + 3.6 * p], [hx1 - 2.2 * p, nestY + 3.6 * p]], closed: true, fill: mix(rgb(226, 206, 178), todTint, 0.16))
+
+        // Ceramic food bowl in the bottom-left corner with seeds/kibble
+        circle(bowlX + 0.7 * p, bowlY + 1.0 * p, bowlR * 1.04, fill: alpha(rgb(20, 12, 6), 0.3))
+        circle(bowlX, bowlY, bowlR, fill: mix(rgb(92, 146, 152), todTint, 0.16))
+        circle(bowlX, bowlY, bowlR, stroke: alpha(rgb(36, 58, 62), 0.6), width: 0.45 * p)
+        circle(bowlX, bowlY, bowlR * 0.72, fill: mix(rgb(62, 102, 108), todTint, 0.16))
+        for sd in [[-0.28, -0.18, 0], [0.22, -0.22, 1], [-0.08, 0.24, 2], [0.3, 0.14, 0], [-0.3, 0.16, 1], [0.06, -0.02, 2]] {
+          circle(bowlX + sd[0] * bowlR, bowlY + sd[1] * bowlR, bowlR * 0.14, fill: sd[2] == 0 ? rgb(212, 174, 102) : sd[2] == 1 ? rgb(164, 122, 74) : rgb(232, 204, 138))
+        }
+        // Two wooden chew sticks near the bowl
+        line(bowlX + bowlR * 1.35, bowlY + bowlR * 0.25, bowlX + bowlR * 2.45, bowlY - bowlR * 0.18, stroke: mix(rgb(172, 122, 74), todTint, 0.18), width: 1.1 * p, cap: round)
+        line(bowlX + bowlR * 1.55, bowlY + bowlR * 0.65, bowlX + bowlR * 2.55, bowlY + bowlR * 0.42, stroke: mix(rgb(154, 106, 62), todTint, 0.18), width: 1.0 * p, cap: round)
+
+        // Subtle damp drip spot under the water bottle spout
+        circle(spoutX, spoutY, (1.4 + 0.6 * anySipping) * p, fill: alpha(rgb(120, 196, 238), 0.16 + 0.18 * anySipping))
+
+        // Wood-shavings structures built by the rats (tap one to smash & scatter it!)
+        for ft in fortsNow {
+          let R = ft.r
+          let shLight = mix(rgb(236, 206, 152), todTint, 0.16)
+          let shMid = mix(rgb(212, 174, 118), todTint, 0.16)
+          let shDark = mix(rgb(168, 128, 78), todTint, 0.16)
+          let rimPts = range(14).map(j => [j * turn / 14, R * (0.86 + 0.24 * hash(ft.seed, j, 1))]).map(q => [ft.x + cos(q[0]) * q[1], ft.y + sin(q[0]) * q[1]])
+          // Floor shadow + outer shavings mound
+          path(rimPts.map(q => [q[0] + 1.2 * p, q[1] + 1.5 * p]), closed: true, fill: alpha(rgb(22, 12, 6), 0.32))
+          path(rimPts, closed: true, fill: shMid)
+          path(rimPts, closed: true, stroke: alpha(shDark, 0.72), width: 0.45 * p)
+          // Second raised layer of lighter shavings
+          if ft.lvl > 0.35 {
+            let topPts = range(10).map(j => [j * turn / 10, R * (0.52 + 0.18 * hash(ft.seed, j, 2))]).map(q => [ft.x - 0.3 * p + cos(q[0]) * q[1], ft.y - 0.3 * p + sin(q[0]) * q[1]])
+            path(topPts, closed: true, fill: shLight)
+          }
+          // Kind-specific detail: crater nest hollow, tall fort peak, or burrow arch shadow
+          if ft.kind == 0 && ft.lvl > 0.45 {
+            circle(ft.x, ft.y, R * 0.38, fill: alpha(rgb(68, 46, 26), 0.65))
+            circle(ft.x, ft.y, R * 0.38, stroke: alpha(shDark, 0.7), width: 0.4 * p)
+          } else if ft.kind == 1 && ft.lvl > 0.55 {
+            circle(ft.x - 0.3 * p, ft.y - 0.3 * p, R * 0.32, fill: mix(shLight, rgb(252, 236, 196), 0.45))
+          } else if ft.kind == 2 && ft.lvl > 0.45 {
+            circle(ft.x - R * 0.36, ft.y + R * 0.2, R * 0.32, fill: alpha(rgb(54, 34, 18), 0.72))
+          }
+          // Curled wood-shaving texture strokes on the structure
+          for cj in range(5) {
+            let ca = hash(ft.seed, cj, 3) * turn
+            let cr = R * (0.28 + 0.46 * hash(ft.seed, cj, 4))
+            let cx = ft.x + cos(ca) * cr
+            let cy = ft.y + sin(ca) * cr
+            let fa = hash(ft.seed, cj, 5) * turn
+            line(cx - cos(fa) * 1.2 * p, cy - sin(fa) * 1.2 * p, cx + cos(fa) * 1.2 * p, cy + sin(fa) * 1.2 * p, stroke: cj % 2 == 0 ? shLight : shDark, width: 0.65 * p, cap: round)
+          }
+        }
+
+        // Loose scattered wood-shaving chips (fly outward on tap, settle on floor)
+        for ch in chips {
+          let age = max(roomTime - ch.at, 0)
+          let u = clamp(age / 0.45, 0, 1)
+          let ease = 1 - pow(1 - u, 2)
+          let cx = lerp(ch.sx * W, ch.x * W, ease)
+          let cy = lerp(ch.sy * H, ch.y * H, ease)
+          let cz = u < 1 ? sin(u * rad(180)) * 5.5 * p : 0
+          let cAng = rad(ch.ang + (1 - u) * 160)
+          let cLen = ch.sz * p
+          let cCol = ch.tone == 0 ? mix(rgb(238, 208, 154), todTint, 0.16) : ch.tone == 1 ? mix(rgb(212, 174, 118), todTint, 0.16) : mix(rgb(184, 144, 92), todTint, 0.16)
+          if cz > 0.2 {
+            line(cx - cos(cAng) * cLen + 0.7 * p, cy - sin(cAng) * cLen + 0.9 * p, cx + cos(cAng) * cLen + 0.7 * p, cy + sin(cAng) * cLen + 0.9 * p, stroke: alpha(rgb(20, 12, 6), 0.28), width: 0.65 * p, cap: round)
+          }
+          line(cx - cos(cAng) * cLen, cy - cz - sin(cAng) * cLen, cx + cos(cAng) * cLen, cy - cz + sin(cAng) * cLen, stroke: cCol, width: 0.72 * p, cap: round)
+        }
+
+        // Cheese wedges on the floor (and crumbs when eaten)
+        for q in wedgesNow {
+          if roomTime >= q.ld && roomTime < q.ld + 0.45 {
+            let v = (roomTime - q.ld) / 0.45
+            circle(q.x, q.y, (1.2 + 3.2 * v) * p, stroke: alpha(rgb(255, 240, 190), 0.35 * (1 - v)), width: 0.35 * p)
+          }
+          if q.up {
+            let sz = q.s
+            let cy = q.y - q.dropZ
+            let shScale = clamp(1 - q.dropZ / (28 * p), 0.5, 1)
+            circle(q.x + 0.8 * p + q.dropZ * 0.18, q.y + 1.1 * p + q.dropZ * 0.12, sz * 0.85 * shScale, fill: alpha(shadowCol, 0.55 * q.o * shScale))
+
+            rotate(q.ang, q.x, cy) {
+              let wedgeSide = [
+                [q.x - sz * 0.95, cy + sz * 0.55 + 0.55 * p],
+                [q.x + sz * 1.05, cy + sz * 0.08 + 0.55 * p],
+                [q.x - sz * 0.55, cy - sz * 0.72 + 0.55 * p]
+              ]
+              let wedgeTop = [
+                [q.x - sz * 0.95, cy + sz * 0.55],
+                [q.x + sz * 1.05, cy + sz * 0.08],
+                [q.x - sz * 0.55, cy - sz * 0.72]
+              ]
+              let sideCol = mix(rgb(218, 148, 26), ratTint, 0.14)
+              let topCol = mix(rgb(255, 214, 68), ratTint, 0.12)
+              let holeCol = mix(rgb(206, 134, 22), ratTint, 0.14)
+              let rimCol = mix(rgb(168, 102, 18), ratTint, 0.14)
+
+              path(wedgeSide, closed: true, fill: alpha(sideCol, q.o))
+              path(wedgeTop, closed: true, fill: alpha(topCol, q.o))
+              path(wedgeTop, closed: true, stroke: alpha(rimCol, 0.75 * q.o), width: 0.28 * p)
+              circle(q.x - sz * 0.32, cy + sz * 0.12, sz * 0.22, fill: alpha(holeCol, 0.9 * q.o))
+              circle(q.x + sz * 0.24, cy + sz * 0.04, sz * 0.15, fill: alpha(holeCol, 0.85 * q.o))
+              circle(q.x - sz * 0.42, cy - sz * 0.28, sz * 0.13, fill: alpha(holeCol, 0.85 * q.o))
+            }
+          }
+          if q.eat != null && roomTime >= q.eat && roomTime < q.eat + 0.9 {
+            let v = clamp((roomTime - q.eat) / 0.75, 0, 1)
+            for c in range(4) {
+              let ca = hash(q.d.at, q.j, c, 9) * turn
+              let dr = (1.0 + 3.0 * (1 - pow(1 - v, 2))) * p
+              circle(q.to[0] + cos(ca) * dr, q.to[1] + sin(ca) * dr, 0.38 * p * (1 - v), fill: alpha(rgb(255, 212, 68), 0.9 * (1 - v)))
+            }
+          }
+        }
+
+        // Swinging quilted hammock in the top-right corner (drawn UNDER the rats
+        // so 1 or 2 rats climb right onto it and rock back and forth together!)
+        let hcx = hamCX - 0.707 * hamSwingNow
+        let hcy = hamCY + 0.707 * hamSwingNow
+        let hL = hamLen * 0.5
+        let hW2 = hamWid * 0.5
+        // Four corners of the swinging fabric sling (diagonal along [0.707, 0.707])
+        let hc1 = [hcx - 0.707 * hL - 0.707 * hW2, hcy - 0.707 * hL + 0.707 * hW2]
+        let hc2 = [hcx - 0.707 * hL + 0.707 * hW2, hcy - 0.707 * hL - 0.707 * hW2]
+        let hc3 = [hcx + 0.707 * hL + 0.707 * hW2, hcy + 0.707 * hL - 0.707 * hW2]
+        let hc4 = [hcx + 0.707 * hL - 0.707 * hW2, hcy + 0.707 * hL + 0.707 * hW2]
+        let hamPoly = [hc1, hc2, hc3, hc4]
+        // Floor drop shadow underneath the suspended hammock
+        path(hamPoly.map(q => [q[0] - 1.6 * p, q[1] + 2.8 * p]), closed: true, fill: alpha(rgb(18, 10, 6), 0.28))
+        // Taut hanging ropes from the two wooden wall hooks to the spreader bars
+        let hookTop = [hx0 - hamS * 1.02, hy0]
+        let hookRight = [hx0, hy0 + hamS * 1.02]
+        line(hookTop[0], hookTop[1], hc1[0], hc1[1], stroke: rgb(118, 86, 56), width: 0.55 * p, cap: round)
+        line(hookTop[0], hookTop[1], hc2[0], hc2[1], stroke: rgb(118, 86, 56), width: 0.55 * p, cap: round)
+        line(hookRight[0], hookRight[1], hc3[0], hc3[1], stroke: rgb(118, 86, 56), width: 0.55 * p, cap: round)
+        line(hookRight[0], hookRight[1], hc4[0], hc4[1], stroke: rgb(118, 86, 56), width: 0.55 * p, cap: round)
+        // Quilted striped hammock fabric
+        path(hamPoly, closed: true, fill: mix(rgb(96, 154, 146), todTint, 0.16))
+        // Cozy cream stripes across the hammock
+        for stf in [-0.55, 0.0, 0.55] {
+          let sx = hcx + 0.707 * stf * hL
+          let sy = hcy + 0.707 * stf * hL
+          line(sx - 0.707 * hW2 * 0.88, sy + 0.707 * hW2 * 0.88, sx + 0.707 * hW2 * 0.88, sy - 0.707 * hW2 * 0.88, stroke: alpha(rgb(238, 232, 212), 0.45), width: 1.15 * p, cap: round)
+        }
+        path(hamPoly, closed: true, stroke: alpha(rgb(44, 78, 72), 0.65), width: 0.45 * p)
+        // Wooden spreader bars at both ends of the hammock
+        line(hc1[0], hc1[1], hc2[0], hc2[1], stroke: mix(rgb(132, 84, 46), todTint, 0.16), width: 1.2 * p, cap: round)
+        line(hc3[0], hc3[1], hc4[0], hc4[1], stroke: mix(rgb(132, 84, 46), todTint, 0.16), width: 1.2 * p, cap: round)
+
+        // Two adult rats + four colorful baby rats (fluffy fur, stop-and-go + grooming/scratching/blinking)
+        for f, i in rats {
+          let n = f.n
+          let sc = f.sc
+          let ps = p * sc
+          let full = bodies[i]
+          let body = full.take(n)
+          let ink = rgb(36, 26, 22)
+          let sip = sipping[i]
+          let slp = sleeping[i]
+          let soc = socializing[i]
+          let bld = building[i]
+          let nst = inNest[i]
+          let hmk = onHammock[i]
+          let near = nearOther[i]
+          let chasing = len(live[i].stops) > 0 && roomTime <= live[i].ret + 4
+          let ws = walkState[i]
+          let paused = chasing || sip > 0.05 || slp > 0.05 || soc > 0.05 || bld > 0.05 || nst > 0.05 || hmk > 0.05 ? 0 : ws[2]
+          let idleKind = ws[3]
+          let groom = paused > 0.4 && idleKind == 0 ? paused : (soc > 0.7 && socKind == 0 ? soc * 0.75 : (bld > 0.7 ? bld * 0.85 : 0))
+          let scratch = paused > 0.4 && idleKind == 1 ? paused : 0
+          let walkMove = chasing ? 1 : (soc > 0.05 ? (soc < 0.9 ? 1 : (socKind == 1 ? 0.85 : 0.15)) : (bld > 0.05 ? (bld < 0.9 ? 1 : 0.35) : (nst > 0.05 ? (nst < 0.9 ? 1 : 0) : (hmk > 0.05 ? (hmk < 0.9 ? 1 : 0) : ws[1]))))
+          let moveAmt = (1 - 0.85 * sip) * (1 - 0.96 * slp) * walkMove * (0.6 + 0.4 * activity)
+          let breathe = 1 + (slp + paused * 0.5 + nst * 0.8 + hmk * 0.7) * 0.038 * sin(roomTime * 2.4 + i)
+          let scurry = roomTime * (14 + 10 * excite[i] + (1 - sc) * 7 + soc * 6) + i * 2.3
+          let tailWag = sin(roomTime * (6.0 + 5 * excite[i] + (soc + near) * 4) + i * 1.9) * (0.12 + 0.88 * max(moveAmt, max(soc, near) * 0.75))
+
+          let dirs = range(n)
+            .map(k => [body[max(k - 1, 0)][0] - body[min(k + 1, n - 1)][0], body[max(k - 1, 0)][1] - body[min(k + 1, n - 1)][1]])
+            .map(d => [d, max(sqrt(d[0] * d[0] + d[1] * d[1]), 0.001)])
+            .map(q => [q[0][0] / q[1], q[0][1] / q[1]])
+
+          let left = range(n).map(k => [body[k][0] - dirs[k][1] * baseShape[k] * ps * breathe, body[k][1] + dirs[k][0] * baseShape[k] * ps * breathe])
+          let right = range(n).map(k => [body[k][0] + dirs[k][1] * baseShape[k] * ps * breathe, body[k][1] - dirs[k][0] * baseShape[k] * ps * breathe])
+
+          // Fluffy tufted flanks: tiny backward-swept fur tufts along both sides
+          let furL = flatten(range(n).map(k => k >= 2 && k <= 6 ? [
+            left[k],
+            [left[k][0] - dirs[k][1] * 0.46 * ps - dirs[k][0] * 0.42 * ps, left[k][1] + dirs[k][0] * 0.46 * ps - dirs[k][1] * 0.42 * ps]
+          ] : [left[k]]))
+          let furR = flatten(range(n).map(k => k >= 2 && k <= 6 ? [
+            right[k],
+            [right[k][0] + dirs[k][1] * 0.46 * ps - dirs[k][0] * 0.42 * ps, right[k][1] - dirs[k][0] * 0.46 * ps - dirs[k][1] * 0.42 * ps]
+          ] : [right[k]]))
+
+          let nosePt = [body[0][0] + dirs[0][0] * 1.25 * ps, body[0][1] + dirs[0][1] * 1.25 * ps]
+          let snoutCap = [
+            [body[0][0] + dirs[0][0] * 0.55 * ps - dirs[0][1] * 0.52 * ps, body[0][1] + dirs[0][1] * 0.55 * ps + dirs[0][0] * 0.52 * ps],
+            nosePt,
+            [body[0][0] + dirs[0][0] * 0.55 * ps + dirs[0][1] * 0.52 * ps, body[0][1] + dirs[0][1] * 0.55 * ps - dirs[0][0] * 0.52 * ps]
+          ]
+          let outline = reverse(furL) + snoutCap + furR
+
+          // Tapering pink tail (points 7..13)
+          let tailPts = range(n - 1, segCount + 1).map((k, idx) =>
+            [full[k], full[max(k - 1, 0)][0] - full[min(k + 1, segCount)][0], full[max(k - 1, 0)][1] - full[min(k + 1, segCount)][1]]
+          ).map((v, idx) => [v[0], v[1] / max(sqrt(v[1] * v[1] + v[2] * v[2]), 0.001), v[2] / max(sqrt(v[1] * v[1] + v[2] * v[2]), 0.001), idx])
+           .map(v => [
+             v[0][0] - v[2] * tailWag * v[3] * 0.3 * ps,
+             v[0][1] + v[1] * tailWag * v[3] * 0.3 * ps,
+             v[1], v[2],
+             max(0.72 - v[3] * 0.095, 0.16) * ps
+           ])
+          let tailPoly = tailPts.map(v => [v[0] - v[3] * v[4], v[1] + v[2] * v[4]]) + reverse(tailPts.map(v => [v[0] + v[3] * v[4], v[1] - v[2] * v[4]]))
+
+          // Floor shadow + tail
+          path(tailPoly.map(q => [q[0] + 0.65 * ps, q[1] + 0.9 * ps]), closed: true, fill: alpha(shadowCol, 0.55))
+          path(outline.map(q => [q[0] + 0.85 * ps, q[1] + 1.2 * ps]), closed: true, fill: shadowCol)
+          path(tailPoly, closed: true, fill: f.tail)
+
+          // Four little pink paws (running, tucked, or reaching up to groom/scratch)
+          for side in [-1, 1] {
+            let fb = body[3]
+            let fh = dirs[3]
+            let fStep = sin(scurry + (side > 0 ? 0 : rad(180))) * 1.15 * ps * moveAmt
+            let fxWalk = fb[0] - fh[1] * side * (baseShape[3] + 0.45) * ps + fh[0] * fStep
+            let fyWalk = fb[1] + fh[0] * side * (baseShape[3] + 0.45) * ps + fh[1] * fStep
+            // Grooming: front paws come up to the cheeks/snout and rub rapidly
+            let gRub = sin(roomTime * 19 + side * 1.4) * 0.65 * ps
+            let fxGroom = body[0][0] + dirs[0][0] * (0.4 * ps + gRub) - dirs[0][1] * side * (1.25 * ps + abs(gRub) * 0.3)
+            let fyGroom = body[0][1] + dirs[0][1] * (0.4 * ps + gRub) + dirs[0][0] * side * (1.25 * ps + abs(gRub) * 0.3)
+            circle(lerp(fxWalk, fxGroom, groom), lerp(fyWalk, fyGroom, groom), 0.74 * ps, fill: f.ear)
+
+            let bb = body[5]
+            let bh = dirs[5]
+            let bStep = sin(scurry + (side > 0 ? rad(180) : 0)) * 1.25 * ps * moveAmt
+            let bxWalk = bb[0] - bh[1] * side * (baseShape[5] + 0.42) * ps + bh[0] * bStep
+            let byWalk = bb[1] + bh[0] * side * (baseShape[5] + 0.42) * ps + bh[1] * bStep
+            // Scratching: one back paw reaches forward toward the ear/shoulder and scratches rapidly
+            let sW = side == 1 ? scratch : 0
+            let sOsc = sin(roomTime * 27) * 0.95 * ps
+            let bxScr = body[2][0] - dirs[2][1] * (baseShape[2] + 0.85) * ps + dirs[2][0] * (-0.3 * ps + sOsc)
+            let byScr = body[2][1] + dirs[2][0] * (baseShape[2] + 0.85) * ps + dirs[2][1] * (-0.3 * ps + sOsc)
+            circle(lerp(bxWalk, bxScr, sW), lerp(byWalk, byScr, sW), 0.86 * ps, fill: f.ear)
+          }
+
+          // Fluffy body fill
+          path(outline, closed: true, fill: f.fur)
+
+          // Cute soft grey spot on the white adult rat
+          if f.kind == "white" {
+            circle(lerp(body[4][0], right[4][0], 0.34), lerp(body[4][1], right[4][1], 0.34), 1.75 * ps, fill: f.spot)
+            circle(lerp(body[5][0], right[5][0], 0.44), lerp(body[5][1], right[5][1], 0.44), 1.15 * ps, fill: f.spot)
+          }
+
+          // Soft directional fur strokes on the back (replaces glossy plastic highlight)
+          let furLight = alpha(mix(f.fur, rgb(255, 252, 244), 0.55), 0.42)
+          let furDark = alpha(mix(f.fur, ink, 0.45), 0.28)
+          for fk in [2, 3, 4, 5, 6] {
+            let h = dirs[fk]
+            let b = body[fk]
+            let nx = -h[1]
+            let ny = h[0]
+            let off = (fk % 2 == 0 ? 0.65 : -0.65) * ps
+            // Soft lighter fur tuft stroke along the spine/flank
+            line(b[0] + nx * off + h[0] * 0.55 * ps, b[1] + ny * off + h[1] * 0.55 * ps,
+                 b[0] + nx * off - h[0] * 0.95 * ps, b[1] + ny * off - h[1] * 0.95 * ps,
+                 stroke: furLight, width: 0.45 * ps, cap: round)
+            // Soft darker fur texture stroke on the opposite side
+            line(b[0] - nx * off * 1.25 + h[0] * 0.4 * ps, b[1] - ny * off * 1.25 + h[1] * 0.4 * ps,
+                 b[0] - nx * off * 1.25 - h[0] * 0.85 * ps, b[1] - ny * off * 1.25 - h[1] * 0.85 * ps,
+                 stroke: furDark, width: 0.36 * ps, cap: round)
+          }
+          // Soft furry outline
+          path(outline, closed: true, stroke: alpha(mix(f.earOuter, ink, 0.42), 0.68), width: 0.42 * ps)
+
+          // Round ears with pink insides (twitches when being scratched!)
+          let earSc = sc < 0.8 ? 1.18 : 1.0
+          for side in [-1, 1] {
+            let eh = dirs[2]
+            let eTwitch = side == 1 ? scratch * sin(roomTime * 27) * 0.32 * ps : 0
+            let ex = body[2][0] - eh[1] * side * (2.35 * ps - abs(eTwitch)) - eh[0] * (0.2 * ps + eTwitch)
+            let ey = body[2][1] + eh[0] * side * (2.35 * ps - abs(eTwitch)) - eh[1] * (0.2 * ps + eTwitch)
+            circle(ex, ey, 1.38 * ps * earSc, fill: f.earOuter)
+            circle(ex + eh[0] * 0.18 * ps, ey + eh[1] * 0.18 * ps, 0.9 * ps * earSc, fill: f.ear)
+          }
+
+          // Whiskers (2 per side, twitching excitedly when sniffing another rat, grooming or sipping)
+          let twitch = sin(roomTime * 9 + i * 2) * 0.12 + (nibbles[i] + sip * 0.7 + groom * 0.9 + soc * 1.1 + near * 0.8) * 0.3 * sin(roomTime * 22)
+          for side in [-1, 1] {
+            let h = dirs[0]
+            let nx = -h[1] * side
+            let ny = h[0] * side
+            let wx0 = body[0][0] + h[0] * 0.45 * ps + nx * 0.55 * ps
+            let wy0 = body[0][1] + h[1] * 0.45 * ps + ny * 0.55 * ps
+            for wj in [-0.6, 0.6] {
+              let fwd = (0.35 + wj * 0.55 + twitch) * ps
+              let out = 2.4 * ps
+              line(wx0, wy0, wx0 + nx * out + h[0] * fwd, wy0 + ny * out + h[1] * fwd, stroke: alpha(rgb(250, 246, 240), 0.65), width: 0.2 * ps, cap: round)
+            }
+          }
+
+          // Pink nose (bobs when nibbling cheese, sipping water, grooming, building, or sniffing a friend)
+          let nBob = (nibbles[i] * 0.25 + sip * 0.22 * abs(sin(roomTime * 11)) + (groom + soc + near * 0.6) * 0.28 * sin(roomTime * 19)) * ps
+          circle(nosePt[0] + dirs[0][0] * nBob, nosePt[1] + dirs[0][1] * nBob, 0.6 * ps, fill: mix(f.ear, rgb(245, 130, 145), 0.45))
+
+          // Wood-shaving tuft carried in front of the nose while walking to build or pushing shavings
+          if bld > 0.15 {
+            let shCol = mix(rgb(238, 208, 154), todTint, 0.14)
+            let sx = nosePt[0] + dirs[0][0] * (1.1 + 0.3 * sin(roomTime * 14)) * ps
+            let sy = nosePt[1] + dirs[0][1] * (1.1 + 0.3 * sin(roomTime * 14)) * ps
+            line(sx - dirs[0][1] * 1.1 * ps, sy + dirs[0][0] * 1.1 * ps, sx + dirs[0][1] * 1.1 * ps, sy - dirs[0][0] * 1.1 * ps, stroke: shCol, width: 0.75 * ps, cap: round)
+            line(sx - dirs[0][0] * 0.5 * ps, sy - dirs[0][1] * 0.5 * ps, sx + dirs[0][0] * 0.9 * ps, sy + dirs[0][1] * 0.9 * ps, stroke: mix(shCol, rgb(186, 144, 88), 0.45), width: 0.6 * ps, cap: round)
+          }
+
+          // Glossy dark eyes — blink periodically while sitting/snuggling/swinging, or stay closed while sleeping
+          let blinkPeriod = paused > 0.4 || nst > 0.7 || hmk > 0.7 ? 2.1 : 4.2
+          let blinking = (roomTime + i * 1.37) % blinkPeriod < (nst > 0.7 || hmk > 0.7 ? 0.45 : 0.18)
+          for side in [-1, 1] {
+            let h = dirs[1]
+            let ex = body[1][0] + h[0] * 0.1 * ps - h[1] * side * 1.15 * ps
+            let ey = body[1][1] + h[1] * 0.1 * ps + h[0] * side * 1.15 * ps
+            if slp > 0.65 || blinking {
+              line(ex - h[0] * 0.45 * ps, ey - h[1] * 0.45 * ps, ex + h[0] * 0.45 * ps, ey + h[1] * 0.45 * ps, stroke: ink, width: 0.34 * ps, cap: round)
+            } else {
+              circle(ex, ey, 0.58 * ps, fill: ink)
+              circle(ex - 0.18 * ps, ey - 0.18 * ps, 0.2 * ps, fill: rgb(255, 255, 255))
+            }
+          }
+        }
+
+        // Front rim of wood shavings overlapping a rat snuggled inside the shavings
+        // nest + soft floating "♡" so it's unmistakably clear when a rat is inside!
+        if cozyFort != null && anyInNest > 0.65 {
+          let R = cozyFort.r
+          let shLight = mix(rgb(238, 208, 154), todTint, 0.16)
+          let shDark = mix(rgb(172, 132, 82), todTint, 0.16)
+          let rimArc = range(7).map(j => [rad(25 + j * 22)]).map(a => [cozyFort.x + cos(a[0]) * R * 0.82, cozyFort.y + sin(a[0]) * R * 0.82])
+          path(rimArc, stroke: alpha(shLight, 0.92 * anyInNest), width: 2.2 * p, cap: round)
+          path(rimArc, stroke: alpha(shDark, 0.55 * anyInNest), width: 0.65 * p, cap: round)
+          let nph = (roomTime * 0.55) % 1
+          let nx = cozyFort.x + sin(nph * 4.5) * 2.0 * p
+          let ny = cozyFort.y - R * 0.7 - nph * 6.5 * p
+          let na = sin(nph * rad(180)) * 0.85 * anyInNest
+          text("♡", nx, ny, size: 11, align: start, color: alpha(rgb(255, 224, 150), na))
+        }
+
+        // Floating social indicator between two rats when they meet nose-to-nose:
+        // pink heart (♥) when sniffing/grooming each other, or playful squeak note (♪)
+        if pairMeeting > 0.7 {
+          let sph = (roomTime * 0.7) % 1
+          let sx = meetX + sin(sph * 5) * 1.8 * p
+          let sy = meetY - 2.5 * p - sph * 7 * p
+          let sa = sin(sph * rad(180)) * 0.9 * pairMeeting
+          text(socKind == 0 ? "♥" : "♪", sx, sy, size: 12, align: start, color: alpha(socKind == 0 ? rgb(255, 146, 168) : rgb(255, 224, 128), sa))
+        }
+
+        // Wooden sleeping house roof (drawn OVER the rats so when they sleep
+        // inside, their bodies are tucked away and only noses & tails peek out!)
+        let roofLeft = [[hx1, hy1], [nestX, hy1], [nestX, hy2], [hx1, hy2]]
+        let roofRight = [[nestX, hy1], [hx2, hy1], [hx2, hy2], [nestX, hy2]]
+        path(roofLeft, closed: true, fill: mix(rgb(198, 124, 84), todTint, 0.16))
+        path(roofRight, closed: true, fill: mix(rgb(166, 98, 64), todTint, 0.16))
+        // Roof planks texture
+        for rk in [-0.32, -0.1, 0.12, 0.34] {
+          let ry = nestY + rk * hH
+          line(hx1 + 0.5 * p, ry, hx2 - 0.5 * p, ry, stroke: alpha(rgb(68, 34, 18), 0.35), width: 0.35 * p)
+        }
+        // Center wooden ridge beam & outer trim
+        line(nestX, hy1, nestX, hy2, stroke: mix(rgb(112, 62, 36), todTint, 0.16), width: 1.2 * p, cap: round)
+        path(houseBase, closed: true, stroke: alpha(rgb(64, 34, 18), 0.72), width: 0.55 * p)
+        // Cute little round attic window / emblem on the roof
+        circle(nestX - hW * 0.25, nestY, 1.55 * p, fill: mix(rgb(244, 222, 168), todBeam, 0.3))
+        circle(nestX - hW * 0.25, nestY, 1.55 * p, stroke: alpha(rgb(76, 42, 22), 0.75), width: 0.35 * p)
+
+        // Soft floating "z Z" over the sleeping house while rats are napping
+        if anySleeping > 0.65 {
+          for zi in range(2) {
+            let zph = (roomTime * 0.35 + zi * 0.5) % 1
+            let zx = nestX + sin(zph * 4 + zi * 2) * 3 * p + (zi == 0 ? -2 * p : 3 * p)
+            let zy = hy1 - 1.5 * p - zph * 8 * p
+            let za = sin(zph * rad(180)) * 0.82 * anySleeping
+            text(zi == 0 ? "z" : "Z", zx, zy, size: zi == 0 ? 10 : 13, align: start, color: alpha(mix(foreground, todBeam, 0.4), za))
+          }
+        }
+
+        // Mounted water bottle (поилка) on the right wall
+        let botR = 3.2 * p
+        let botH = 9.5 * p
+        let botBody = [[botX - botR * 0.65, botY - botH * 0.5], [botX + botR * 0.75, botY - botH * 0.5], [botX + botR * 0.75, botY + botH * 0.5], [botX - botR * 0.65, botY + botH * 0.5]]
+        // Shadow
+        path(botBody.map(q => [q[0] - 0.8 * p, q[1] + 1.4 * p]), closed: true, fill: alpha(rgb(18, 10, 6), 0.3))
+        // Metal drinking spout pointing into the enclosure
+        line(botX - botR * 0.6, botY, spoutX, spoutY, stroke: rgb(196, 206, 214), width: 1.05 * p, cap: round)
+        circle(spoutX, spoutY, 0.55 * p, fill: rgb(232, 240, 246))
+        // Shimmering water droplet at the spout when a rat is sipping
+        if anySipping > 0.7 {
+          let drip = abs(sin(roomTime * 8))
+          circle(spoutX - 0.5 * p, spoutY, (0.4 + 0.45 * drip) * p, fill: alpha(rgb(140, 218, 255), 0.85 * anySipping))
+        }
+        // Clear blue water bottle cylinder + cap + wire holder clip
+        path(botBody, closed: true, fill: linear(botX - botR, botY, botX + botR, botY, [alpha(rgb(142, 212, 245), 0.85), alpha(rgb(198, 236, 255), 0.92), alpha(rgb(108, 178, 216), 0.85)]))
+        path(botBody, closed: true, stroke: alpha(rgb(54, 96, 122), 0.65), width: 0.35 * p)
+        // Red/coral nozzle cap on the inward side of the bottle
+        line(botX - botR * 0.65, botY - 1.5 * p, botX - botR * 0.65, botY + 1.5 * p, stroke: mix(rgb(212, 92, 78), todTint, 0.14), width: 1.4 * p, cap: round)
+        // Wire mounting band to the right wall
+        line(botX - botR * 0.5, botY - botH * 0.24, W - wallT + 0.5 * p, botY - botH * 0.24, stroke: rgb(168, 176, 182), width: 0.45 * p)
+        line(botX - botR * 0.5, botY + botH * 0.24, W - wallT + 0.5 * p, botY + botH * 0.24, stroke: rgb(168, 176, 182), width: 0.45 * p)
+
+        // Long S-curved flexible play tube along the left wall: ONLY bulges for
+        // a rat actively running through the tube (`tubeW[i] > 0.85`).
+        let tubeSlices = range(19).map(k => [k / 18].map(u =>
+          [[[u].map(tubePt)[0], cos(u * turn) * turn * tunBend, tunH]].map(td =>
+            [td[0], max(sqrt(td[1] * td[1] + td[2] * td[2]), 0.001), td[1], td[2]]
+          ).map(tn => [
+            tn[0][0], tn[0][1],
+            tn[3] / tn[1], -tn[2] / tn[1],
+            tunHalfW + sum(range(len(rats)).map(i =>
+              tubeW[i] < 0.85 ? 0 :
+              [sqrt(pow(tn[0][0] - bodies[i][3][0], 2) + pow(tn[0][1] - bodies[i][3][1], 2))].map(d =>
+                d < 7.5 * p ? 2.6 * p * rats[i].sc * pow(2.718, -pow(d / (3.3 * p), 2)) : 0
+              )[0]
+            ))
+          ])[0]
+        )[0])
+        let tunL = tubeSlices.map(s => [s[0] - s[2] * s[4], s[1] - s[3] * s[4]])
+        let tunR = tubeSlices.map(s => [s[0] + s[2] * s[4], s[1] + s[3] * s[4]])
+        let tunBody = tunL + reverse(tunR)
+        // Dark entrance/exit mouths at top & bottom ends
+        line(tunL[0][0], tunL[0][1], tunR[0][0], tunR[0][1], stroke: alpha(rgb(28, 16, 10), 0.85), width: 1.45 * p, cap: round)
+        line(tunL[18][0], tunL[18][1], tunR[18][0], tunR[18][1], stroke: alpha(rgb(28, 16, 10), 0.85), width: 1.45 * p, cap: round)
+        // Floor shadow + flexible bulging S-curved tube fabric
+        path(tunBody.map(q => [q[0] + 1.3 * p, q[1] + 1.4 * p]), closed: true, fill: alpha(rgb(18, 10, 6), 0.3))
+        path(tunBody, closed: true, fill: linear(tunCX - tunHalfW * 2.2, tunY, tunCX + tunHalfW * 2.2, tunY, [mix(rgb(132, 92, 66), todTint, 0.16), mix(rgb(206, 162, 124), todTint, 0.16), mix(rgb(116, 78, 54), todTint, 0.16)]))
+        // Corrugated flexible rings along the curve that stretch wider over the bulge
+        for rk in [2, 4, 6, 8, 10, 12, 14, 16] {
+          line(tunL[rk][0] + 0.25 * p, tunL[rk][1], tunR[rk][0] - 0.25 * p, tunR[rk][1], stroke: alpha(rgb(74, 46, 30), 0.36), width: 0.42 * p, cap: round)
+        }
+        path(tunBody, closed: true, stroke: alpha(rgb(58, 36, 22), 0.68), width: 0.45 * p)
+
+        // Subtle time-of-day & activity label inside the top-left corner of the house
+        text(moodLabel, wallT + 4 * p + 1, wallT + 3.5 * p + 1, size: 11, align: start, color: alpha(rgb(0, 0, 0), 0.45), letterSpacing: 1.5)
+        text(moodLabel, wallT + 4 * p, wallT + 3.5 * p, size: 11, align: start, color: alpha(mix(foreground, todBeam, 0.35), 0.85), letterSpacing: 1.5)
+      }
+    }
+  }
+}

@@ -3,7 +3,7 @@
 widget "trojanwatch" {
   meta {
     description: "Jenks Trojans varsity football dashboard: live scores, playoff and district tracker, MaxPreps ratings, stats, standings, schedule, and local news"
-    version: "2.1"
+    version: "2.2"
     license: "MIT"
     category: "sport"
     owl: 19
@@ -68,7 +68,6 @@ widget "trojanwatch" {
   let schedLiveParts = useLiveSched ? split(schedLiveChunk, '>{') : []
   let schedJson = (len(schedLiveParts) > 1 ? parseJson("{${join(drop(schedLiveParts, 1), '>{')}") : null) ?? schedIdleJson
   let schedProps = schedJson.props.pageProps ?? {}
-  let maxprepsNetError = schedHtml != null && !schedHtml.ok
   let maxprepsUnavailable = schedHtml != null && (!schedHtml.ok || schedJson == null)
 
   let standRaw = (standHtml != null && standHtml.ok ? standHtml.out : "") ?? ""
@@ -684,8 +683,8 @@ widget "trojanwatch" {
           align: center
           gap: 4
           padding: [8, 12]
-          Text { text: maxprepsNetError ? "Unable to reach MaxPreps" : "MaxPreps isn't available in your region"; style: small; bold: true; color: muted; align: center }
-          Text { text: maxprepsNetError ? "Check your connection and retry" : "Live scores and schedules require a US connection"; style: label; color: muted; align: center }
+          Text { text: "Can't load MaxPreps"; style: small; bold: true; color: muted; align: center }
+          Text { text: "It needs internet and a US connection"; style: label; color: muted; align: center }
         }
       } else if isWaitingPostseason || isOffseason {
         Column {

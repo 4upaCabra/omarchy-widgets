@@ -3,7 +3,7 @@
 widget "trojanwatch" {
   meta {
     description: "Jenks Trojans varsity football dashboard: live scores, playoff and district tracker, MaxPreps ratings, stats, standings, schedule, and local news"
-    version: "2.0"
+    version: "2.1"
     license: "MIT"
     category: "sport"
     owl: 19
@@ -54,34 +54,40 @@ widget "trojanwatch" {
 
   let jenksId = "4cf688f9-83e5-4f16-9af7-eadebbff8a83"
 
-  // Parse MaxPreps __NEXT_DATA__ payloads
+  // Parse MaxPreps __NEXT_DATA__ payloads (zero-regex linear split avoids OWL regex step-limit on >300KB HTML)
   let schedIdleRaw = (schedIdle != null && schedIdle.ok ? schedIdle.out : "") ?? ""
-  let schedIdleMatch = match(schedIdleRaw, '<script[^>]*id="__NEXT_DATA__"[^>]*>([\\s\\S]*?)</script>')
-  let schedIdleJson = schedIdleMatch != null && len(schedIdleMatch) > 0 ? parseJson(schedIdleMatch[0]) : null
+  let schedIdleChunk = split(split(schedIdleRaw, 'id="__NEXT_DATA__"')[1] ?? "", '</script>')[0] ?? ""
+  let schedIdleParts = split(schedIdleChunk, '>{')
+  let schedIdleJson = len(schedIdleParts) > 1 ? parseJson("{${join(drop(schedIdleParts, 1), '>{')}") : null
   let isGameWindow = any(schedIdleJson.props.pageProps.contests ?? [], c => c[22] == true || c[15] == 3 || (!(c[4] == true || c[15] == 4) && c[20] != true && parseTime(c[11], null, "America/Chicago") != null && now >= parseTime(c[11], null, "America/Chicago") - 900 && now <= parseTime(c[11], null, "America/Chicago") + 18000))
   source schedLive = http(isGameWindow ? "https://www.maxpreps.com/ok/jenks/jenks-trojans/football/schedule/" : null, {Accept: "text/html"}) every 1m timeout 20s status
   let useLiveSched = isGameWindow && schedLive != null && schedLive.ok
   let schedHtml = useLiveSched ? schedLive : schedIdle
   let schedLiveRaw = useLiveSched ? (schedLive.out ?? "") : ""
-  let schedLiveMatch = useLiveSched ? match(schedLiveRaw, '<script[^>]*id="__NEXT_DATA__"[^>]*>([\\s\\S]*?)</script>') : null
-  let schedJson = (schedLiveMatch != null && len(schedLiveMatch) > 0 ? parseJson(schedLiveMatch[0]) : null) ?? schedIdleJson
+  let schedLiveChunk = useLiveSched ? (split(split(schedLiveRaw, 'id="__NEXT_DATA__"')[1] ?? "", '</script>')[0] ?? "") : ""
+  let schedLiveParts = useLiveSched ? split(schedLiveChunk, '>{') : []
+  let schedJson = (len(schedLiveParts) > 1 ? parseJson("{${join(drop(schedLiveParts, 1), '>{')}") : null) ?? schedIdleJson
   let schedProps = schedJson.props.pageProps ?? {}
+  let maxprepsNetError = schedHtml != null && !schedHtml.ok
   let maxprepsUnavailable = schedHtml != null && (!schedHtml.ok || schedJson == null)
 
   let standRaw = (standHtml != null && standHtml.ok ? standHtml.out : "") ?? ""
-  let standMatch = match(standRaw, '<script[^>]*id="__NEXT_DATA__"[^>]*>([\\s\\S]*?)</script>')
-  let standJson = standMatch != null && len(standMatch) > 0 ? parseJson(standMatch[0]) : null
+  let standChunk = split(split(standRaw, 'id="__NEXT_DATA__"')[1] ?? "", '</script>')[0] ?? ""
+  let standParts = split(standChunk, '>{')
+  let standJson = len(standParts) > 1 ? parseJson("{${join(drop(standParts, 1), '>{')}") : null
   let standProps = standJson.props.pageProps ?? {}
 
   let ranksRaw = (ranksHtml != null && ranksHtml.ok ? ranksHtml.out : "") ?? ""
-  let ranksMatch = match(ranksRaw, '<script[^>]*id="__NEXT_DATA__"[^>]*>([\\s\\S]*?)</script>')
-  let ranksJson = ranksMatch != null && len(ranksMatch) > 0 ? parseJson(ranksMatch[0]) : null
+  let ranksChunk = split(split(ranksRaw, 'id="__NEXT_DATA__"')[1] ?? "", '</script>')[0] ?? ""
+  let ranksParts = split(ranksChunk, '>{')
+  let ranksJson = len(ranksParts) > 1 ? parseJson("{${join(drop(ranksParts, 1), '>{')}") : null
   let ranksList = ranksJson.props.pageProps.rankingsListData.rankings ?? []
   let jenksRankObj = ranksList.find(r => (r.schoolId ?? "") == jenksId)
 
   let statsRaw = (statsHtml != null && statsHtml.ok ? statsHtml.out : "") ?? ""
-  let statsMatch = match(statsRaw, '<script[^>]*id="__NEXT_DATA__"[^>]*>([\\s\\S]*?)</script>')
-  let statsJson = statsMatch != null && len(statsMatch) > 0 ? parseJson(statsMatch[0]) : null
+  let statsChunk = split(split(statsRaw, 'id="__NEXT_DATA__"')[1] ?? "", '</script>')[0] ?? ""
+  let statsParts = split(statsChunk, '>{')
+  let statsJson = len(statsParts) > 1 ? parseJson("{${join(drop(statsParts, 1), '>{')}") : null
   let rawLeaders = statsJson.props.pageProps.playerStatLeadersData.leaders ?? []
   let jenksLeaders = rawLeaders.map(l => ({
     name: trim("${l.athleteFirstName ?? ''} ${l.athleteLastName ?? ''}"),
@@ -678,8 +684,8 @@ widget "trojanwatch" {
           align: center
           gap: 4
           padding: [8, 12]
-          Text { text: "MaxPreps isn't available in your region"; style: small; bold: true; color: muted; align: center }
-          Text { text: "Live scores and schedules require a US connection"; style: label; color: muted; align: center }
+          Text { text: maxprepsNetError ? "Unable to reach MaxPreps" : "MaxPreps isn't available in your region"; style: small; bold: true; color: muted; align: center }
+          Text { text: maxprepsNetError ? "Check your connection and retry" : "Live scores and schedules require a US connection"; style: label; color: muted; align: center }
         }
       } else if isWaitingPostseason || isOffseason {
         Column {

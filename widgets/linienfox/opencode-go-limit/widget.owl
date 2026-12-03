@@ -2,7 +2,7 @@ widget "OpenCode Go Limit" {
   meta {
     owl: 19
     description: "OpenCode Go account usage: 5-hour, weekly and monthly bars with the percentages Go reports and the time until each resets. Tap for each model's monthly limit."
-    version: "3.8"
+    version: "3.8.1"
     license: "MIT"
     category: "dev"
   }
@@ -11,9 +11,6 @@ widget "OpenCode Go Limit" {
 
   requires { pacman: ["jq", "curl", "opencode"] }
 
-
-  // The refresh button's icon: 192 px, white on transparent, tinted to the theme's foreground
-  asset refreshIcon = base64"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"
 
   strings {
     en {
@@ -31,6 +28,7 @@ widget "OpenCode Go Limit" {
       limit: n => "Limit $" + n
       limited: "Limit reached"
       refresh: "Refresh"
+      signIn: "Run `opencode auth login` in the terminal to sign in"
     }
     ru {
       rolling: "5 часов"
@@ -47,6 +45,7 @@ widget "OpenCode Go Limit" {
       limit: n => "Лимит $" + n
       limited: "Лимит исчерпан"
       refresh: "Обновить"
+      signIn: "Выполните `opencode auth login` в терминале, чтобы войти"
     }
   }
 
@@ -56,7 +55,7 @@ widget "OpenCode Go Limit" {
   // tile is on screen and fetch again when it comes back, e.g. after unlocking.
   source gousage = cmd("""
     key=$(opencode auth export 2>/dev/null | jq -r '.[] | select(.integrationID=="opencode" and .active) | .value.access' 2>/dev/null)
-    if [ -z "$key" ] || [ "$key" = "null" ]; then printf '{"rolling":null,"weekly":null,"monthly":null}\n'; exit 0; fi
+    if [ -z "$key" ] || [ "$key" = "null" ]; then printf '{"nokey":true}\n'; exit 0; fi
     body=$(curl -s --max-time 15 -H "Authorization: Bearer $key" https://opencode.ai/inference/go/v1/usage 2>/dev/null)
     out=$(printf '%s' "$body" | jq -c '.usage // null | if . == null then {rolling:null,weekly:null,monthly:null} else with_entries(.value |= {percent: .percent, status: .status, resetsAt: (if .resetsAt then (.resetsAt | sub("\\.\\d+Z$"; "Z") | fromdateiso8601) else null end)}) end' 2>/dev/null)
     [ -n "$out" ] || out='{"rolling":null,"weekly":null,"monthly":null}'
@@ -66,7 +65,7 @@ widget "OpenCode Go Limit" {
   // The chat models this account can use on Go, for the monthly limits on the screen
   source gomodels = cmd("""
     key=$(opencode auth export 2>/dev/null | jq -r '.[] | select(.integrationID=="opencode" and .active) | .value.access' 2>/dev/null)
-    if [ -z "$key" ] || [ "$key" = "null" ]; then printf '{"data":null}\n'; exit 0; fi
+    if [ -z "$key" ] || [ "$key" = "null" ]; then printf '{"data":null,"nokey":true}\n'; exit 0; fi
     body=$(curl -s --max-time 20 -H "Authorization: Bearer $key" https://opencode.ai/inference/go/v1/models 2>/dev/null)
     out=$(printf '%s' "$body" | jq -c '{data: [.data[] | select(.type == "chat") | {id: .id, name: .name, go: (.go.monthly_usage.go // null), plus: (.go.monthly_usage["go-plus"] // null), teams: (.go.monthly_usage["go-teams"] // null)}]}' 2>/dev/null)
     [ -n "$out" ] || out='{"data":null}'
@@ -227,9 +226,13 @@ widget "OpenCode Go Limit" {
       gap: 3
       weight: 1
       justify: center
-      G { label: str.rolling; pct: p5; countdown: c5; mark: frac5 }
-      G { label: str.weekly; pct: pw; countdown: cw; mark: fracw }
-      G { label: str.monthly; pct: pm; countdown: cm; mark: fracm }
+      if gousage != null && gousage.nokey == true {
+        Text { text: str.signIn; style: small; color: muted }
+      } else {
+        G { label: str.rolling; pct: p5; countdown: c5; mark: frac5 }
+        G { label: str.weekly; pct: pw; countdown: cw; mark: fracw }
+        G { label: str.monthly; pct: pm; countdown: cm; mark: fracm }
+      }
     }
   }
 
@@ -270,16 +273,7 @@ widget "OpenCode Go Limit" {
           background: surface
           align: center
           onTap: { spin = spin + 360; refresh() }
-          Image {
-            src: refreshIcon
-            width: 44
-            height: 44
-            fit: contain
-            tint: foreground
-            label: str.refresh
-            rotation: spin
-            animate rotation: tween(600ms, "linear")
-          }
+          Text { text: "↻"; style: title; color: foreground; rotation: spin; animate rotation: tween(600ms, "linear") }
         }
       }
     }

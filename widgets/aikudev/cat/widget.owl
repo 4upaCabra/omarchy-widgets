@@ -1,13 +1,13 @@
-widget "Cat (Winter Update)" {
+widget "cat" {
   size: 3x2
   minSize: 2x2
   padding: 0
-  fps: (ratActive || loveUntil > gt || catchUntil > gt || musicPlaying || snowFlurryUntil > gt || snowmanBounceUntil > gt || snowCycleOn) ? (modes.saver ? 12 : 24) : (isNight ? (modes.saver ? 8 : 16) : (modes.saver ? 6 : 10))
+  fps: (ratActive || loveUntil > gt || catchUntil > gt || musicPlaying || snowFlurryUntil > gt || snowmanBounceUntil > gt) ? (modes.saver ? 12 : 24) : (snowCycleOn ? (modes.saver ? 4 : 10) : (isSleep ? (modes.saver ? 4 : 6) : (modes.saver ? 5 : 10)))
 
   meta {
     owl: 23
-    description: "Winter update: GPU aurora & moon, sun & clouds, snowfall & melt, pine tree, interactive snowman, cat scarf, translucent glass, adaptive themes, cleaner UI & Follow on GitHub button."
-    version: "2.0"
+    description: "Blocky pixel cat pet in a winter scene: pet it, boop the snowman, hunt rats, watch snow and the aurora; it sleeps at night and dances to music"
+    version: "2.0.1"
     license: "MIT"
     category: "pets"
   }

@@ -4,7 +4,7 @@ widget "Hololive Streams" {
     persistSources: true
     persistEverySeconds: 120
     description: "Live, recent and upcoming Hololive streams from Holodex, with talent oshi marks."
-    version: "1.2"
+    version: "1.3"
     license: "MIT"
     category: "media"
   }
@@ -13,9 +13,18 @@ widget "Hololive Streams" {
   background: transparent
 
   state apiKey = null secret
+  state showEN = true persist
+  state showID = true persist
+  state showJP = true persist
+  state hiddenTalents = {} persist
+  state settingsOpen = false persist
+  state talentSectionOpen = true persist
+  state talentSearch = ""
   source live = http(apiKey == null ? null : "https://holodex.net/api/v2/live?org=Hololive&status=live&type=stream&limit=50&include=live_info", {"X-APIKEY": apiKey}) every 2m timeout 15s json status
   source upcoming = http(apiKey == null ? null : "https://holodex.net/api/v2/videos?org=Hololive&type=stream&status=upcoming&sort=start_scheduled&order=asc&limit=50&include=live_info", {"X-APIKEY": apiKey}) every 10m timeout 15s json status
   source past = http(apiKey == null ? null : "https://holodex.net/api/v2/videos?org=Hololive&type=stream&status=past&sort=end_actual&order=desc&limit=50&include=live_info", {"X-APIKEY": apiKey}) every 10m timeout 15s json status
+  source channels = http(apiKey == null ? null : "https://holodex.net/api/v2/channels?type=vtuber&org=Hololive&limit=50&offset=0", {"X-APIKEY": apiKey}) every 24h timeout 15s json status
+  source channelsMore = http(apiKey == null ? null : "https://holodex.net/api/v2/channels?type=vtuber&org=Hololive&limit=50&offset=50", {"X-APIKEY": apiKey}) every 24h timeout 15s json status
   source rotation = clock every 30m
 
   let talents = [
@@ -67,8 +76,7 @@ widget "Hololive Streams" {
     {name: "Shiori Novella", mark: "📜", en: true},
     {name: "Koseki Bijou", mark: "🗿", en: true},
     {name: "Nerissa Ravencroft", mark: "🎹", en: true},
-    {name: "Fuwawa Abyssgard", mark: "🐾", en: true},
-    {name: "Mococo Abyssgard", mark: "🐾", en: true},
+    {name: "FUWAMOCO", mark: "🐾", en: true, aliases: ["Fuwawa Abyssgard", "Mococo Abyssgard"]},
     {name: "Elizabeth Rose Bloodflame", mark: "💄", en: true},
     {name: "Gigi Murin", mark: "👧", en: true},
     {name: "Cecilia Immergreen", mark: "🍵", en: true},
@@ -88,18 +96,44 @@ widget "Hololive Streams" {
     {name: "Hyakuto Kyoko", mark: "👮📢", jp: true}
   ]
 
+  let talentGroups = [
+    {name: "JP Gen 0", members: ["Tokino Sora", "Roboco", "Sakura Miko", "AZKi", "Hoshimachi Suisei"]},
+    {name: "JP Gen 1", members: ["Shirakami Fubuki", "Natsuiro Matsuri", "Aki Rosenthal", "Akai Haato"]},
+    {name: "JP Gamers", members: ["Shirakami Fubuki", "Ookami Mio", "Nekomata Okayu", "Inugami Korone"]},
+    {name: "JP Gen 2", members: ["Nakiri Ayame", "Yuzuki Choco", "Oozora Subaru"]},
+    {name: "JP Gen 3", members: ["Usada Pekora", "Shiranui Flare", "Shirogane Noel", "Houshou Marine"]},
+    {name: "JP Gen 4", members: ["Tsunomaki Watame", "Tokoyami Towa", "Himemori Luna"]},
+    {name: "JP Gen 5", members: ["Yukihana Lamy", "Momosuzu Nene", "Shishiro Botan", "Omaru Polka"]},
+    {name: "JP Gen 6 / holoX", members: ["La+ Darknesss", "Takane Lui", "Hakui Koyori", "Kazama Iroha"]},
+    {name: "ID Gen 1", members: ["Ayunda Risu", "Moona Hoshinova", "Airani Iofifteen"]},
+    {name: "ID Gen 2", members: ["Kureiji Ollie", "Anya Melfissa", "Pavolia Reine"]},
+    {name: "ID Gen 3", members: ["Vestia Zeta", "Kaela Kovalskia", "Kobo Kanaeru"]},
+    {name: "EN Myth", members: ["Mori Calliope", "Takanashi Kiara", "Ninomae Ina'nis"]},
+    {name: "EN Project: HOPE", members: ["IRyS"]},
+    {name: "EN Council", members: ["Ouro Kronii", "Hakos Baelz"]},
+    {name: "EN Advent", members: ["Shiori Novella", "Koseki Bijou", "Nerissa Ravencroft", "FUWAMOCO"]},
+    {name: "EN Justice", members: ["Elizabeth Rose Bloodflame", "Gigi Murin", "Cecilia Immergreen", "Raora Panthera"]},
+    {name: "DEV_IS ReGLOSS", members: ["Otonose Kanade", "Ichijou Ririka", "Juufuutei Raden", "Todoroki Hajime"]},
+    {name: "DEV_IS FLOW GLOW", members: ["Isaki Riona", "Koganei Niko", "Mizumiya Su", "Rindo Chihaya", "Kikirara Vivi"]},
+    {name: "JP asobi mawaritai", members: ["Achichi Mela", "Sorashina Sopia", "Suzuna Tsuzuri", "Hyakuto Kyoko"]}
+  ]
+
   let jpNames = talents.filter(t => t.jp == true).map(t => lower(t.name))
   let idNames = talents.filter(t => t.id == true).map(t => lower(t.name))
   let enNames = talents.filter(t => t.en == true).map(t => lower(t.name))
-  let liveStreams = live.ok == true ? (live.out ?? []).filter(v => v.channel.org == "Hololive" && !contains(lower(v.channel.name ?? ""), "holostars") && !contains(lower(v.channel.suborg ?? ""), "holostars") && !contains(lower(v.title ?? ""), "free chat")) : []
+  let talentChannels = flatten([channels.ok == true ? channels.out ?? [] : [], channelsMore.ok == true ? channelsMore.out ?? [] : [], (live.out ?? []).map(v => v.channel), (upcoming.out ?? []).map(v => v.channel), (past.out ?? []).map(v => v.channel)])
+  let hiddenNames = talents.filter(t => get(hiddenTalents, t.name, false)).map(t => lower(t.name))
+  let hiddenAliases = flatten(talents.filter(t => get(hiddenTalents, t.name, false)).map(t => (t.aliases ?? []).map(a => lower(a))))
+  let hiddenTerms = flatten([hiddenNames, hiddenAliases])
+  let liveStreams = live.ok == true ? (live.out ?? []).filter(v => v.channel.org == "Hololive" && !contains(lower(v.channel.name ?? ""), "holostars") && !contains(lower(v.channel.suborg ?? ""), "holostars") && !contains(lower(v.title ?? ""), "free chat") && len(hiddenTerms.filter(n => len(words(n).filter(w => contains(lower(v.channel.name ?? "") + " " + lower(v.channel.english_name ?? ""), w))) == len(words(n)))) == 0) : []
   let jpLiveStreams = liveStreams.filter(v => v.channel.lang == "ja" || len(jpNames.filter(n => contains(lower(v.channel.name ?? ""), n) || contains(lower(v.channel.english_name ?? ""), n))) > 0)
   let idLiveStreams = liveStreams.filter(v => v.channel.lang == "id" || len(idNames.filter(n => contains(lower(v.channel.name ?? ""), n) || contains(lower(v.channel.english_name ?? ""), n))) > 0)
   let enLiveStreams = liveStreams.filter(v => v.channel.lang == "en" || len(enNames.filter(n => contains(lower(v.channel.name ?? ""), n) || contains(lower(v.channel.english_name ?? ""), n))) > 0)
-  let upcomingStreams = upcoming.ok == true ? (upcoming.out ?? []).filter(v => v.channel.org == "Hololive" && !contains(lower(v.channel.name ?? ""), "holostars") && !contains(lower(v.channel.suborg ?? ""), "holostars") && !contains(lower(v.title ?? ""), "free chat")).sortBy(v => parseTime(v.start_scheduled ?? v.available_at)) : []
+  let upcomingStreams = upcoming.ok == true ? (upcoming.out ?? []).filter(v => v.channel.org == "Hololive" && !contains(lower(v.channel.name ?? ""), "holostars") && !contains(lower(v.channel.suborg ?? ""), "holostars") && !contains(lower(v.title ?? ""), "free chat") && len(hiddenTerms.filter(n => len(words(n).filter(w => contains(lower(v.channel.name ?? "") + " " + lower(v.channel.english_name ?? ""), w))) == len(words(n)))) == 0).sortBy(v => parseTime(v.start_scheduled ?? v.available_at)) : []
   let jpUpcomingStreams = upcomingStreams.filter(v => v.channel.lang == "ja" || len(jpNames.filter(n => contains(lower(v.channel.name ?? ""), n) || contains(lower(v.channel.english_name ?? ""), n))) > 0)
   let idUpcomingStreams = upcomingStreams.filter(v => v.channel.lang == "id" || len(idNames.filter(n => contains(lower(v.channel.name ?? ""), n) || contains(lower(v.channel.english_name ?? ""), n))) > 0)
   let enUpcomingStreams = upcomingStreams.filter(v => v.channel.lang == "en" || len(enNames.filter(n => contains(lower(v.channel.name ?? ""), n) || contains(lower(v.channel.english_name ?? ""), n))) > 0)
-  let pastStreams = past.ok == true ? (past.out ?? []).filter(v => v.channel.org == "Hololive" && !contains(lower(v.channel.name ?? ""), "holostars") && !contains(lower(v.channel.suborg ?? ""), "holostars") && !contains(lower(v.title ?? ""), "free chat")).sortBy(v => -parseTime(v.end_actual ?? v.available_at)) : []
+  let pastStreams = past.ok == true ? (past.out ?? []).filter(v => v.channel.org == "Hololive" && !contains(lower(v.channel.name ?? ""), "holostars") && !contains(lower(v.channel.suborg ?? ""), "holostars") && !contains(lower(v.title ?? ""), "free chat") && len(hiddenTerms.filter(n => len(words(n).filter(w => contains(lower(v.channel.name ?? "") + " " + lower(v.channel.english_name ?? ""), w))) == len(words(n)))) == 0).sortBy(v => -parseTime(v.end_actual ?? v.available_at)) : []
   let jpPastStreams = pastStreams.filter(v => v.channel.lang == "ja" || len(jpNames.filter(n => contains(lower(v.channel.name ?? ""), n) || contains(lower(v.channel.english_name ?? ""), n))) > 0)
   let idPastStreams = pastStreams.filter(v => v.channel.lang == "id" || len(idNames.filter(n => contains(lower(v.channel.name ?? ""), n) || contains(lower(v.channel.english_name ?? ""), n))) > 0)
   let enPastStreams = pastStreams.filter(v => v.channel.lang == "en" || len(enNames.filter(n => contains(lower(v.channel.name ?? ""), n) || contains(lower(v.channel.english_name ?? ""), n))) > 0)
@@ -109,23 +143,50 @@ widget "Hololive Streams" {
   let idKind = len(idLiveStreams) > 0 ? "live" : len(idUpcomingStreams) > 0 ? "upcoming" : "past"
   let enStream = len(enLiveStreams) > 0 ? enLiveStreams[floor((rotation ?? 0) / 1800) % len(enLiveStreams)] : len(enUpcomingStreams) > 0 ? first(enUpcomingStreams) : len(enPastStreams) > 0 ? first(enPastStreams) : null
   let enKind = len(enLiveStreams) > 0 ? "live" : len(enUpcomingStreams) > 0 ? "upcoming" : "past"
+  let jpCandidates = flatten([
+    jpLiveStreams.map(v => merge(v, {widgetRegion: "JP", widgetKind: "live"})),
+    jpUpcomingStreams.map(v => merge(v, {widgetRegion: "JP", widgetKind: "upcoming"})),
+    jpPastStreams.map(v => merge(v, {widgetRegion: "JP", widgetKind: "past"}))
+  ])
+  let idCandidates = flatten([
+    idLiveStreams.map(v => merge(v, {widgetRegion: "ID", widgetKind: "live"})),
+    idUpcomingStreams.map(v => merge(v, {widgetRegion: "ID", widgetKind: "upcoming"})),
+    idPastStreams.map(v => merge(v, {widgetRegion: "ID", widgetKind: "past"}))
+  ])
+  let enCandidates = flatten([
+    enLiveStreams.map(v => merge(v, {widgetRegion: "EN", widgetKind: "live"})),
+    enUpcomingStreams.map(v => merge(v, {widgetRegion: "EN", widgetKind: "upcoming"})),
+    enPastStreams.map(v => merge(v, {widgetRegion: "EN", widgetKind: "past"}))
+  ])
+  let filteredStreams = flatten(range(3).map(i => [
+    showJP ? jpCandidates[i] : null,
+    showID ? idCandidates[i] : null,
+    showEN ? enCandidates[i] : null
+  ].filter(v => v != null))).take(3)
 
   component StreamRow(item, kind, region) {
     let isPast = startsWith(kind, "past")
     let streamTime = isPast ? parseTime(item.end_actual ?? item.available_at) : parseTime(item.start_scheduled ?? item.available_at)
-    let talent = first(talents.filter(t => contains(lower(item.channel.name ?? ""), lower(t.name)) || contains(lower(item.channel.english_name ?? ""), lower(t.name))))
+    let channelText = lower(item.channel.name ?? "") + " " + lower(item.channel.english_name ?? "")
+    let talent = first(talents.filter(t => len(words(lower(t.name)).filter(w => contains(channelText, w))) == len(words(lower(t.name))) || len((t.aliases ?? []).filter(a => len(words(lower(a)).filter(w => contains(channelText, w))) == len(words(lower(a))))) > 0))
     let oshiMark = talent == null ? "" : talent.mark
+    let talentName = talent == null ? item.channel.name : talent.name
     let status = kind == "live" ? "LIVE" : kind == "past" ? "LAST STREAM" : "UP NEXT"
     Row {
+      fill: width
+      weight: 1
       gap: 7
-      align: top
+      align: center
+      padding: [6, 2]
       onTap: url("https://www.youtube.com/watch?v=${enc(item.id)}")
       Column {
-        width: 80
-        gap: 4
+        width: 90
+        fill: height
+        gap: 2
+        justify: center
         Box {
-          width: 80
-          height: 45
+          width: 90
+          height: 50
           radius: 8 * corners
           clip: true
           background: surface
@@ -139,6 +200,7 @@ widget "Hololive Streams" {
             fit: cover
           }
         }
+        Text { text: talentName; style: small; color: bright_foreground; maxLines: 2 }
       }
       Column {
         weight: 1
@@ -148,8 +210,7 @@ widget "Hololive Streams" {
           color: bright_foreground
           maxLines: 1
         }
-        Text { text: item.channel.name; style: small; color: bright_foreground; maxLines: 1 }
-        Text { text: item.title; style: small; fontSize: 11; color: bright_foreground; maxLines: 4 }
+        Text { text: item.title; style: small; fontSize: 11; color: bright_foreground; maxLines: 2 }
         if kind != "live" {
           Text {
             text: fmtTime(streamTime, "d.M HH:mm")
@@ -160,6 +221,33 @@ widget "Hololive Streams" {
           }
         }
       }
+    }
+  }
+
+  component TalentFilterRow(talent) {
+    let hololiveChannels = talentChannels.filter(c => c.org == "Hololive" && !contains(lower(c.name ?? ""), "holostars"))
+    let channel = first(hololiveChannels.filter(c => len(words(lower(talent.name)).filter(w => contains(lower(c.name ?? "") + " " + lower(c.english_name ?? ""), w))) == len(words(lower(talent.name))))) ?? first(hololiveChannels.filter(c => len((talent.aliases ?? []).filter(a => len(words(lower(a)).filter(w => contains(lower(c.name ?? "") + " " + lower(c.english_name ?? ""), w))) == len(words(lower(a))))) > 0))
+    let hidden = get(hiddenTalents, talent.name, false)
+    Row {
+      fill: width
+      gap: 10
+      align: center
+      padding: [5, 4]
+      opacity: hidden ? 0.45 : 1
+      onTap: hiddenTalents = hidden ? remove(hiddenTalents, talent.name) : set(hiddenTalents, talent.name, true)
+      Box {
+        width: 44
+        height: 44
+        radius: 22 * corners
+        clip: true
+        background: surface
+        Text { text: talent.mark; fontSize: 20; align: center; color: bright_foreground }
+        if channel != null && channel.photo != null {
+          Image { src: channel.photo; fill: true; fit: cover }
+        }
+      }
+      Text { text: talent.name; weight: 1; color: hidden ? muted : bright_foreground; maxLines: 1 }
+      Text { text: talent.mark; color: hidden ? muted : bright_foreground }
     }
   }
 
@@ -175,7 +263,9 @@ widget "Hololive Streams" {
       Row {
         gap: 8
         Text { text: "HOLOLIVE STREAMS RN"; style: title; color: bright_foreground; weight: 1; onTap: screen() }
-        Text { text: "EN · ID · JP"; style: small; color: bright_foreground; onTap: screen() }
+        Text { text: "EN"; style: small; color: showEN ? accent : muted; bold: showEN; onTap: showEN = !showEN }
+        Text { text: "ID"; style: small; color: showID ? accent : muted; bold: showID; onTap: showID = !showID }
+        Text { text: "JP"; style: small; color: showJP ? accent : muted; bold: showJP; onTap: showJP = !showJP }
       }
 
       if apiKey == null {
@@ -191,20 +281,21 @@ widget "Hololive Streams" {
       } else if live.ok != true || upcoming.ok != true || past.ok != true {
         Text { text: "Loading Hololive streams…"; style: muted; color: bright_foreground }
       } else {
-        if jpStream != null {
+        if showEN && showID && showJP && jpStream != null && idStream != null && enStream != null {
           StreamRow { item: jpStream; kind: jpKind; region: "JP" }
-        }
-        if idStream != null {
-          if jpStream != null {
-            Box { fill: width; height: 1; background: border }
-          }
+          Box { fill: width; height: 1; background: border }
           StreamRow { item: idStream; kind: idKind; region: "ID" }
-        }
-        if enStream != null {
-          if jpStream != null || idStream != null {
-            Box { fill: width; height: 1; background: border }
-          }
+          Box { fill: width; height: 1; background: border }
           StreamRow { item: enStream; kind: enKind; region: "EN" }
+        } else if len(filteredStreams) == 0 {
+          Text { text: "Select EN, ID or JP to show streams."; style: muted; color: bright_foreground }
+        } else {
+          for stream, i in filteredStreams key stream.id {
+            if i > 0 {
+              Box { fill: width; height: 1; background: border }
+            }
+            StreamRow { item: stream; kind: stream.widgetKind; region: stream.widgetRegion }
+          }
         }
       }
     }
@@ -219,19 +310,54 @@ widget "Hololive Streams" {
       padding: 12
       gap: 10
       background: transparent
-      if apiKey == null {
-        Text { text: "Connect to Holodex"; style: title; color: bright_foreground }
-        Text { text: "Create a personal API key in Holodex settings, then enter it here. The key is stored encrypted on your device and never included in the widget file."; style: muted; color: bright_foreground }
-        Text { text: "Open Holodex settings"; color: bright_foreground; onTap: url("https://holodex.net/settings") }
-        Input { placeholder: "Holodex API key"; color: bright_foreground; password: true; focus: true; onSubmit: { if trim(value) != "" { apiKey = trim(value); close() } } }
+      if settingsOpen {
+        Text { text: "Settings"; style: title; color: bright_foreground }
+        Button { text: "Back"; color: bright_foreground; onTap: { settingsOpen = false; talentSearch = "" } }
+        if talentSectionOpen {
+          Text { text: "Tap a talent to hide or restore their streams."; style: muted; color: bright_foreground }
+          Input { text: talentSearch; placeholder: "Search talents"; color: bright_foreground; onChange: talentSearch = value }
+        }
+        Column {
+          weight: 1
+          scroll: true
+          gap: 4
+          Row {
+            fill: width
+            gap: 8
+            align: center
+            onTap: talentSectionOpen = !talentSectionOpen
+            Text { text: talentSectionOpen ? "−" : "+"; style: title; color: accent }
+            Text { text: "Talents"; style: title; color: bright_foreground; weight: 1 }
+          }
+          if talentSectionOpen {
+            for group in talentGroups key group.name {
+              let matches = talents.filter(t => contains(group.members, t.name) && (talentSearch == "" || contains(lower(t.name), lower(talentSearch)) || len((t.aliases ?? []).filter(a => contains(lower(a), lower(talentSearch)))) > 0))
+              if len(matches) > 0 {
+                Text { text: group.name; style: label; color: accent; padding: [4, 2] }
+                for talent in matches key talent.name {
+                  TalentFilterRow { talent: talent }
+                }
+              }
+            }
+          }
+        }
       } else {
-        Text { text: "Connected to Holodex"; style: title; color: bright_foreground }
-        Text { text: "The key is stored encrypted on your device. Enter a new key to replace it."; style: muted; color: bright_foreground }
-        Input { placeholder: "New API key"; color: bright_foreground; password: true; onSubmit: { if trim(value) != "" { apiKey = trim(value); close() } } }
-        Button { text: "Remove API key"; color: bright_foreground; onTap: { apiKey = null; close() } }
+        if apiKey == null {
+          Text { text: "Connect to Holodex"; style: title; color: bright_foreground }
+          Text { text: "Create a personal API key in Holodex settings, then enter it here. The key is stored encrypted on your device and never included in the widget file."; style: muted; color: bright_foreground }
+          Text { text: "Open Holodex settings"; color: bright_foreground; onTap: url("https://holodex.net/settings") }
+          Input { placeholder: "Holodex API key"; color: bright_foreground; password: true; focus: true; onSubmit: { if trim(value) != "" { apiKey = trim(value); close() } } }
+          Button { text: "Settings"; color: bright_foreground; onTap: settingsOpen = true }
+        } else {
+          Text { text: "Connected to Holodex"; style: title; color: bright_foreground }
+          Text { text: "The key is stored encrypted on your device. Enter a new key to replace it."; style: muted; color: bright_foreground }
+          Input { placeholder: "New API key"; color: bright_foreground; password: true; onSubmit: { if trim(value) != "" { apiKey = trim(value); close() } } }
+          Button { text: "Settings"; color: bright_foreground; onTap: settingsOpen = true }
+          Button { text: "Remove API key"; color: bright_foreground; onTap: { apiKey = null; close() } }
+        }
+        Spacer { weight: 1 }
+        Button { text: "Close"; color: bright_foreground; onTap: close() }
       }
-      Spacer { weight: 1 }
-      Button { text: "Close"; color: bright_foreground; onTap: close() }
     }
   }
 }

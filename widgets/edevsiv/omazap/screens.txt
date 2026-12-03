@@ -1,0 +1,4 @@
+# The tile, then the full screen and the same screen with the privacy mode on.
+wait = 0
+screen = true
+privacy = true

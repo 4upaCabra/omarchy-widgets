@@ -1,0 +1,334 @@
+widget "OmaZap" {
+  size: 6x4
+  minSize: 4x2
+  // `time` animates the widget while the page is shown; 15 frames per second already time
+  // 0.35 s comfortably, and use less battery than the stock 60.
+  fps: 15
+  meta { description: "Unread WhatsApp chats in a tile: reply, open with two taps, dismiss, hide previews. / Conversas não lidas do WhatsApp: responda no tile, abra com dois toques, dispense e oculte as prévias."; version: "1.3"; license: "MIT"; category: "productivity"; owl: 19 }
+
+  // The text a person reads, in the phone's language.
+  strings {
+    en {
+      title: "unread"; hint: "your chats appear here"; allow: "allow notification access"
+      allowScreen: "To see your chats here, allow notification access."
+      empty: "all caught up"; emptyScreen: "All caught up."; loading: "loading…"
+      allowButton: "allow"; open: "open WhatsApp"
+      emptyHint: "chats with notifications off don't appear"
+      reply: "reply…"
+      privacy: "private"; privacyHint: "only the sender and how many messages; replying is off"
+      messages: "messages"; oneMessage: "1 message"; someMessage: "unread"
+      chats: "unread chats"; oneChat: "1 unread chat"
+    }
+    pt {
+      title: "não lidas"; hint: "as conversas aparecem aqui"; allow: "permita o acesso às notificações"
+      allowScreen: "Para ver as conversas aqui, permita o acesso às notificações."
+      empty: "tudo em dia"; emptyScreen: "Tudo em dia."; loading: "carregando…"
+      allowButton: "permitir"; open: "abrir WhatsApp"
+      emptyHint: "conversas com notificações desligadas não aparecem"
+      reply: "responder…"
+      privacy: "privado"; privacyHint: "só o remetente e o número de mensagens; responder fica desligado"
+      messages: "mensagens"; oneMessage: "1 mensagem"; someMessage: "não lida"
+      chats: "conversas não lidas"; oneChat: "1 conversa não lida"
+    }
+  }
+
+  // WhatsApp posts one notification per chat and it goes away when the chat is read, so
+  // what sits in the shade is exactly what was not read. Android doesn't say how many messages
+  // each chat has, only that there is one: hence a dot, not a number.
+  // Needs notification access (Settings › Notifications › Notification access).
+  // No shell and no packages: only what Android shows.
+  source n = android.notifications
+  source now = clock every 1m
+
+  // One tap opens the reply, two open the chat. The first tap waits 0.35 s to
+  // know whether a second one comes; `time` is the seconds since the widget started drawing.
+  state tapKey = ""
+  state tapAt = 0
+  state replyKey = ""
+  state draft = ""
+  // Privacy mode: only the sender and the number of messages, no preview and no replying.
+  // Kept across launcher restarts.
+  state privacy = false persist
+
+  let wa = ["com.whatsapp", "com.whatsapp.w4b"]
+  let chats = (n.items ?? []).filter(i => contains(wa, i.package))
+  let allowed = n == null || n.available != false
+  // Theme colors for the avatars: the same person always gets the same color.
+  let palette = [accent, green, blue, purple, cyan, magenta]
+  // The theme's `muted` is too faint on the tile's glass: previews and times
+  // use their own tone, still secondary but readable.
+  let soft = alpha(foreground, 0.72)
+  let letters = "abcdefghijklmnopqrstuvwxyzàáâãäåçèéêëìíîïñòóôõöùúûüý"
+
+  // The second tap's window. A `time` smaller than `tapAt` is the tile's clock having
+  // restarted (it leaves the screen and comes back): then the window has already expired.
+  let gap = time - tapAt
+  let waiting = !privacy && tapKey != "" && (gap < 0 || gap > 0.35)
+  on waiting {
+    if waiting {
+      replyKey = tapKey
+      tapKey = ""
+      draft = ""
+    }
+  }
+
+  // No `onTap` on the tile: tapping empty space opens nothing. The count chip
+  // opens the whole list and the header opens WhatsApp.
+  component Chat(i, now, d = 40) {
+    let replying = replyKey == i.key && !privacy
+    let canReply = any(i.actions ?? [], a => a.reply)
+    // WhatsApp writes the count in the title itself, like "Team (18 messages)": the name
+    // drops it, and the number goes to privacy mode. Without a count, the name is the title.
+    let raw = i.title ?? ""
+    let tail = match(raw, """\s*\(\d+\s*(?:mensage|message)[^)]*\)""")
+    let name = tail != null ? trim(replace(raw, tail, "")) : trim(raw)
+    let found = match(raw, """\((\d+)\s*(?:mensage|message)""")
+    let total = found != null ? int(first(found)) : null
+    let tint = palette[floor(hash(name) * len(palette)) % len(palette)]
+    let ini = upper(join(words(name).filter(w => contains(letters, lower(sub(w, 0, 1)))).take(2).map(w => sub(w, 0, 1)), ""))
+    let today = fmtTime(i.time, "yyyy-MM-dd") == fmtTime(now, "yyyy-MM-dd")
+    let yesterday = fmtTime(i.time, "yyyy-MM-dd") == fmtTime(now - 86400, "yyyy-MM-dd")
+    Row {
+      gap: 10
+      align: center
+      padding: [0, 4]
+      onTap: {
+        let t = time
+        let since = t - tapAt
+        if privacy {
+          // In privacy mode there is no reply: one tap opens the chat.
+          notification("open", i.key)
+        } else if tapKey == i.key && since >= 0 && since <= 0.35 {
+          tapKey = ""
+          replyKey = ""
+          draft = ""
+          notification("open", i.key)
+        } else if !replying && canReply {
+          tapKey = i.key
+          tapAt = t
+          haptic()
+        } else if !replying {
+          notification("open", i.key)
+        }
+      }
+      Box {
+        size: d
+        radius: d / 2
+        background: alpha(tint, 0.22)
+        align: center
+        Text { text: ini == "" ? "?" : ini; fontSize: d * 0.38; bold: true; color: tint; align: center }
+      }
+      if replying {
+        Column {
+          weight: 1
+          gap: 0
+          Text { text: name; bold: true; fontSize: 12; color: accent; maxLines: 1 }
+          Input {
+            text: draft
+            placeholder: str.reply
+            fontSize: 14
+            underline: true
+            onChange: draft = value
+            onSubmit: {
+              if trim(value) != "" { notification("reply", i.key, value) }
+              replyKey = ""
+              draft = ""
+            }
+          }
+        }
+        Box {
+          size: 28
+          radius: 14
+          background: alpha(accent, 0.18)
+          align: center
+          onTap: {
+            if trim(draft) != "" { notification("reply", i.key, draft) }
+            replyKey = ""
+            draft = ""
+          }
+          Text { text: "󰅃"; font: icon; fontSize: 14; color: accent; align: center }
+        }
+        Box {
+          size: 26
+          align: center
+          onTap: { replyKey = ""; draft = "" }
+          Text { text: "󰅖"; font: icon; fontSize: 13; color: soft; align: center }
+        }
+      } else {
+        Column {
+          weight: 1
+          gap: 1
+          Text { text: name; bold: true; fontSize: 14; maxLines: 1 }
+          if privacy {
+            Text { text: total != null ? (total == 1 ? str.oneMessage : "${total} " + str.messages) : str.someMessage; style: small; color: soft; maxLines: 1 }
+          } else {
+            Text { text: i.text ?? ""; style: small; color: soft; maxLines: 1 }
+          }
+        }
+        Row {
+          align: center
+          gap: 4
+          Column {
+            align: end
+            gap: 3
+            width: 40
+            Text { text: today ? fmtTime(i.time, "HH:mm") : yesterday ? "ontem" : fmtTime(i.time, "dd/MM"); style: label; color: soft; align: end; maxLines: 1 }
+            Box { size: 7; radius: 3.5; background: accent }
+          }
+          if i.clearable == true {
+            Box {
+              size: 26
+              align: center
+              onTap: { tapKey = ""; notification("dismiss", i.key) }
+              Text { text: "󰅖"; font: icon; fontSize: 13; color: soft; align: center }
+            }
+          } else {
+            // Without dismissing, the space stays: the time doesn't shift from row to row.
+            Box { size: 26 }
+          }
+        }
+      }
+    }
+  }
+
+  Column {
+    gap: 8
+    Row {
+      align: center
+      gap: 8
+      onTap: androidApp("com.whatsapp")
+      Image { src: "app:com.whatsapp"; size: 18 }
+      Text { text: str.title; style: muted; color: soft; weight: 1; maxLines: 1 }
+      // The count opens the whole list; the rest of the tile does nothing when tapped.
+      if len(chats) > 0 {
+        Text {
+          text: "${len(chats)}"
+          style: label
+          bold: true
+          color: soft
+          background: alpha(foreground, 0.12)
+          padding: [8, 2]
+          radius: 9
+          onTap: screen()
+        }
+      }
+      // The privacy mode switch: no preview and no replying, only sender and count.
+      Text {
+        text: str.privacy
+        style: label
+        bold: privacy
+        color: privacy ? accent : soft
+        background: privacy ? alpha(accent, 0.28) : alpha(foreground, 0.12)
+        padding: [8, 2]
+        radius: 9
+        onTap: {
+          privacy = !privacy
+          tapKey = ""
+          replyKey = ""
+          draft = ""
+          haptic()
+        }
+      }
+    }
+
+    if !allowed {
+      Column {
+        weight: 1
+        align: center
+        justify: center
+        gap: 6
+        Text { text: str.hint; style: small; color: muted; align: center }
+        Text { text: str.allow; style: label; color: muted; align: center; maxLines: 2 }
+        Button { text: str.allowButton; onTap: notification("open", "") }
+      }
+    } else if n == null {
+      Text { text: str.loading; style: small; color: muted }
+    } else if len(chats) == 0 {
+      Column {
+        weight: 1
+        align: center
+        justify: center
+        gap: 6
+        Text { text: str.empty; style: label; color: soft; align: center }
+        Text { text: str.emptyHint; style: small; color: soft; align: center; maxLines: 2 }
+        Button { text: str.open; onTap: androidApp("com.whatsapp") }
+      }
+    } else {
+      Column {
+        weight: 1
+        scroll: true
+        gap: 2
+        for i in chats key i.key {
+          Chat { i: i; now: now }
+        }
+      }
+    }
+  }
+
+  screen {
+    title: str.title
+    Column {
+      gap: 8
+      padding: 6
+      Row {
+        align: center
+        gap: 8
+        Text {
+          text: len(chats) == 1 ? str.oneChat : "${len(chats)} " + str.chats
+          style: small
+          color: soft
+          weight: 1
+        }
+        Text {
+          text: str.privacy
+          style: label
+          bold: privacy
+          color: privacy ? accent : soft
+          background: privacy ? alpha(accent, 0.28) : alpha(foreground, 0.12)
+          padding: [10, 3]
+          radius: 10
+          onTap: {
+            privacy = !privacy
+            tapKey = ""
+            replyKey = ""
+            draft = ""
+            haptic()
+          }
+        }
+      }
+      // The hint only shows with the mode on: off, there is nothing to explain.
+      if privacy {
+        Text { text: str.privacyHint; style: small; color: soft; maxLines: 2 }
+      }
+      if !allowed {
+        Column {
+          weight: 1
+          align: center
+          justify: center
+          gap: 8
+          Text { text: str.allowScreen; style: body; color: muted; align: center }
+          Button { text: str.allowButton; onTap: notification("open", "") }
+        }
+      } else if len(chats) == 0 {
+        Column {
+          weight: 1
+          align: center
+          justify: center
+          gap: 8
+          Text { text: str.emptyScreen; style: body; color: soft; align: center }
+          Text { text: str.emptyHint; style: small; color: soft; align: center; maxLines: 3 }
+        }
+      } else {
+        Column {
+          weight: 1
+          scroll: true
+          gap: 2
+          for i in chats key i.key {
+            Chat { i: i; now: now; d: 46 }
+          }
+        }
+      }
+      Button { text: str.open; onTap: androidApp("com.whatsapp"); fill: width }
+    }
+  }
+}

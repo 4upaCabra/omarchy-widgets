@@ -1,0 +1,2 @@
+# The tile with a question typed in, ready to send.
+wait = 0; prompt = "Leek soup ideas"

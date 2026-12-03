@@ -1,0 +1,3 @@
+# The tile with a question typed in, then the screen that asks once before opening Claude.
+wait = 0; prompt = "Trip to Lisbon"
+screen = true; pending = "Plan a three-day trip to Lisbon in March"

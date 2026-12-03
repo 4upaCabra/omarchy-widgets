@@ -1,8 +1,33 @@
 app "Miami · Night Call" {
-  meta { owl: 12; description: "Juego cenital con un solo nivel de motel, neón y disparo automático configurable. Código y mapa editables para que cada persona lo modifique como quiera. Requiere Python y Pygame."; version: "1.0.0"; license: "MIT"; category: "games" }
+  meta { owl: 12; description: "Juego cenital con un solo nivel de motel, neón y disparo automático configurable. Código y mapa editables para que cada persona lo modifique como quiera. Requiere Python y Pygame."; version: "1.0.1"; license: "MIT"; category: "games" }
   requires { pacman: ["python", "python-pygame"] }
   title: "Miami · Night Call"
-  icon: """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 44l3-25M25 19C15 9 7 13 3 19c8-3 14-2 22 0zm0 0C29 5 39 6 45 12c-9-1-14 2-20 7zm0 0c-1-9-5-14-12-15M25 19c10-2 16 2 19 10M5 44h38"/><circle cx="38" cy="35" r="4"/></svg>"""
+  icon: """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+    <defs>
+      <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1E0B3F"/><stop offset="0.7" stop-color="#7A1F6E"/><stop offset="1" stop-color="#D8457A"/></linearGradient>
+      <linearGradient id="u" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE15A"/><stop offset="1" stop-color="#FF4F8B"/></linearGradient>
+      <clipPath id="c"><rect width="256" height="256" rx="56"/></clipPath>
+      <clipPath id="b"><rect y="40" width="256" height="98"/><rect y="143" width="256" height="9"/><rect y="157" width="256" height="6"/><rect y="167" width="256" height="5"/></clipPath>
+    </defs>
+    <g clip-path="url(#c)">
+      <rect width="256" height="256" fill="url(#s)"/>
+      <circle cx="40" cy="48" r="2" fill="#FFD6F2"/><circle cx="200" cy="36" r="2.5" fill="#FFD6F2"/><circle cx="226" cy="84" r="2" fill="#FFD6F2"/><circle cx="96" cy="28" r="1.5" fill="#FFD6F2"/>
+      <circle cx="140" cy="126" r="62" fill="url(#u)" clip-path="url(#b)"/>
+      <rect y="174" width="256" height="82" fill="#190A33"/>
+      <g stroke="#FF4FD8" stroke-width="3" stroke-opacity="0.8" fill="none">
+        <path d="M0 174H256M0 186H256M0 204H256M0 230H256"/>
+        <path d="M140 174L-100 256M140 174L-10 256M140 174L80 256M140 174L170 256M140 174L260 256M140 174L350 256"/>
+      </g>
+      <path d="M58 260Q62 190 92 124" fill="none" stroke="#12061F" stroke-width="11" stroke-linecap="round"/>
+      <g fill="#12061F">
+        <path d="M92 124Q60 96 20 108Q58 108 90 132Z"/>
+        <path d="M92 124Q80 84 46 70Q76 92 86 128Z"/>
+        <path d="M92 124Q110 82 148 76Q114 96 98 130Z"/>
+        <path d="M92 124Q132 108 162 128Q128 118 96 132Z"/>
+        <path d="M92 124Q70 132 52 166Q76 138 96 130Z"/>
+      </g>
+    </g>
+  </svg>"""
   state neon = true
   let pink = neon ? #ff3ca6 : #99617d
   let aqua = neon ? #45f6da : #76a39e

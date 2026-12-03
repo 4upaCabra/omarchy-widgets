@@ -1,13 +1,22 @@
 app "Reader" {
-  meta { owl: 14; description: "A quiet EPUB, MOBI and TXT reader with quotes, offline dictionaries, reading stats, OPDS catalogs and backups"; version: "3.1"; license: "MIT AND GPL-3.0-only"; category: "productivity" }
+  meta { owl: 14; description: "A quiet EPUB, MOBI and TXT reader with quotes, offline dictionaries, reading stats, OPDS catalogs and backups"; version: "3.2"; license: "MIT AND GPL-3.0-only"; category: "productivity" }
   // Reader draws its own header, so the window has no title row, and the page runs to the screen's
   // edges: no status bar, and under the navigation bar, which screenInset measures.
   title: ""
   statusBar: false
   edge: true
-  icon: """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M24 13c-4-3-10-4-18-4v28c8 0 14 1 18 4 4-3 10-4 18-4V9c-8 0-14 1-18 4z"/>
-    <path d="M24 13v28"/>
+  icon: """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+    <rect width="256" height="256" rx="56" fill="#22304A"/>
+    <path d="M28 92Q78 78 128 98Q178 78 228 92V210Q178 196 128 214Q78 196 28 210Z" fill="#16161E" fill-opacity="0.35"/>
+    <path d="M30 84Q79 70 128 90Q177 70 226 84V202Q177 188 128 206Q79 188 30 202Z" fill="#C0583F"/>
+    <path d="M40 76Q86 62 128 82V194Q86 176 40 190Z" fill="#F3E6CB"/>
+    <path d="M216 76Q170 62 128 82V194Q170 176 216 190Z" fill="#FFF7E6"/>
+    <path d="M128 82V194" stroke="#D9C7A3" stroke-width="4"/>
+    <g stroke="#BBA67F" stroke-width="7" stroke-linecap="round">
+      <path d="M58 100L110 106M58 120L110 126M58 140L110 146M58 160L96 164"/>
+      <path d="M146 106L162 104M146 126L198 120M146 146L198 140M146 166L184 162"/>
+    </g>
+    <path d="M172 62H194V118L183 108L172 118Z" fill="#E8B04A"/>
   </svg>"""
   requires { pacman: ["bash", "python", "python-beautifulsoup4", "python-requests", "python-pillow", "ttf-dejavu", "python-cryptography"] }
 

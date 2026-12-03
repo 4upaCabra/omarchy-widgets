@@ -1,10 +1,22 @@
 app "Libre" {
-  meta { owl: 12; description: "Track what you're quitting (vape, smoking, alcohol…): time free, health milestones, badges, money saved, cravings resisted and guided breathing"; version: "1.1"; license: "MIT"; category: "productivity" }
-  icon: """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M24 43V23"/>
-    <path d="M24 27C24 18 18 12 8 12c0 10 6 15 16 15z"/>
-    <path d="M24 23c0-9 6-15 16-15 0 10-6 15-16 15z"/>
-    <path d="M15 43h18"/>
+  meta { owl: 12; description: "Track what you're quitting (vape, smoking, alcohol…): time free, health milestones, badges, money saved, cravings resisted and guided breathing"; version: "1.2"; license: "MIT"; category: "productivity" }
+  icon: """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+    <defs>
+      <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E6F73"/><stop offset="1" stop-color="#8CC7A1"/></linearGradient>
+      <clipPath id="c"><rect width="256" height="256" rx="56"/></clipPath>
+    </defs>
+    <g clip-path="url(#c)">
+      <rect width="256" height="256" fill="url(#s)"/>
+      <circle cx="128" cy="196" r="92" fill="#F7D27A" fill-opacity="0.35"/>
+      <circle cx="128" cy="196" r="62" fill="#F7D27A" fill-opacity="0.55"/>
+      <path d="M0 206Q128 170 256 206V256H0Z" fill="#6B4A32"/>
+      <path d="M0 226Q128 200 256 226V256H0Z" fill="#553A27"/>
+      <path d="M128 196Q124 150 132 104" fill="none" stroke="#5FA83F" stroke-width="10" stroke-linecap="round"/>
+      <path d="M130 132Q96 136 72 110Q70 82 100 84Q128 96 130 132Z" fill="#6CC04A"/>
+      <path d="M130 132Q100 116 78 100" fill="none" stroke="#4E9A35" stroke-width="4" stroke-linecap="round"/>
+      <path d="M132 108Q140 64 186 54Q200 84 176 104Q156 116 132 108Z" fill="#A5E07A"/>
+      <path d="M132 108Q156 84 184 62" fill="none" stroke="#7CC255" stroke-width="4" stroke-linecap="round"/>
+    </g>
   </svg>"""
   edge: true
 

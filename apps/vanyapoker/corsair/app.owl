@@ -2,7 +2,7 @@ app "corsair" {
   meta {
     owl: 13
     description: "A pirate survivors-like: upgrade your ship, sail five biomes, claim four relics and slay the Sea King."
-    version: "1.7.2"
+    version: "1.7.3"
     license: "MIT"
     category: "games"
   }
@@ -12,10 +12,34 @@ app "corsair" {
   onBack: {
     if phase == "play" { phase = "pause"; confirm = "" } else if phase == "harbor" { phase = "title" } else { phase = "play"; joy = false; jx = 0; jy = 0 }
   }
-  icon: """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M4 31h40l-7 11H11z"/>
-    <path d="M24 31V4l9 4-9 4"/>
-    <path d="M24 15c9 2 13 8 13 16M24 15c-7 2-11 8-11 16"/>
+  icon: """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+    <defs>
+      <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F0705A"/><stop offset="1" stop-color="#FFD08A"/></linearGradient>
+      <clipPath id="c"><rect width="256" height="256" rx="56"/></clipPath>
+    </defs>
+    <g clip-path="url(#c)">
+      <rect width="256" height="256" fill="url(#s)"/>
+      <circle cx="196" cy="150" r="34" fill="#FFF1C1"/>
+      <rect y="166" width="256" height="90" fill="#1D5F8A"/>
+      <path d="M0 182H256" stroke="#2F7FB0" stroke-width="6"/>
+      <rect x="82" y="72" width="6" height="96" fill="#4A2A16"/>
+      <rect x="132" y="40" width="7" height="128" fill="#4A2A16"/>
+      <path d="M139 40L170 47L139 54Z" fill="#C8323A"/>
+      <path d="M104 62Q135 56 166 62Q174 90 166 118Q135 112 104 118Q112 90 104 62Z" fill="#F5ECD8"/>
+      <path d="M62 88Q85 84 108 88Q114 108 108 128Q85 124 62 128Q68 108 62 88Z" fill="#E8DCC2"/>
+      <circle cx="135" cy="84" r="11" fill="#2A2320"/>
+      <rect x="129" y="90" width="12" height="9" rx="2" fill="#2A2320"/>
+      <circle cx="131" cy="84" r="3" fill="#F5ECD8"/>
+      <circle cx="139" cy="84" r="3" fill="#F5ECD8"/>
+      <path d="M40 160H214L196 200H66Z" fill="#6B3F22"/>
+      <path d="M40 160H214L210 170H44Z" fill="#8A5530"/>
+      <circle cx="96" cy="180" r="5" fill="#2A1A10"/>
+      <circle cx="128" cy="180" r="5" fill="#2A1A10"/>
+      <circle cx="160" cy="180" r="5" fill="#2A1A10"/>
+      <path d="M0 204Q22 192 44 204T88 204T132 204T176 204T220 204T264 204V256H0Z" fill="#2F7FB0"/>
+      <path d="M0 204Q22 192 44 204T88 204T132 204T176 204T220 204T264 204" fill="none" stroke="#E6F3FA" stroke-width="5"/>
+      <path d="M0 232Q22 222 44 232T88 232T132 232T176 232T220 232T264 232V256H0Z" fill="#1A4E73"/>
+    </g>
   </svg>"""
 
   requires { pacman: ["coreutils"] }

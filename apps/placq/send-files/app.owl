@@ -1,7 +1,25 @@
 app "Send Files to Linux" {
-  meta { owl: 9; description: "Local file transfers from Android to Linux on this phone"; version: "1.3.1"; license: "MIT"; category: "productivity" }
+  meta { owl: 9; description: "Local file transfers from Android to Linux on this phone"; version: "1.3.2"; license: "MIT"; category: "productivity" }
   requires { pacman: ["python", "bash"] }
-  icon: """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18v23h38V18H29l-5-6H5v6"/><path d="M24 3v26m-8-8 8 8 8-8"/></svg>"""
+  icon: """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+    <rect width="256" height="256" rx="56" fill="#2B3350"/>
+    <rect x="40" y="70" width="76" height="134" rx="14" fill="#16161E" fill-opacity="0.4" transform="translate(5 6)"/>
+    <rect x="40" y="70" width="76" height="134" rx="14" fill="#E9EDF5"/>
+    <rect x="47" y="82" width="62" height="106" rx="6" fill="#3D6FD8"/>
+    <path d="M64 106H86L96 116V156H64Z" fill="#FFFFFF"/>
+    <path d="M86 106V116H96Z" fill="#B7C8F0"/>
+    <rect x="70" y="126" width="20" height="5" rx="2.5" fill="#B7C8F0"/>
+    <rect x="70" y="137" width="14" height="5" rx="2.5" fill="#B7C8F0"/>
+    <rect x="68" y="193" width="20" height="5" rx="2.5" fill="#B4BCD0"/>
+    <path d="M96 58Q140 20 182 70" fill="none" stroke="#F4D774" stroke-width="8" stroke-linecap="round" stroke-dasharray="2 16"/>
+    <path d="M168 64L186 76L190 54" fill="none" stroke="#F4D774" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="130" y="102" width="98" height="86" rx="12" fill="#16161E" fill-opacity="0.4" transform="translate(5 6)"/>
+    <rect x="130" y="102" width="98" height="86" rx="12" fill="#151A28"/>
+    <path d="M130 114a12 12 0 0 1 12 -12h74a12 12 0 0 1 12 12v6H130Z" fill="#3B4466"/>
+    <circle cx="143" cy="111" r="3.5" fill="#F7768E"/><circle cx="154" cy="111" r="3.5" fill="#E0AF68"/><circle cx="165" cy="111" r="3.5" fill="#9ECE6A"/>
+    <path d="M146 138L160 150L146 162" fill="none" stroke="#9ECE6A" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="168" y="157" width="28" height="7" rx="3.5" fill="#9ECE6A"/>
+  </svg>"""
   title: "Send Files to Linux"
   // Install the embedded, reviewed helper in the app cache; no downloads.
   // Owl's multiline strings keep backslashes; decode the embedded helper's escaping before writing Python.

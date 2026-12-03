@@ -1,5 +1,5 @@
 app "omagit" {
-  meta { description: "Manage local Git repositories with staging, diffs, history, branches, stashes, and clone support"; version: "1.0.0"; license: "MIT"; category: "dev"; owl: 11 }
+  meta { description: "Manage local Git repositories with staging, diffs, history, branches, stashes, and clone support"; version: "1.0.1"; license: "MIT"; category: "dev"; owl: 11 }
   // Git/SSH, repository discovery, text tools, Shell, and the stdlib diff helper.
   requires { pacman: ["git", "openssh", "findutils", "sed", "coreutils", "bash", "python"] }
 
@@ -825,12 +825,23 @@ except (OSError, ValueError, subprocess.TimeoutExpired) as error:
   }
 
   // Lucide git-fork, with its original 24x24 geometry and theme-aware stroke.
-  icon: """<svg class="lucide lucide-git-fork" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="12" cy="18" r="3" />
-    <circle cx="6" cy="6" r="3" />
-    <circle cx="18" cy="6" r="3" />
-    <path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9" />
-    <path d="M12 12v3" />
+  icon: """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+    <rect width="256" height="256" rx="56" fill="#20252E"/>
+    <g fill="none" stroke-width="12" stroke-linecap="round">
+      <path d="M92 228V28" stroke="#5FB3F9"/>
+      <path d="M92 190C92 160 172 172 172 140V108C172 78 92 88 92 62" stroke="#F2A65A"/>
+      <path d="M92 150C92 132 52 138 52 118V100" stroke="#9ECE6A"/>
+    </g>
+    <g stroke-width="9">
+      <circle cx="92" cy="206" r="14" fill="#20252E" stroke="#5FB3F9"/>
+      <circle cx="92" cy="120" r="14" fill="#20252E" stroke="#5FB3F9"/>
+      <circle cx="92" cy="52" r="17" fill="#5FB3F9" stroke="#5FB3F9"/>
+      <circle cx="172" cy="148" r="14" fill="#20252E" stroke="#F2A65A"/>
+      <circle cx="172" cy="100" r="14" fill="#20252E" stroke="#F2A65A"/>
+      <circle cx="52" cy="98" r="14" fill="#20252E" stroke="#9ECE6A"/>
+    </g>
+    <rect x="196" y="92" width="34" height="10" rx="5" fill="#F2A65A" fill-opacity="0.5"/>
+    <rect x="196" y="140" width="24" height="10" rx="5" fill="#F2A65A" fill-opacity="0.5"/>
   </svg>"""
 
   // ═══════════════════════════════════════════════════════════════════════════

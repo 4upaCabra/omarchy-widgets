@@ -1,0 +1,122 @@
+widget "clicker" {
+  size: 3x4
+  minSize: 3x3
+
+  meta { owl: 23; description: "A little clicker game: tap the dial for points, buy more per tap and bots, and rebirth for a permanent +1x multiplier each time."; version: "1.1"; license: "MIT"; category: "fun" }
+
+  state score = 0 persist
+  state power = 1 persist
+  state bots = 0 persist
+  state best = 0 persist
+  state rebirths = 0 persist
+  state pressed = false
+  state asked = false
+
+  // Each upgrade costs twice the one before it: 15, 30, 60 for a tap; 25, 50, 100 for a bot.
+  let tapCost = 15 * pow(2, power - 1)
+  let botCost = 25 * pow(2, bots)
+  let canTap = score >= tapCost
+  let canBot = score >= botCost
+
+  // A rebirth starts the run over for a permanent +1x, so it costs 1,000x the multiplier
+  // you have now: 1,000 at 1x, 2,000 at 2x, and so on. Best stays.
+  let mult = 1 + rebirths
+  let rebirthCost = 1000 * mult
+  let nextMult = mult + 1
+  let canRebirth = score >= rebirthCost
+
+  let shown = fmtNum(score)
+  let digits = len(shown)
+  let dial = clamp(min((tileWidth ?? 183) - 30, (tileHeight ?? 270) - 95), 44, 170)
+  let numSize = min(dial * 0.4, dial * 1.45 / digits)
+
+  // Bots earn a point each, every second this page is on screen.
+  every 1s {
+    if bots > 0 {
+      score = score + bots
+    }
+  }
+  when score > best {
+    best = score
+  }
+
+  Column {
+    gap: 6
+    onTap: {
+      score = score + power
+      haptic("light")
+    }
+    onPress: pressed = true
+    onRelease: pressed = false
+
+    Row {
+      gap: 6
+      Text { text: "best ${fmtNum(best)}"; style: label; color: muted; weight: 1 }
+      Text { text: bots > 0 ? "${fmtNum(bots)}/s" : "idle"; style: label; color: bots > 0 ? accent : muted }
+    }
+
+    Box {
+      weight: 1
+      fill: width
+      align: center
+      scale: pressed ? 0.95 : 1
+      animate scale: spring()
+      Ring {
+        size: dial
+        thickness: 4
+        value: score
+        max: tapCost
+        color: canTap ? accent : muted
+        track: alpha(surface, 0.7)
+        animate value: spring()
+      }
+      Column {
+        align: center
+        gap: 0
+        fill: width
+        Text { text: shown; fontSize: numSize; fontWeight: 700; align: center; maxLines: 1 }
+        Text { text: "+${fmtNum(power)} a tap"; style: label; color: muted; align: center; maxLines: 1 }
+      }
+    }
+
+    Row {
+      gap: 6
+      Column {
+        weight: 1
+        padding: [6, 5]
+        gap: 0
+        radius: 8 * corners
+        background: canTap ? alpha(accent, 0.18) : alpha(surface, 0.5)
+        border: 1
+        borderColor: canTap ? alpha(accent, 0.7) : transparent
+        onTap: {
+          if canTap {
+            score = score - tapCost
+            power = power + 1
+            haptic("medium")
+          }
+        }
+        Text { text: "tap +1"; style: label; color: canTap ? accent : muted; maxLines: 1 }
+        Text { text: fmtNum(tapCost); style: small; fontWeight: 600; maxLines: 1 }
+      }
+      Column {
+        weight: 1
+        padding: [6, 5]
+        gap: 0
+        radius: 8 * corners
+        background: canBot ? alpha(accent, 0.18) : alpha(surface, 0.5)
+        border: 1
+        borderColor: canBot ? alpha(accent, 0.7) : transparent
+        onTap: {
+          if canBot {
+            score = score - botCost
+            bots = bots + 1
+            haptic("medium")
+          }
+        }
+        Text { text: "bot +1/s"; style: label; color: canBot ? accent : muted; maxLines: 1 }
+        Text { text: fmtNum(botCost); style: small; fontWeight: 600; maxLines: 1 }
+      }
+    }
+  }
+}

@@ -1,17 +1,17 @@
 widget "rat house" {
-  meta { description: "Two adult rats and four colorful baby rats in a cozy rat house with a hammock, curved tube, water bottle, shavings forts and Swiss cheese"; version: "1.3"; license: "MIT"; category: "pets"; owl: 10 }
-  page: 3
-  order: 1
+  meta { description: "Two adult rats and four colorful baby rats in a cozy rat house with a hammock, curved tube, water bottle, shavings forts and Swiss cheese"; version: "1.4"; license: "MIT"; category: "pets"; owl: 19 }
   size: 6x3
   minSize: 2x2
   padding: 0
   background: alpha(background, 0)
+  fps: afloat > 0 || roomTime - smashAt < 1 ? 30 : modes.saver ? 10 : 20
 
   // Two adult rats (white with a grey spot, and ginger) plus four little baby
   // rats of different colors scurrying around their big cozy rat house.
   // They periodically walk over to the mounted water bottle to sip water.
   // Tap anywhere inside the house to drop Swiss cheese wedges for all of them.
   state fedAt = -100
+  // Wall-clock sync and tap-to-feed route code from simonschubert/koi-pond (MIT).
   state fromK = []
   state plan = []
   state drops = []
@@ -30,6 +30,7 @@ widget "rat house" {
   // Room clock synced to wall time so the rats keep moving while off-screen
   // without jumping when returning.
   source wall = clock every 1s
+  source modes = android.modes
   state off = null
   state fix = 0
   state fixAt = 0
@@ -488,7 +489,7 @@ widget "rat house" {
 
   let parkSpine = v =>
     v[2] >= v[1] && v[2] >= v[4] && v[2] >= v[5] && v[2] >= v[6] && v[2] >= v[7] && v[2] >= v[8] ?
-      range(segCount + 1).map(k => [v[3][0] + v[3][2] * (0.8 + k * 1.85) * p * v[0].f.sc, v[3][1] + v[3][3] * (0.8 + k * 1.85) * p * v[0].f.sc]) :
+      range(segCount + 1).map(k => [min(v[3][0] + v[3][2] * (0.8 + k * 1.85) * p * v[0].f.sc, W - wallT - 1.5 * p), v[3][1] + v[3][3] * (0.8 + k * 1.85) * p * v[0].f.sc]) :
     v[1] >= v[4] && v[1] >= v[5] && v[1] >= v[6] && v[1] >= v[7] && v[1] >= v[8] ?
       range(segCount + 1).map(k => [spoutX - (1.2 + k * 1.85) * p * v[0].f.sc, spoutY + (v[0].i % 2 == 0 ? 1 : -1) * pow(k / segCount, 1.5) * 4.5 * p * v[0].f.sc]) :
     v[4] >= v[5] && v[4] >= v[6] && v[4] >= v[7] && v[4] >= v[8] ?

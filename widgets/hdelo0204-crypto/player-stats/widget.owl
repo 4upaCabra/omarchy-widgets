@@ -1,10 +1,10 @@
-widget "torn" {
+widget "player stats" {
   // Torn City at a glance: name, level, status, energy/nerve/happy/life, travel with a live countdown,
   // and cooldowns. Tap for the full view; the button there opens Torn PDA.
   // Needs a Torn API key (Minimal access is enough), typed in on the phone and kept encrypted there.
   size: 6x3
   minSize: 3x3
-  meta { description: "Torn City stats: bars, status, travel countdown and cooldowns, with a button into Torn PDA"; version: "1.0"; license: "MIT"; category: "games"; owl: 17 }
+  meta { description: "Your Torn City stats: bars, status, travel countdown and cooldowns, with a button into Torn PDA"; version: "1.0.1"; license: "MIT"; category: "games"; owl: 17 }
 
   state key = null secret
 
@@ -50,13 +50,13 @@ widget "torn" {
   Column {
     gap: 6
     if key == null {
-      Text { text: "torn"; style: title; color: accent }
+      Text { text: "player stats"; style: title; color: accent }
       Text { text: "Tap to add your Torn API key."; style: muted }
     } else if d == null {
-      Text { text: "torn"; style: title; color: accent }
+      Text { text: "player stats"; style: title; color: accent }
       Text { text: "loading…"; style: muted }
     } else if err != null {
-      Text { text: "torn"; style: title; color: accent }
+      Text { text: "player stats"; style: title; color: accent }
       Text { text: "API: ${err}"; color: red; style: small; maxLines: 3 }
     } else {
       Row {
@@ -96,7 +96,7 @@ widget "torn" {
   }
 
   screen {
-    title: "torn"
+    title: "player stats"
     Column {
       scroll: true
       onPull: refresh()

@@ -1,10 +1,8 @@
 widget "Zvuk" {
-  page: 1
-  order: 20
   size: 6x3
   minSize: 3x2
-  meta { description: "A remote for Zvuk: cover, progress, play/pause, skip, seek, speed, volume, a sleep timer and the app's own buttons. Tap to open Zvuk"; version: "1.3"; license: "MIT"; category: "media"; owl: 23 }
-  fps: 20
+  meta { description: "A remote for Zvuk: cover, progress, play/pause, skip, seek, speed, volume, a sleep timer and the app's own buttons. Tap to open Zvuk"; version: "1.3.1"; license: "MIT"; category: "media"; owl: 23 }
+  fps: show && m.playing == true ? 10 : 0
 
   strings {
     en {
@@ -61,7 +59,7 @@ widget "Zvuk" {
   let likeAction = first(actions.filter(a => (contains(lower(a.title ?? ""), "like") || contains(lower(a.title ?? ""), "нрав") || contains(lower(a.title ?? ""), "любим")) && !contains(lower(a.title ?? ""), "dislike") && !contains(lower(a.title ?? ""), "палец вниз")))
   let dislikeAction = first(actions.filter(a => contains(lower(a.title ?? ""), "dislike") || contains(lower(a.title ?? ""), "палец вниз") || contains(lower(a.title ?? ""), "thumb down") || contains(lower(a.title ?? ""), "вниз")))
   let otherActions = actions.filter(a => (likeAction == null || a.id != likeAction.id) && (dislikeAction == null || a.id != dislikeAction.id))
-  let narrow = cols != null && cols < 5
+  let narrow = tileWidth != null && tileWidth < 280
   let art = clamp((tileHeight ?? 130) - 26, 40, 132)
   let sleepChoices = [15, 30, 60]
   let speeds = [0.75, 1, 1.25, 1.5, 2]
@@ -186,7 +184,7 @@ widget "Zvuk" {
       if zvukApp != null && zvukApp.icon != null {
         Image { src: zvukApp.icon; fit: cover; fill: true }
       } else {
-        Text { text: "♪"; fontSize: d * 0.45; color: alpha(foreground, 0.85) }
+        Text { text: "♪"; fontSize: d * 0.45; width: d; align: center; color: alpha(foreground, 0.85) }
       }
     }
   }

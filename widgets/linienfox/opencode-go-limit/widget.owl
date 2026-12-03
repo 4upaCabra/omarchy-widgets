@@ -1,0 +1,289 @@
+widget "OpenCode Go Limit" {
+  meta {
+    owl: 19
+    description: "OpenCode Go account usage: 5-hour, weekly and monthly bars with the percentages Go reports and the time until each resets. Tap for each model's monthly limit."
+    version: "3.8"
+    license: "MIT"
+    category: "dev"
+  }
+  size: 3x3
+  minSize: 3x3
+
+  requires { pacman: ["jq", "curl", "opencode"] }
+
+
+  // The refresh button's icon: 192 px, white on transparent, tinted to the theme's foreground
+  asset refreshIcon = base64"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"
+
+  strings {
+    en {
+      rolling: "Rolling"
+      weekly: "Weekly"
+      monthly: "Monthly"
+      free: "Free"
+      resetIn: s => "Resets in " + (s >= 86400 ? "${floor(s / 86400)}d" + (floor((s % 86400) / 3600) > 0 ? " ${floor((s % 86400) / 3600)}h" : "") : s >= 3600 ? "${floor(s / 3600)}h" + (floor((s % 3600) / 60) > 0 ? " ${floor((s % 3600) / 60)}m" : "") : "${floor(s / 60)}m")
+      screenTitle: "OpenCode Go limits"
+      screenHint: "Account-wide usage, as on the Go page"
+      windows: "Windows"
+      models: "Models and their monthly limits"
+      used: p => p + "% used"
+      resetsAt: t => "Resets " + t
+      limit: n => "Limit $" + n
+      limited: "Limit reached"
+      refresh: "Refresh"
+    }
+    ru {
+      rolling: "5 часов"
+      weekly: "Неделя"
+      monthly: "Месяц"
+      free: "Бесплатно"
+      resetIn: s => "До сброса " + (s >= 86400 ? "${floor(s / 86400)}д" + (floor((s % 86400) / 3600) > 0 ? " ${floor((s % 86400) / 3600)}ч" : "") : s >= 3600 ? "${floor(s / 3600)}ч" + (floor((s % 3600) / 60) > 0 ? " ${floor((s % 3600) / 60)}м" : "") : "${floor(s / 60)}м")
+      screenTitle: "Лимиты OpenCode Go"
+      screenHint: "Общий расход аккаунта, как на странице Go"
+      windows: "Окна"
+      models: "Модели и их месячные лимиты"
+      used: p => p + "% израсходовано"
+      resetsAt: t => "Сброс " + t
+      limit: n => "Лимит $" + n
+      limited: "Лимит исчерпан"
+      refresh: "Обновить"
+    }
+  }
+
+  // The account's three Go windows, straight from the same endpoint the site uses: the
+  // percent used, the status and when each window resets. The token is opencode's own,
+  // read from its store; it is never written into this file. Sources update while the
+  // tile is on screen and fetch again when it comes back, e.g. after unlocking.
+  source gousage = cmd("""
+    key=$(opencode auth export 2>/dev/null | jq -r '.[] | select(.integrationID=="opencode" and .active) | .value.access' 2>/dev/null)
+    if [ -z "$key" ] || [ "$key" = "null" ]; then printf '{"rolling":null,"weekly":null,"monthly":null}\n'; exit 0; fi
+    body=$(curl -s --max-time 15 -H "Authorization: Bearer $key" https://opencode.ai/inference/go/v1/usage 2>/dev/null)
+    out=$(printf '%s' "$body" | jq -c '.usage // null | if . == null then {rolling:null,weekly:null,monthly:null} else with_entries(.value |= {percent: .percent, status: .status, resetsAt: (if .resetsAt then (.resetsAt | sub("\\.\\d+Z$"; "Z") | fromdateiso8601) else null end)}) end' 2>/dev/null)
+    [ -n "$out" ] || out='{"rolling":null,"weekly":null,"monthly":null}'
+    printf '%s\n' "$out"
+  """) every 15m json timeout 30s
+
+  // The chat models this account can use on Go, for the monthly limits on the screen
+  source gomodels = cmd("""
+    key=$(opencode auth export 2>/dev/null | jq -r '.[] | select(.integrationID=="opencode" and .active) | .value.access' 2>/dev/null)
+    if [ -z "$key" ] || [ "$key" = "null" ]; then printf '{"data":null}\n'; exit 0; fi
+    body=$(curl -s --max-time 20 -H "Authorization: Bearer $key" https://opencode.ai/inference/go/v1/models 2>/dev/null)
+    out=$(printf '%s' "$body" | jq -c '{data: [.data[] | select(.type == "chat") | {id: .id, name: .name, go: (.go.monthly_usage.go // null), plus: (.go.monthly_usage["go-plus"] // null), teams: (.go.monthly_usage["go-teams"] // null)}]}' 2>/dev/null)
+    [ -n "$out" ] || out='{"data":null}'
+    printf '%s\n' "$out"
+  """) every 6h json timeout 30s
+
+  source now = clock every 60s
+
+  // Degrees the refresh icon has turned: each tap adds a full clockwise turn
+  state spin = 0
+
+  // The plan this subscription is on: go, go-plus or go-teams
+  let plan = "go"
+  let gom = gomodels == null ? [] : (gomodels.data ?? [])
+  let prices = gom.reduce((acc, m) => set(acc, m.id, {
+    name: m.name,
+    ml: plan == "go" ? m.go : plan == "go-plus" ? m.plus : m.teams
+  }), {})
+
+  // The server's percent is exactly what the Go page shows: account-wide for each window
+  let rolling = gousage == null ? {} : (gousage.rolling ?? {})
+  let weekly = gousage == null ? {} : (gousage.weekly ?? {})
+  let monthly = gousage == null ? {} : (gousage.monthly ?? {})
+  let p5 = get(rolling, "percent", null)
+  let pw = get(weekly, "percent", null)
+  let pm = get(monthly, "percent", null)
+  let s5 = get(rolling, "status", null)
+  let sw = get(weekly, "status", null)
+  let sm = get(monthly, "status", null)
+  let r5 = get(rolling, "resetsAt", null)
+  let rw = get(weekly, "resetsAt", null)
+  let rm = get(monthly, "resetsAt", null)
+
+  let short = tileHeight != null && tileHeight < 190
+  let narrow = tileWidth != null && tileWidth < 260
+
+  // White reset mark on each bar: 1 = just reset (at the right edge), 0 = reset now (left edge).
+  // The 5-hour window lasts 5 h, a week 7 days; a paid month is taken as 30 days.
+  let frac5 = r5 == null || now == null ? null : clamp((r5 - now) / 18000, 0.005, 0.995)
+  let fracw = rw == null || now == null ? null : clamp((rw - now) / 604800, 0.005, 0.995)
+  let fracm = rm == null || now == null ? null : clamp((rm - now) / 2592000, 0.005, 0.995)
+
+  // Countdowns are formatted once a minute, not on every animated frame
+  let c5 = r5 == null || now == null ? null : str.resetIn(max(r5 - now, 0))
+  let cw = rw == null || now == null ? null : str.resetIn(max(rw - now, 0))
+  let cm = rm == null || now == null ? null : str.resetIn(max(rm - now, 0))
+
+  // When a window's reset time passes, fetch the numbers again from the server at once,
+  // instead of waiting for the next 15m poll. A refresh moves that window's reset time
+  // on, which re-arms its trigger; the short grace lets the server finish the reset.
+  at r5 == null ? null : r5 + 15 { refresh() }
+  at rw == null ? null : rw + 15 { refresh() }
+  at rm == null ? null : rm + 15 { refresh() }
+
+  component G(label, pct, countdown, mark) {
+    let used = pct == null ? null : clamp(pct, 0, 100)
+    let tint = used == null ? muted : used >= 100 ? red : used >= 80 ? orange : accent
+    let barh = short ? 18 : 21
+    Column {
+      gap: 3
+      Row {
+        gap: 8
+        align: center
+        Text { text: label; style: body; color: accent; weight: 1 }
+        Text {
+          spans: used == null
+            ? [{ text: "…", color: tint }]
+            : [
+                { text: "${fixed(100 - used, 0)}%", color: tint },
+                { text: " (-${fixed(pct, 0)}%)", color: foreground }
+              ]
+          style: body
+          width: 86
+          align: end
+        }
+        if !narrow {
+          Text {
+            text: countdown == null ? "…" : countdown
+            style: small
+            color: foreground
+            width: 112
+            align: end
+          }
+        }
+      }
+      Box {
+        fill: width
+        height: barh
+        Progress {
+          // inverted: full when nothing is used, shrinking as the limit is spent
+          value: used == null ? 0 : 100 - used
+          color: used == null ? surface : tint
+          track: alpha(foreground, 0.12)
+          fill: width
+          height: barh
+          animate value: tween(500ms)
+        }
+        if mark != null {
+          Row {
+            fill: true
+            Spacer { weight: mark }
+            Box { width: 3; height: barh; radius: 1; background: foreground }
+            Spacer { weight: 1 - mark }
+          }
+        }
+      }
+    }
+  }
+
+  component W(label, pct, reset, status) {
+    let tint = pct == null ? muted : pct >= 100 ? red : pct >= 80 ? orange : accent
+    Column {
+      gap: 2
+      padding: [6, 4]
+      Row {
+        gap: 8
+        align: center
+        Text { text: label; style: body; color: accent; weight: 1 }
+        Text { text: pct == null ? "…" : str.used(fixed(pct, 0)); style: small; color: tint }
+      }
+      Row {
+        gap: 8
+        align: center
+        Text { text: reset == null ? "…" : str.resetsAt(fmtTime(reset, "EEE HH:mm")); style: small; color: muted; weight: 1 }
+        if status == "rate-limited" {
+          Text { text: str.limited; style: small; color: red }
+        }
+      }
+    }
+  }
+
+  component ModelRow(name, limit) {
+    Row {
+      gap: 8
+      align: center
+      padding: [4, 3]
+      Text { text: name; style: body; weight: 1 }
+      Text { text: limit == null ? str.free : str.limit(fixed(limit, 0)); style: small; color: foreground; align: end }
+    }
+  }
+
+  Column {
+    fill: true
+    gap: short ? 4 : 8
+    Row {
+      gap: 8
+      align: center
+      Text {
+        text: "OpenCode Go"
+        style: muted
+        color: accent
+        maxLines: short ? 1 : null
+        weight: 1
+        onTap: screen()
+      }
+    }
+    Column {
+      gap: 3
+      weight: 1
+      justify: center
+      G { label: str.rolling; pct: p5; countdown: c5; mark: frac5 }
+      G { label: str.weekly; pct: pw; countdown: cw; mark: fracw }
+      G { label: str.monthly; pct: pm; countdown: cm; mark: fracm }
+    }
+  }
+
+  screen {
+    title: str.screenTitle
+    Box {
+      fill: true
+      align: bottomEnd
+      Column {
+        fill: true
+        padding: [12, 12, 12, 100]
+        scroll: true
+        Text { text: str.screenHint; style: small; color: muted }
+        Spacer { height: 4 }
+        Text { text: str.windows; style: muted }
+        W { label: str.rolling; pct: p5; reset: r5; status: s5 }
+        W { label: str.weekly; pct: pw; reset: rw; status: sw }
+        W { label: str.monthly; pct: pm; reset: rm; status: sm }
+        Spacer { height: 10 }
+        Text { text: str.models; style: muted }
+        for id in keys(prices).sort() {
+          let Pm = get(prices, id)
+          ModelRow { name: get(Pm, "name", id); limit: Pm.ml }
+        }
+      }
+      // Refresh in the screen's bottom-right corner: the icon turns a full
+      // circle clockwise as the same sources the timer refreshes load again.
+      Row {
+        fill: width
+        justify: end
+        padding: [0, 0, 20, 20]
+        Box {
+          width: 56
+          height: 56
+          radius: 28
+          border: 1
+          borderColor: alpha(foreground, 0.22)
+          background: surface
+          align: center
+          onTap: { spin = spin + 360; refresh() }
+          Image {
+            src: refreshIcon
+            width: 44
+            height: 44
+            fit: contain
+            tint: foreground
+            label: str.refresh
+            rotation: spin
+            animate rotation: tween(600ms, "linear")
+          }
+        }
+      }
+    }
+  }
+}
+
+

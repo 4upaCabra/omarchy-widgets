@@ -1,0 +1,167 @@
+widget "torn" {
+  // Torn City at a glance: name, level, status, energy/nerve/happy/life, travel with a live countdown,
+  // and cooldowns. Tap for the full view; the button there opens Torn PDA.
+  // Needs a Torn API key (Minimal access is enough), typed in on the phone and kept encrypted there.
+  size: 6x3
+  minSize: 3x3
+  meta { description: "Torn City stats: bars, status, travel countdown and cooldowns, with a button into Torn PDA"; version: "1.0"; license: "MIT"; category: "games"; owl: 17 }
+
+  state key = null secret
+
+  source now = clock every 1s
+  // Torn's v1 API takes the key in the URL. 1 call a minute is far under its 100/min limit.
+  source d = http(key == null ? null : "https://api.torn.com/user/?selections=basic,bars,travel,cooldowns&key=${enc(key)}") every 1m timeout 15s json
+
+  let err = d.error.error
+  let srv = d.server_time ?? now
+  let st = d.status.state ?? ""
+  let flying = st == "Traveling"
+  let arrive = d.travel.timestamp ?? 0
+  let departed = d.travel.departed ?? 0
+  let flyLeft = max(0, arrive - now)
+  let flyPct = arrive > departed ? clamp((now - departed) / (arrive - departed) * 100, 0, 100) : 0
+  let stLeft = max(0, (d.status.until ?? 0) - now)
+  let stColor = d.status.color == "red" ? red : d.status.color == "blue" ? blue : green
+  let bars = [
+    {name: "energy", b: d.energy, tint: green},
+    {name: "nerve", b: d.nerve, tint: red},
+    {name: "happy", b: d.happy, tint: yellow},
+    {name: "life", b: d.life, tint: blue}
+  ]
+  let cds = [
+    {name: "drug", t: d.cooldowns.drug ?? 0},
+    {name: "booster", t: d.cooldowns.booster ?? 0},
+    {name: "medical", t: d.cooldowns.medical ?? 0}
+  ]
+
+  onTap: screen()
+
+  component Bar(label, b, tint) {
+    Column {
+      gap: 2
+      Row {
+        Text { text: label; style: small; weight: 1 }
+        Text { text: "${b.current ?? "…"}/${b.maximum ?? "…"}"; style: small; color: tint }
+      }
+      Progress { value: b.current ?? 0; max: b.maximum ?? 100; color: tint }
+    }
+  }
+
+  Column {
+    gap: 6
+    if key == null {
+      Text { text: "torn"; style: title; color: accent }
+      Text { text: "Tap to add your Torn API key."; style: muted }
+    } else if d == null {
+      Text { text: "torn"; style: title; color: accent }
+      Text { text: "loading…"; style: muted }
+    } else if err != null {
+      Text { text: "torn"; style: title; color: accent }
+      Text { text: "API: ${err}"; color: red; style: small; maxLines: 3 }
+    } else {
+      Row {
+        gap: 8
+        align: bottom
+        Text { text: d.name ?? "…"; style: title; color: accent; maxLines: 1 }
+        Text { text: "lv ${d.level ?? "…"}"; style: small; color: muted; weight: 1 }
+        Text { text: d.status.state ?? ""; style: small; color: stColor }
+      }
+      Row {
+        gap: 12
+        weight: 1
+        align: top
+        Column {
+          weight: 1
+          gap: 6
+          for x in bars { Bar { label: x.name; b: x.b; tint: x.tint } }
+        }
+        Column {
+          weight: 1
+          gap: 4
+          Text { text: "travel"; style: small; color: muted }
+          if flying {
+            Text { text: d.status.description ?? "flying"; style: small; maxLines: 2 }
+            Text { text: fmtTime(flyLeft, flyLeft >= 3600 ? "H:mm:ss" : "m:ss", "UTC"); style: title; color: accent }
+            Progress { value: flyPct; color: accent }
+            Text { text: "lands ${fmtTime(arrive, "HH:mm")}"; style: small; color: muted }
+          } else {
+            Text { text: st == "Abroad" ? (d.status.description ?? "abroad") : st == "Okay" ? "In Torn" : (d.status.description ?? st); style: small; maxLines: 2 }
+            if stLeft > 0 {
+              Text { text: "out in ${fmtDuration(stLeft)}"; style: small; color: stColor }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  screen {
+    title: "torn"
+    Column {
+      scroll: true
+      onPull: refresh()
+      gap: 16
+      if key == null {
+        Text { text: "Paste a Torn API key. Make one at torn.com › Settings › API Keys; Minimal access is enough. It's kept encrypted on this phone."; style: body; color: muted }
+        Input { placeholder: "API key"; password: true; focus: true; onSubmit: key = trim(value) }
+      } else {
+        if err != null {
+          Text { text: "Torn's API says: ${err}"; color: red }
+        }
+        Column {
+          gap: 2
+          Text { text: d.name ?? "…"; style: huge; color: accent }
+          Text { text: "level ${d.level ?? "…"} · id ${d.player_id ?? "…"}"; style: muted }
+        }
+        Column {
+          gap: 2
+          Text { text: "status"; style: label }
+          Text { text: d.status.description ?? "…"; color: stColor }
+          if (d.status.details ?? "") != "" { Text { text: d.status.details; style: small; color: muted } }
+          if stLeft > 0 { Text { text: "${fmtDuration(stLeft)} left"; style: small; color: stColor } }
+        }
+        Column {
+          gap: 8
+          Text { text: "bars"; style: label }
+          for x in bars {
+            let full = max(0, srv + (x.b.fulltime ?? 0) - now)
+            Column {
+              gap: 2
+              Bar { label: x.name; b: x.b; tint: x.tint }
+              Text { text: full > 0 ? "full in ${fmtDuration(full)} · at ${fmtTime(now + full, "HH:mm")}" : "full"; style: small; color: muted }
+            }
+          }
+        }
+        Column {
+          gap: 4
+          Text { text: "travel"; style: label }
+          if flying {
+            Text { text: d.status.description ?? "flying" }
+            Text { text: fmtTime(flyLeft, flyLeft >= 3600 ? "H:mm:ss" : "m:ss", "UTC"); style: title; color: accent }
+            Progress { value: flyPct; color: accent }
+            Text { text: "left ${fmtTime(departed, "HH:mm")} · lands ${fmtTime(arrive, "HH:mm")}"; style: small; color: muted }
+          } else {
+            Text { text: st == "Abroad" ? (d.status.description ?? "abroad") : "Not flying · ${d.travel.destination ?? "Torn"}" }
+          }
+        }
+        Column {
+          gap: 4
+          Text { text: "cooldowns"; style: label }
+          for c in cds {
+            let left = max(0, srv + c.t - now)
+            Row {
+              Text { text: c.name; weight: 1 }
+              Text { text: left > 0 ? fmtDuration(left) : "ready"; color: left > 0 ? yellow : green }
+            }
+          }
+        }
+        Row {
+          gap: 8
+          Button { text: "open Torn PDA ↗"; color: accent; onTap: androidApp("com.manuito.tornpda") }
+          Spacer { weight: 1 }
+          Button { text: "change key"; color: muted; onTap: key = null }
+        }
+      }
+    }
+  }
+}

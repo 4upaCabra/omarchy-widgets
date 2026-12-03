@@ -1,0 +1,484 @@
+app "full screen clock" {
+  // A full-screen clock drawn from seven segments with equal gaps, square inner openings, 45°
+  // bisector cuts and rounded outer corners. Two taps close it; a long-press opens its settings,
+  // which change only what this screen looks like.
+
+  meta { owl: 19; description: "A full-screen digital clock with no frame: hours, minutes and seconds on one line, drawn as seven-segment digits, with its own settings on a long-press"; version: "1.0"; license: "MIT"; category: "time" }
+
+  // No title row, no status bar, edge to edge: nothing of the launcher's around the clock.
+  title: ""
+  statusBar: false
+  edge: true
+
+  icon: """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+    <rect width="256" height="256" rx="56" fill="#1B2530"/>
+    <circle cx="128" cy="128" r="76" fill="#26333F"/>
+    <circle cx="128" cy="128" r="76" fill="none" stroke="#8FA6BC" stroke-width="10"/>
+    <rect x="122" y="66" width="12" height="66" rx="6" fill="#C6D5E3"/>
+    <rect x="122" y="122" width="52" height="12" rx="6" fill="#8FA6BC"/>
+    <circle cx="128" cy="128" r="11" fill="#C6D5E3"/>
+    <circle cx="128" cy="128" r="4" fill="#1B2530"/>
+  </svg>"""
+
+  // The phone's clock, ticking inside the launcher: no shell command needed.
+  source now = clock every 1s
+  // The display's own size, to know how much of the window the launcher keeps clear of the camera.
+  source sys = android.system
+
+  state view = "clock"
+  state sizePct = 100 persist
+  state secPct = 70 persist
+  state ink = "bluegrey" persist
+  state ground = "slate" persist
+  state brightness = 100 persist
+  // In landscape the camera cutout takes a band off one side of the window; which side is the user's.
+  state camera = "left" persist
+  // When a lone tap stops waiting for the second one that closes the clock.
+  state armed = 0
+
+  // A blue-leaning grey-blue for the digits, and the rest of the colours to choose from.
+  let inkColor = ink == "bluegrey" ? "#A4C8EC" : ink == "blue" ? "#3F88C8" : ink == "accent" ? accent : ink == "greyblue" ? "#B5C6D7" : ink == "ice" ? "#E9F2F9" : ink == "amber" ? "#E7BE7C" : ink == "moss" ? "#A9C7A1" : ink == "rose" ? "#D7A6A6" : ink == "theme" ? foreground : "#A4C8EC"
+  let groundColor = ground == "black" ? "#04070B" : ground == "navy" ? "#0A1526" : ground == "graphite" ? "#1B232B" : "#111A23"
+
+  // A leap of black over the window's edges, to paint what the launcher keeps clear of a camera.
+  let over = 160
+
+  // The time as large as the screen allows: hours, minutes and seconds on one line, centred.
+  // Each digit: height h, width w = h/2 + t/2 with t = h/7 (same as seg8). Colon between HH and MM.
+  let sw = screenWidth ?? 412
+  let sh = screenHeight ?? 890
+  let k = clamp(secPct, 40, 100) / 100
+
+  // In landscape an app's nodes stop short of the camera band the launcher keeps clear: the window is
+  // wider than screenWidth by that band, on the camera's side. The clock is painted over the whole
+  // window and centred on it, so the band is part of the screen and the time sits in the middle.
+  let land = sw > sh
+  let deskW = sys.display.width ?? 1224
+  let deskH = sys.display.height ?? 2720
+  let dpi = sys.display.dpi ?? 440
+  let fullW = land ? max(deskW, deskH) * 160 / dpi : sw
+  let band = land ? max(0, fullW - sw) : 0
+  let shift = camera == "left" ? -band / 2 : band / 2
+
+  // Width fit estimate: 4 main digits + colon + gap + 2 small digits.
+  let fitW = (sw - 24) / (2.9 + 1.3 * k)
+  let fitH = sh - 16
+  let fit = min(fitW, fitH)
+  // 100% is as large as fits.
+  let main = max(24, fit * clamp(sizePct, 40, 100) / 100)
+  let secSize = max(10, main * k)
+
+  // A lone tap is forgotten a moment later, unless a second one comes: two taps close the clock.
+  when armed > 0 && now >= armed { armed = 0 }
+
+  // Seven-segment digit: the segments of seg8 v4.7 (equal gaps g, square inner openings, 45°
+  // bisector cuts, outer corners and the waist slit's mouth rounded with r = g * 7.7).
+  component SegDigit(dh, digit, color) {
+    let h = dh
+    let t = h / 7
+    let w = h / 2 + t / 2
+    let m = h / 2
+    let y1 = m - t / 2
+    let y2 = m + t / 2
+    let g = h * 0.018
+    let kk = g * 0.70710678
+    let hg = g / 2
+    let xb = t / 2 + hg - kk
+    let r = g * 7.7
+    let rm = sqrt(r * r - (r - xb) * (r - xb))
+    let cy1 = m - hg - rm
+    let cy2 = m + hg + rm
+
+    let onA = digit == 0 || digit == 2 || digit == 3 || digit == 5 || digit == 6 || digit == 7 || digit == 8 || digit == 9
+    let onB = digit == 0 || digit == 1 || digit == 2 || digit == 3 || digit == 4 || digit == 7 || digit == 8 || digit == 9
+    let onC = digit == 0 || digit == 1 || digit == 3 || digit == 4 || digit == 5 || digit == 6 || digit == 7 || digit == 8 || digit == 9
+    let onD = digit == 0 || digit == 2 || digit == 3 || digit == 5 || digit == 6 || digit == 8 || digit == 9
+    let onE = digit == 0 || digit == 2 || digit == 6 || digit == 8
+    let onF = digit == 0 || digit == 4 || digit == 5 || digit == 6 || digit == 8 || digit == 9
+    let onG = digit == 2 || digit == 3 || digit == 4 || digit == 5 || digit == 6 || digit == 8 || digit == 9
+
+    Canvas {
+      width: w
+      height: h
+
+      if onA {
+        path([
+        [kk + r * 0.293, r * 0.293],
+        [kk + r * 0.5,   r * 0.134],
+        [kk + r * 0.741, r * 0.034],
+        [kk + r, 0],
+        [w - kk - r, 0],
+        [w - kk - r * 0.741, r * 0.034],
+        [w - kk - r * 0.5,   r * 0.134],
+        [w - kk - r * 0.293, r * 0.293],
+        [w - t - kk, t],
+        [t + kk, t]
+        ], closed: true, fill: color)
+      }
+
+      if onB {
+        path([
+        [w - t, t + kk],
+        [w - r * 0.293, kk + r * 0.293],
+        [w - r * 0.134, kk + r * 0.5],
+        [w - r * 0.034, kk + r * 0.741],
+        [w, kk + r],
+        [w, cy1],
+        [w - r * 0.015192, cy1 + r * 0.173648],
+        [w - r * 0.060307, cy1 + r * 0.342020],
+        [w - r * 0.133975, cy1 + r * 0.5],
+        [w - r * 0.233956, cy1 + r * 0.642788],
+        [w - r * 0.357212, cy1 + r * 0.766044],
+        [w - r * 0.5,      cy1 + r * 0.866025],
+        [w - xb, m - hg],
+        [w - t, y1 - kk]
+        ], closed: true, fill: color)
+      }
+
+      if onC {
+        path([
+        [w - t, y2 + kk],
+        [w - xb, m + hg],
+        [w - r * 0.5,      cy2 - r * 0.866025],
+        [w - r * 0.357212, cy2 - r * 0.766044],
+        [w - r * 0.233956, cy2 - r * 0.642788],
+        [w - r * 0.133975, cy2 - r * 0.5],
+        [w - r * 0.060307, cy2 - r * 0.342020],
+        [w - r * 0.015192, cy2 - r * 0.173648],
+        [w, cy2],
+        [w, h - kk - r],
+        [w - r * 0.034, h - kk - r * 0.741],
+        [w - r * 0.134, h - kk - r * 0.5],
+        [w - r * 0.293, h - kk - r * 0.293],
+        [w - t, h - t - kk]
+        ], closed: true, fill: color)
+      }
+
+      if onD {
+        path([
+        [t + kk, h - t],
+        [w - t - kk, h - t],
+        [w - kk - r * 0.293, h - r * 0.293],
+        [w - kk - r * 0.5,   h - r * 0.134],
+        [w - kk - r * 0.741, h - r * 0.034],
+        [w - kk - r, h],
+        [kk + r, h],
+        [kk + r * 0.741, h - r * 0.034],
+        [kk + r * 0.5,   h - r * 0.134],
+        [kk + r * 0.293, h - r * 0.293],
+        [kk, h]
+        ], closed: true, fill: color)
+      }
+
+      if onE {
+        path([
+        [0, cy2],
+        [r - r * 0.984808, cy2 - r * 0.173648],
+        [r - r * 0.939693, cy2 - r * 0.342020],
+        [r - r * 0.866025, cy2 - r * 0.5],
+        [r - r * 0.766044, cy2 - r * 0.642788],
+        [r - r * 0.642788, cy2 - r * 0.766044],
+        [r - r * 0.5,      cy2 - r * 0.866025],
+        [xb, m + hg],
+        [t, y2 + kk],
+        [t, h - t - kk],
+        [r * 0.293, h - kk - r * 0.293],
+        [r * 0.134, h - kk - r * 0.5],
+        [r * 0.034, h - kk - r * 0.741],
+        [0, h - kk - r]
+        ], closed: true, fill: color)
+      }
+
+      if onF {
+        path([
+        [0, kk + r],
+        [r * 0.034, kk + r * 0.741],
+        [r * 0.134, kk + r * 0.5],
+        [r * 0.293, kk + r * 0.293],
+        [t, t + kk],
+        [t, y1 - kk],
+        [xb, m - hg],
+        [r - r * 0.5,      cy1 + r * 0.866025],
+        [r - r * 0.642788, cy1 + r * 0.766044],
+        [r - r * 0.766044, cy1 + r * 0.642788],
+        [r - r * 0.866025, cy1 + r * 0.5],
+        [r - r * 0.939693, cy1 + r * 0.342020],
+        [r - r * 0.984808, cy1 + r * 0.173648],
+        [0, cy1]
+        ], closed: true, fill: color)
+      }
+
+      if onG {
+        path([
+        [t / 2 + kk, m],
+        [t + kk, y1],
+        [w - t - kk, y1],
+        [w - t / 2 - kk, m],
+        [w - t - kk, y2],
+        [t + kk, y2]
+        ], closed: true, fill: color)
+      }
+    }
+  }
+
+  component Colon(dh, color) {
+    let h = dh
+    let dot = max(3, h * 0.085)
+    let w = dot * 2.4
+    Column {
+      width: w
+      height: h
+      align: center
+      Spacer { weight: 1.1 }
+      Box { width: dot; height: dot; radius: dot / 2; background: color }
+      Spacer { weight: 0.9 }
+      Box { width: dot; height: dot; radius: dot / 2; background: color }
+      Spacer { weight: 1.1 }
+    }
+  }
+
+  // The whole face: HH:MM and seconds on one line, centred. Used by the screen and by
+  // the settings' preview, so the preview is exactly what changes and the clock stays centred at any size.
+  component Face(fs, ss) {
+    let hh = fmtTime(now, "HH")
+    let mm = fmtTime(now, "mm")
+    let sec = fmtTime(now, "ss")
+    let h1 = int(sub(hh, 0, 1))
+    let h2 = int(sub(hh, 1, 2))
+    let m1 = int(sub(mm, 0, 1))
+    let m2 = int(sub(mm, 1, 2))
+    let s1 = int(sub(sec, 0, 1))
+    let s2 = int(sub(sec, 1, 2))
+    Column {
+      fill: true
+      align: center
+      Spacer { weight: 1 }
+      Row {
+        align: end
+        gap: fs * 0.06
+        SegDigit { dh: fs; digit: h1; color: inkColor }
+        SegDigit { dh: fs; digit: h2; color: inkColor }
+        Colon { dh: fs; color: inkColor }
+        SegDigit { dh: fs; digit: m1; color: inkColor }
+        SegDigit { dh: fs; digit: m2; color: inkColor }
+        Box { width: max(0, fs / 7 - fs * 0.12) }
+        SegDigit { dh: ss; digit: s1; color: inkColor }
+        SegDigit { dh: ss; digit: s2; color: inkColor }
+      }
+      Spacer { weight: 1 }
+    }
+  }
+
+  // A swatch: the colour, and a ring and a tick when it's the one picked, so the choice is plain to see.
+  component InkSwatch(c, name, tick) {
+    Box {
+      size: 46
+      onTap: ink = name
+      Box {
+        size: 46
+        radius: 23
+        border: ink == name ? 2 : 0
+        borderColor: accent
+        align: center
+        Box {
+          size: 36
+          radius: 18
+          background: c
+          border: 1
+          borderColor: alpha(foreground, 0.25)
+        }
+        Text { text: ink == name ? "✓" : ""; width: 36; align: center; fontSize: 15; bold: true; color: tick }
+      }
+    }
+  }
+
+  component GroundSwatch(c, name) {
+    Box {
+      size: 46
+      onTap: ground = name
+      Box {
+        size: 46
+        radius: 14
+        border: ground == name ? 2 : 0
+        borderColor: accent
+        align: center
+        Box {
+          size: 36
+          radius: 9
+          background: c
+          border: 1
+          borderColor: alpha(foreground, 0.3)
+        }
+        Text { text: ground == name ? "✓" : ""; width: 36; align: center; fontSize: 15; bold: true; color: "#FFFFFF" }
+      }
+    }
+  }
+
+  component Setting(label, value) {
+    Row {
+      Text { text: label; style: small; color: muted; weight: 1 }
+      Text { text: value; style: small; color: inkColor }
+    }
+  }
+
+  component Settings() {
+    Box {
+      fill: true
+      background: groundColor
+      Column {
+        scroll: true
+        fill: true
+        gap: 14
+        padding: [24, 18]
+
+        Row {
+          align: center
+          Text { text: "clock"; style: title; color: inkColor; weight: 1 }
+          Text { text: "done"; style: small; color: accent; padding: [12, 6]; onTap: view = "clock" }
+        }
+
+        // The clock as the settings make it, in small: this is what changes while a slider moves.
+        Box {
+          fill: width
+          height: 132
+          radius: 16 * corners
+          background: groundColor
+          border: 1
+          borderColor: alpha(foreground, 0.16)
+          align: center
+          Face { fs: 24 + 0.26 * sizePct; ss: (24 + 0.26 * sizePct) * k }
+          if brightness < 100 {
+            Box { fill: true; radius: 16 * corners; background: alpha("#000000", (100 - brightness) / 100 * 0.95) }
+          }
+        }
+
+        Setting { label: "size"; value: "${round(main)} dp" }
+        Slider { value: sizePct; min: 40; max: 100; step: 5; color: inkColor; onChange: sizePct = value }
+
+        Setting { label: "seconds"; value: "${round(secPct)}%" }
+        Slider { value: secPct; min: 40; max: 100; step: 5; color: inkColor; onChange: secPct = value }
+
+        Setting { label: "brightness"; value: "${round(brightness)}%" }
+        Slider { value: brightness; min: 10; max: 100; step: 5; color: inkColor; onChange: brightness = value }
+
+        Text { text: "colour"; style: small; color: muted; padding: [0, 6, 0, 0] }
+        Row {
+          gap: 10
+          wrap: true
+          InkSwatch { c: "#A4C8EC"; name: "bluegrey"; tick: "#131A22" }
+          InkSwatch { c: "#3F88C8"; name: "blue"; tick: "#FFFFFF" }
+          InkSwatch { c: accent; name: "accent"; tick: "#FFFFFF" }
+          InkSwatch { c: "#B5C6D7"; name: "greyblue"; tick: "#131A22" }
+          InkSwatch { c: "#E9F2F9"; name: "ice"; tick: "#131A22" }
+          InkSwatch { c: "#E7BE7C"; name: "amber"; tick: "#131A22" }
+          InkSwatch { c: "#A9C7A1"; name: "moss"; tick: "#131A22" }
+          InkSwatch { c: "#D7A6A6"; name: "rose"; tick: "#131A22" }
+          InkSwatch { c: foreground; name: "theme"; tick: "#FFFFFF" }
+        }
+
+        Text { text: "background"; style: small; color: muted; padding: [0, 6, 0, 0] }
+        Row {
+          gap: 10
+          wrap: true
+          GroundSwatch { c: "#111A23"; name: "slate" }
+          GroundSwatch { c: "#04070B"; name: "black" }
+          GroundSwatch { c: "#0A1526"; name: "navy" }
+          GroundSwatch { c: "#1B232B"; name: "graphite" }
+        }
+
+        // Which side the camera cutout is on in landscape: the clock is centred on the whole screen,
+        // so it has to know where the band beside the camera is.
+        Setting { label: "camera"; value: land ? camera : "—" }
+        Row {
+          gap: 8
+          Text { text: "left"; style: small; color: camera == "left" ? accent : muted; padding: [12, 7]; border: 1; borderColor: camera == "left" ? alpha(accent, 0.55) : alpha(foreground, 0.16); radius: 10 * corners; onTap: camera = "left" }
+          Text { text: "right"; style: small; color: camera == "right" ? accent : muted; padding: [12, 7]; border: 1; borderColor: camera == "right" ? alpha(accent, 0.55) : alpha(foreground, 0.16); radius: 10 * corners; onTap: camera = "right" }
+          Spacer { weight: 1 }
+        }
+
+        Box {
+          fill: width
+          padding: [14, 12]
+          radius: 12 * corners
+          background: alpha(foreground, 0.06)
+          onTap: settings("display")
+          Column {
+            gap: 2
+            Text { text: "screen timeout"; style: small; color: inkColor }
+            Text { text: "a longer timeout in Android's display settings keeps this clock on"; style: label; color: muted }
+          }
+        }
+
+        Text { text: "two taps close the clock"; style: label; color: muted }
+
+        Row {
+          gap: 10
+          Text { text: "reset"; style: small; color: accent; padding: [12, 8]; border: 1; borderColor: alpha(accent, 0.4); radius: 10 * corners; onTap: { sizePct = 100; secPct = 70; ink = "bluegrey"; ground = "slate"; brightness = 100 } }
+          Spacer { weight: 1 }
+        }
+        Spacer { height: 8 }
+      }
+    }
+  }
+
+  Box {
+    fill: true
+    background: groundColor
+
+    // An app's nodes keep clear of the camera band in landscape; the clock paints that band too, so
+    // the screen is one colour edge to edge, and the brightness veil covers it as well.
+    Canvas {
+      fill: true
+      rect(-over, -over, width + over * 2, height + over * 2, fill: groundColor)
+    }
+
+    if view == "settings" {
+      Settings { }
+    } else {
+      Box {
+        fill: true
+        onTap: {
+          if (armed > 0) {
+            armed = 0
+            close()
+          } else {
+            armed = now + 2
+          }
+        }
+        onLongPress: { armed = 0; view = "settings" }
+
+        // Centred across and down, and re-centred as the size or the screen changes: on the window
+        // in landscape, not on the narrower part beside the camera.
+        Box {
+          fill: true
+          offset: [shift, 0]
+          Face { fs: main; ss: secSize }
+        }
+
+        // What the first tap armed: a word that another tap closes the clock.
+        if armed > 0 {
+          Column {
+            fill: true
+            align: center
+            justify: end
+            padding: [12, 0, 12, max(20, screenInset + 12)]
+            Text {
+              text: "tap again to close"
+              style: label
+              color: alpha(inkColor, 0.55)
+              align: center
+            }
+          }
+        }
+
+        // Brightness: a veil over the digits, darker as it goes down, the camera band too.
+        if brightness < 100 {
+          Canvas {
+            fill: true
+            rect(-over, -over, width + over * 2, height + over * 2, fill: alpha("#000000", (100 - brightness) / 100 * 0.95))
+          }
+        }
+      }
+    }
+  }
+}

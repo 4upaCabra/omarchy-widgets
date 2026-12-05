@@ -1,5 +1,5 @@
 widget "rat house" {
-  meta { description: "Two adult rats and four colorful baby rats in a cozy rat house with a hammock, curved tube, water bottle, shavings forts and Swiss cheese"; version: "1.4"; license: "MIT"; category: "pets"; owl: 19 }
+  meta { description: "Two adult rats and four colorful baby rats in a cozy rat house with a hammock, curved tube, water bottle, shavings forts and Swiss cheese"; version: "1.5"; license: "MIT"; category: "pets"; owl: 19 }
   size: 6x3
   minSize: 2x2
   padding: 0
@@ -252,7 +252,6 @@ widget "rat house" {
     c < napDur - 6.0 ? 1 :
     c < napDur ? [1 - (c - (napDur - 6.0)) / 6.0].map(u => u * u * (3 - 2 * u))[0] : 0
   )[0]
-  let sleepW = rats.map((f, i) => [[i, roomTime]].map(sleepAt)[0])
 
   // Raw independent schedules (zero nested calls!) combined once in `weightsAt`
   // so transition trail sampling is O(1) instead of exponential.
@@ -340,8 +339,9 @@ widget "rat house" {
       c < 26.0 ? [1 - (c - 21.0) / 5.0].map(u => u * u * (3 - 2 * u))[0] : 0
     )[0]
 
-  // Climbing into a built wood-shavings nest: 68s cycle (5s in, 30s inside, 5s out).
-  let cozyFort = fortsNow.find(ft => ft.kind == 0 && ft.lvl >= 0.65) ?? fortsNow.find(ft => ft.lvl >= 0.65)
+  // Climbing into a built wood-shavings nest: always picks the first ready fort so
+  // a second fort finishing never steals `cozyFort` mid-cycle.
+  let cozyFort = fortsNow.find(ft => ft.lvl >= 0.65)
   let nestPer = 68
   let nestIdxAt = t => cozyFort == null ? -1 :
     [[floor((t + cozyFort.seed) / nestPer), (floor((t + cozyFort.seed) / nestPer) + 0.4) * nestPer - cozyFort.seed]].map(cm =>
@@ -408,8 +408,15 @@ widget "rat house" {
     ti[2] > 0 ? lerp(-0.08, 1.08, u) : lerp(1.08, -0.08, u)
   )[0]
 
+  // Smooth post-cheese wake factor: keeps all idle activities (sleep, hammock,
+  // nest, etc.) at 0 until 4.5s after returning from cheese, then ramps 0 -> 1
+  // over 5.5s so rats walk calmly back to bed/hammock instead of teleporting!
+  let cheeseRet = rig.map((r, i) => stale || plan[i] == null || len(plan[i].stops) == 0 ? -9999 : plan[i].ret)
+  let afterCheeseAt = v => cheeseRet[v[0]] < -9000 ? 1 :
+    [clamp((v[1] - (cheeseRet[v[0]] + 4.5)) / 5.5, 0, 1)].map(u => u * u * (3 - 2 * u))[0]
+
   // Flat single-pass priority cascade: [sleep, drink, social, build, nest, hammock, tube]
-  // Evaluates each schedule AT MOST ONCE per sample (eliminates exponential re-evaluation!).
+  // Multiplied by `afterCheeseAt` so rats NEVER teleport to bed/hammock after eating cheese.
   let weightsAt = v => [[
     [[v[0], v[1]]].map(sleepAt)[0],
     [[v[0], v[1]]].map(rawDrinkAt)[0],
@@ -417,17 +424,19 @@ widget "rat house" {
     [[v[0], v[1]]].map(rawBuildAt)[0],
     [[v[0], v[1]]].map(rawNestAt)[0],
     [[v[0], v[1]]].map(rawHamAt)[0],
-    [[v[0], v[1]]].map(rawTubeAt)[0]
+    [[v[0], v[1]]].map(rawTubeAt)[0],
+    [[v[0], v[1]]].map(afterCheeseAt)[0]
   ]].map(r => [
-    r[0],
-    r[1] * clamp(1 - r[0] * 2.5, 0, 1),
-    r[2] * clamp(1 - max(r[0], r[1]) * 2.5, 0, 1),
-    r[3] * clamp(1 - max(r[0], max(r[1], r[2])) * 2.5, 0, 1),
-    r[4] * clamp(1 - max(max(r[0], r[1]), max(r[2], r[3])) * 2.5, 0, 1),
-    r[5] * clamp(1 - max(max(r[0], r[1]), max(max(r[2], r[3]), r[4])) * 2.5, 0, 1),
-    r[6] * clamp(1 - max(max(r[0], r[1]), max(max(r[2], r[3]), max(r[4], r[5]))) * 2.5, 0, 1)
+    r[0] * r[7],
+    r[1] * clamp(1 - r[0] * 2.5, 0, 1) * r[7],
+    r[2] * clamp(1 - max(r[0], r[1]) * 2.5, 0, 1) * r[7],
+    r[3] * clamp(1 - max(r[0], max(r[1], r[2])) * 2.5, 0, 1) * r[7],
+    r[4] * clamp(1 - max(max(r[0], r[1]), max(r[2], r[3])) * 2.5, 0, 1) * r[7],
+    r[5] * clamp(1 - max(max(r[0], r[1]), max(max(r[2], r[3]), r[4])) * 2.5, 0, 1) * r[7],
+    r[6] * clamp(1 - max(max(r[0], r[1]), max(max(r[2], r[3]), max(r[4], r[5]))) * 2.5, 0, 1) * r[7]
   ])[0]
   let allW = rats.map((f, i) => [[i, roomTime]].map(weightsAt)[0])
+  let sleepW = allW.map(w => w[0])
   let drinkW = allW.map(w => w[1])
   let socialW = allW.map(w => w[2])
   let buildW = allW.map(w => w[3])
@@ -439,6 +448,9 @@ widget "rat house" {
   let hamSwingAt = t => sin(t * 1.45) * (0.2 + 1.75 * hamLoadNow) * p
 
   // Head position [x, y] of rat `v[0]` (rig) at time `v[1]` with dh `v[2]`.
+  // Uses a smooth convex weighted blend of ALL active targets (never an if-else
+  // branch!) so starting a higher-priority action while already in another
+  // action walks smoothly directly there with ZERO teleportation!
   let idleHeadAt = v => [[
     [[v[0].i, v[1]]].map(walkAt)[0][0],
     [[v[0].i, v[1]]].map(weightsAt)[0],
@@ -449,33 +461,36 @@ widget "rat house" {
     [[v[0], v[0].f.ph + v[0].f.dir * s[0] * v[0].f.speed + v[2]]].map(homeAt)[0],
     napSlots[v[0].i], s[1], s[2], s[3], s[4]
   ]).map(q =>
-    q[2][0] > 0.001 ? [lerp(q[0][0], q[1][0] + q[1][2] * 0.8 * p * v[0].f.sc, q[2][0]), lerp(q[0][1], q[1][1] + q[1][3] * 0.8 * p * v[0].f.sc, q[2][0])] :
-    q[2][1] > 0.001 ? [lerp(q[0][0], spoutX - 1.2 * p * v[0].f.sc, q[2][1]), lerp(q[0][1], spoutY, q[2][1])] :
-    q[2][2] > 0.001 ? [
-      [(v[0].i == q[3][2] ? -1 : 1), q[3][4] == 1 ? sin(v[1] * 11 + (v[0].i == q[3][2] ? 0 : 1.8)) * 0.65 * p : 0]
-    ].map(m => [
-      lerp(q[0][0], q[3][5] + m[0] * q[3][7] * (1.5 * p * v[0].f.sc + m[1]), q[2][2]),
-      lerp(q[0][1], q[3][6] + m[0] * q[3][8] * (1.5 * p * v[0].f.sc + m[1]), q[2][2])
-    ])[0] :
-    q[2][3] > 0.001 && buildFort != null ? [
-      lerp(q[0][0], buildFort.x + buildFort.r * 0.95 + sin(v[1] * 8) * 0.45 * p, q[2][3]),
-      lerp(q[0][1], buildFort.y + cos(v[1] * 4) * 0.4 * p, q[2][3])
-    ] :
-    q[2][4] > 0.001 && cozyFort != null ? [
-      lerp(q[0][0], cozyFort.x + cos(0.4) * 2.2 * p * v[0].f.sc, q[2][4]),
-      lerp(q[0][1], cozyFort.y + sin(0.4) * 2.2 * p * v[0].f.sc, q[2][4])
-    ] :
-    q[2][5] > 0.001 ? [[
-      [v[1]].map(hamSwingAt)[0],
-      q[4][1] == 2 ? (v[0].i == q[4][2] ? -1 : 1) : 0
-    ]].map(hs => [
-      lerp(q[0][0], hamCX - 0.707 * hs[0] + 0.707 * hs[1] * 2.6 * p - 0.707 * 1.8 * p * v[0].f.sc, q[2][5]),
-      lerp(q[0][1], hamCY + 0.707 * hs[0] + 0.707 * hs[1] * 2.6 * p - 0.707 * 1.8 * p * v[0].f.sc, q[2][5])
-    ])[0] :
-    q[2][6] > 0.001 ? [[q[5]].map(tubeUAt)[0]].map(tu => [[tu].map(tubePt)[0]].map(tp => [
-      lerp(q[0][0], tp[0], q[2][6]),
-      lerp(q[0][1], tp[1], q[2][6])
-    ])[0])[0] : [q[0][0], q[0][1]]
+    [[q[2][0], q[2][1], q[2][2], buildFort != null ? q[2][3] : 0, cozyFort != null ? q[2][4] : 0, q[2][5], q[2][6]]].map(ws =>
+      [[max(1 - sum(ws), 0), max(sum(ws), 1),
+        // Target positions for each of the 7 activities
+        [q[1][0] + q[1][2] * 0.8 * p * v[0].f.sc, q[1][1] + q[1][3] * 0.8 * p * v[0].f.sc],
+        [spoutX - 1.2 * p * v[0].f.sc, spoutY],
+        [[(v[0].i == q[3][2] ? -1 : 1), q[3][4] == 1 ? sin(v[1] * 11 + (v[0].i == q[3][2] ? 0 : 1.8)) * 0.65 * p : 0]].map(m => [
+          q[3][5] + m[0] * q[3][7] * (1.5 * p * v[0].f.sc + m[1]),
+          q[3][6] + m[0] * q[3][8] * (1.5 * p * v[0].f.sc + m[1])
+        ])[0],
+        buildFort != null ? [buildFort.x + buildFort.r * 0.95 + sin(v[1] * 8) * 0.45 * p, buildFort.y + cos(v[1] * 4) * 0.4 * p] : [q[0][0], q[0][1]],
+        cozyFort != null ? [cozyFort.x + cos(0.4) * 2.2 * p * v[0].f.sc, cozyFort.y + sin(0.4) * 2.2 * p * v[0].f.sc] : [q[0][0], q[0][1]],
+        [[[v[1]].map(hamSwingAt)[0], q[4][1] == 2 ? (v[0].i == q[4][2] ? -1 : 1) : 0]].map(hs => [
+          hamCX - 0.707 * hs[0] + 0.707 * hs[1] * 2.6 * p - 0.707 * 1.8 * p * v[0].f.sc,
+          hamCY + 0.707 * hs[0] + 0.707 * hs[1] * 2.6 * p - 0.707 * 1.8 * p * v[0].f.sc
+        ])[0],
+        [[[[q[5]].map(tubeUAt)[0]].map(tubePt)[0],
+          [clamp((q[5][0] - 4.5) / 12.0, 0, 1)].map(tu => q[5][2] > 0 ? lerp(tunY1 - 5 * p, tunY2 + 5 * p, tu) : lerp(tunY2 + 5 * p, tunY1 - 5 * p, tu))[0]
+        ]].map(tb =>
+          // Curve around the outside (right of the mouth) so rats ALWAYS enter/exit
+          // strictly through the top or bottom mouth, never across the side walls!
+          [q[2][6] < 0.999 ? sin(clamp(q[2][6], 0, 1) * rad(180)) : 0].map(arc => [
+            tb[0][0] + arc * 10 * p,
+            lerp(tb[0][1], tb[1], arc * 0.65)
+          ])[0]
+        )[0]
+      ]].map(tp => [
+        (q[0][0] * tp[0] + tp[2][0] * ws[0] + tp[3][0] * ws[1] + tp[4][0] * ws[2] + tp[5][0] * ws[3] + tp[6][0] * ws[4] + tp[7][0] * ws[5] + tp[8][0] * ws[6]) / tp[1],
+        (q[0][1] * tp[0] + tp[2][1] * ws[0] + tp[3][1] * ws[1] + tp[4][1] * ws[2] + tp[5][1] * ws[3] + tp[6][1] * ws[4] + tp[7][1] * ws[5] + tp[8][1] * ws[6]) / tp[1]
+      ])[0]
+    )[0]
   )[0]
 
   // Idle spine: 100% continuous at every boundary (zero snaps when arriving or leaving!):
@@ -516,24 +531,24 @@ widget "rat house" {
     [max(max(st[2], st[1]), max(max(st[4], st[5]), max(st[6], max(st[7], st[8]))))].map(w =>
       w <= 0.001 ? [[v[0], st[0]]].map(ovalSpine)[0] :
       w >= 0.999 ? [[v[0], st[1], st[2], st[3], st[4], st[5], st[6], st[7], st[8]]].map(parkSpine)[0] :
-      // Transitioning (0 < w < 1): pure forward-facing arc-length trail along the
-      // head's actual path so rats NEVER slide sideways across the map!
-      // Only settles into parkSpine in the final 8% (w > 0.92) once already arrived.
-      [range(14).map(j => [[v[0], roomTime - j * 0.24, v[1]]].map(idleHeadAt)[0])].map(tr =>
-        [range(1, 14).reduce((acc, j) => acc + [acc[len(acc) - 1] + sqrt(pow(tr[j][0] - tr[j - 1][0], 2) + pow(tr[j][1] - tr[j - 1][1], 2))], [0])].map(cd =>
-          [[tr[13][0] - tr[0][0], tr[13][1] - tr[0][1]]].map(dv =>
+      // Transitioning (0 < w < 1): pure forward-facing arc-length trail (10 samples)
+      [range(10).map(j => [[v[0], roomTime - j * 0.28, v[1]]].map(idleHeadAt)[0])].map(tr =>
+        [range(1, 10).reduce((acc, j) => acc + [acc[len(acc) - 1] + sqrt(pow(tr[j][0] - tr[j - 1][0], 2) + pow(tr[j][1] - tr[j - 1][1], 2))], [0])].map(cd =>
+          [[tr[9][0] - tr[0][0], tr[9][1] - tr[0][1]]].map(dv =>
             [sqrt(dv[0] * dv[0] + dv[1] * dv[1])].map(dl =>
-              dl > 0.5 ? [dv[0] / dl, dv[1] / dl] :
-              [w < 0.5 ? [[v[0], st[0]]].map(ovalSpine)[0] : [[v[0], st[1], st[2], st[3], st[4], st[5], st[6], st[7], st[8]]].map(parkSpine)[0]].map(fb =>
-                [[fb[1][0] - fb[0][0], fb[1][1] - fb[0][1]]].map(fv =>
-                  [max(sqrt(fv[0] * fv[0] + fv[1] * fv[1]), 0.001)].map(fl => [fv[0] / fl, fv[1] / fl])[0]
+              [clamp(cd[9] / (v[0].ds * 3.5), 0, 1)].map(u => u * u * (3 - 2 * u)).map(tb =>
+                tb >= 0.999 && dl > 0.01 ? [dv[0] / dl, dv[1] / dl] :
+                [w < 0.5 ? [[v[0], st[0]]].map(ovalSpine)[0] : [[v[0], st[1], st[2], st[3], st[4], st[5], st[6], st[7], st[8]]].map(parkSpine)[0]].map(fb =>
+                  [[atan2(fb[1][1] - fb[0][1], fb[1][0] - fb[0][0]), dl > 0.01 ? atan2(dv[1], dv[0]) : atan2(fb[1][1] - fb[0][1], fb[1][0] - fb[0][0])]].map(ang =>
+                    [ang[0] + atan2(sin(ang[1] - ang[0]), cos(ang[1] - ang[0])) * tb].map(a => [cos(a), sin(a)])[0]
+                  )[0]
                 )[0]
               )[0]
             )[0]
           ).map(ld =>
             [range(segCount + 1).map(k => [k * v[0].ds].map(td =>
-              td >= cd[13] ? [tr[13][0] + ld[0] * (td - cd[13]), tr[13][1] + ld[1] * (td - cd[13])] :
-              [clamp(count(cd, d => d <= td) - 1, 0, 12)].map(j =>
+              td >= cd[9] ? [tr[9][0] + ld[0] * (td - cd[9]), tr[9][1] + ld[1] * (td - cd[9])] :
+              [clamp(count(cd, d => d <= td) - 1, 0, 8)].map(j =>
                 [clamp((td - cd[j]) / max(cd[j + 1] - cd[j], 0.001), 0, 1)].map(f =>
                   [lerp(tr[j][0], tr[j + 1][0], f), lerp(tr[j][1], tr[j + 1][1], f)]
                 )[0]
@@ -606,27 +621,30 @@ widget "rat house" {
             .map(route).filter(c => c.ok)
             .map(c => [c, q[0], q[3] * r.f.speed, c.len + 6 * p * [s3 * (atan2(q[2][1], q[2][0]) - atan2(c.u[1], c.u[0]))].map(x => x - turn * floor(x / turn))[0]]))))
           .map(q => flatten(q)).sortBy(q => q[3])[0]])
-        .map(w => [w[0], [[w[1][0], w[1][3], w[0].t, w[0].v, w[1][2]]].map(legOf)[0], w[1][1]])
+        .map(w => [w[0], [[w[1][0], w[1][3], w[0].t, w[0].v, w[1][2] * [[r.i, w[0].t + clamp(w[1][3] / (28 * p), 0.65, 4)]].map(walkAt)[0][1]]].map(legOf)[0], w[1][1]])
         .map(w => {
           r: r, stops: w[0].stops, last: w[0].t, back: w[1], ret: w[0].t + w[1].T,
-          dh: w[2] - r.f.ph - r.f.dir * r.f.speed * (w[0].t + w[1].T)
+          // Anchor `dh` to `walkAt(ret)` (the EXACT same clock `loop` reads!) so
+          // the handoff from cheese return to idle loop has 0.000 px jump!
+          dh: w[2] - r.f.ph - r.f.dir * r.f.speed * [[r.i, w[0].t + w[1].T]].map(walkAt)[0][0]
         })[0])[0])[0])
 
-  let headAt = v => len(v[0].stops) == 0 || v[1] >= v[0].ret ? [[v[0].r, v[0].r.f.ph + v[0].r.f.dir * v[0].r.f.speed * v[1] + v[0].dh]].map(homeAt)[0] :
+  let headAt = v => len(v[0].stops) == 0 || v[1] >= v[0].ret ? [[v[0].r, v[0].r.f.ph + v[0].r.f.dir * v[0].r.f.speed * [[v[0].r.i, v[1]]].map(walkAt)[0][0] + v[0].dh]].map(homeAt)[0] :
     [v[0].stops.filter(s => v[1] < s.tl)].map(l => len(l) == 0 ? [[v[0].back, v[1]]].map(swum).map(s => [v[0].back.c, s]).map(along)[0] :
       v[1] < l[0].arr && l[0].go != null ? [[l[0].go, v[1]]].map(swum).map(s => [l[0].go.c, s]).map(along)[0] :
       [l[0].dl + v[0].r.f.dir * v[0].r.f.speed * v[1]].map(th => [l[0].fx + v[0].r.fr * sin(th), l[0].fy + v[0].r.fr * cos(th)])[0])[0]
 
   let odometer = v => sum(v[0].stops.map(s => (s.go == null ? 0 : [[s.go, v[1]]].map(swum)[0]) + v[0].r.fr * v[0].r.f.speed * clamp(v[1] - s.arr, 0, s.tl - s.arr)))
     + [[v[0].back, v[1]]].map(swum)[0]
-    + (v[1] < v[0].ret ? 0 : [[v[0].r.f.ph + v[0].r.f.dir * v[0].r.f.speed * v[0].ret + v[0].dh, v[0].r.f.ph + v[0].r.f.dir * v[0].r.f.speed * v[1] + v[0].dh]]
-      .map(a => [a[0], (a[0] + a[1]) / 2, a[1]].map(th => [[v[0].r, th]].map(homeAt)[0]).map(q => sqrt(q[2] * q[2] + q[3] * q[3])))
-      .map(q => v[0].r.f.speed * (v[1] - v[0].ret) / 6 * (q[0] + 4 * q[1] + q[2]))[0])
+    + (v[1] < v[0].ret ? 0 : [[[[v[0].r.i, v[0].ret]].map(walkAt)[0][0], [[v[0].r.i, v[1]]].map(walkAt)[0][0]]].map(wt =>
+      [[v[0].r.f.ph + v[0].r.f.dir * v[0].r.f.speed * wt[0] + v[0].dh, v[0].r.f.ph + v[0].r.f.dir * v[0].r.f.speed * wt[1] + v[0].dh]]
+        .map(a => [a[0], (a[0] + a[1]) / 2, a[1]].map(th => [[v[0].r, th]].map(homeAt)[0]).map(q => sqrt(q[2] * q[2] + q[3] * q[3])))
+        .map(q => v[0].r.f.speed * (wt[1] - wt[0]) / 6 * (q[0] + 4 * q[1] + q[2]))[0])[0])
 
   let live = rig.map((r, i) => stale ? {r: r, stops: [], dh: plan[i].dh ?? 0} : plan[i] ?? {r: r, stops: [], dh: 0})
 
   let bodies = live.map((t, i) => len(t.stops) == 0 || roomTime > t.ret + 4 ? [[rig[i], t.dh]].map(loop)[0] :
-    [range(15).map(j => roomTime - j * min(since, 18) / 14)]
+    [range(15).map(j => roomTime - j * min(since, 14) / 14)]
       .map(ts => [ts, ts.map(tau => [t, tau]).map(odometer)])
       .map(w => [w[0], w[1].map(o => w[1][0] - o)])
       .map(w => range(segCount + 1).map(k => k * rig[i].ds >= w[1][14] ?
@@ -634,7 +652,14 @@ widget "rat house" {
             .map(x => [fromK[i].body[floor(x)], fromK[i].body[floor(x) + 1], x - floor(x)])
             .map(q => [lerp(q[0][0], q[1][0], q[2]), lerp(q[0][1], q[1][1], q[2])])[0] :
           [clamp(count(w[1], o => o <= k * rig[i].ds) - 1, 0, 13)]
-            .map(j => [[t, lerp(w[0][j], w[0][j + 1], clamp((k * rig[i].ds - w[1][j]) / max(w[1][j + 1] - w[1][j], 0.001), 0, 1))]].map(headAt)[0])[0]))[0])
+            .map(j => [[t, lerp(w[0][j], w[0][j + 1], clamp((k * rig[i].ds - w[1][j]) / max(w[1][j + 1] - w[1][j], 0.001), 0, 1))]].map(headAt)[0])[0]))
+      // Head is already exact at t.ret; over [t.ret+3, t.ret+4] softly settle
+      // any tiny tail-curve residual in case the rat returned during a walkAt pause.
+      .map(ch => roomTime <= t.ret + 3.0 ? ch :
+        [[[clamp(roomTime - t.ret - 3.0, 0, 1)].map(u => u * u * (3 - 2 * u))[0], [[rig[i], t.dh]].map(loop)[0]]].map(bl =>
+          range(segCount + 1).map(k => [lerp(ch[k][0], bl[1][k][0], bl[0]), lerp(ch[k][1], bl[1][k][1], bl[0])])
+        )[0]
+      )[0])
 
   // Active drinking, sleeping & social state (all break off to chase cheese)
   let sipping = live.map((t, i) => len(t.stops) == 0 || roomTime > t.ret + 4 ? drinkW[i] : 0)
@@ -647,7 +672,29 @@ widget "rat house" {
   let inNest = live.map((t, i) => len(t.stops) == 0 || roomTime > t.ret + 4 ? nestW[i] : 0)
   let anyInNest = inNest.reduce((a, b) => max(a, b), 0)
   let onHammock = live.map((t, i) => len(t.stops) == 0 || roomTime > t.ret + 4 ? hamW[i] : 0)
+  let inTube = live.map((t, i) => len(t.stops) == 0 || roomTime > t.ret + 4 ? tubeW[i] : 0)
   let hamSwingNow = [roomTime].map(hamSwingAt)[0]
+
+  // Soft pairwise body separation with smooth multiplicative fade as rats enter
+  // the sleeping house, play tube, shavings nest, or hammock (zero threshold snaps!).
+  let sepW = rats.map((f, i) => clamp(1 - max(max(sleeping[i], inTube[i]), max(inNest[i], onHammock[i])) * 2.5, 0, 1))
+  let sepPush = rats.map((f, i) =>
+    sepW[i] <= 0.001 ? [0, 0] :
+    range(len(rats)).filter(j => j != i && sepW[j] > 0.001)
+      .map(j => [[bodies[i][3][0] - bodies[j][3][0], bodies[i][3][1] - bodies[j][3][1], (f.sc + rats[j].sc) * (socializing[i] > 0.3 && socializing[j] > 0.3 ? 3.2 : 4.7) * p, min(sepW[i], sepW[j])]].map(dv =>
+        [sqrt(dv[0] * dv[0] + dv[1] * dv[1])].map(d =>
+          d >= dv[2] ? [0, 0] :
+          [[(dv[2] - d) * 0.52 * dv[3], d > 0.2 ? dv[0] / d : cos(i * 1.1), d > 0.2 ? dv[1] / d : sin(i * 1.1)]].map(pv => [pv[1] * pv[0], pv[2] * pv[0]])[0]
+        )[0]
+      )[0])
+      .reduce((a, b) => [a[0] + b[0], a[1] + b[1]], [0, 0])
+  )
+  let bodiesSep = bodies.map((b, i) => sepPush[i][0] == 0 && sepPush[i][1] == 0 ? b :
+    b.map(pt => [
+      clamp(pt[0] + sepPush[i][0], wallT + 2.5 * p, W - wallT - 2.5 * p),
+      clamp(pt[1] + sepPush[i][1], wallT + 2.5 * p, H - wallT - 2.5 * p)
+    ])
+  )
 
   // Proximity sniff check: detects when any two awake rats' noses pass close by
   let nearOther = rats.map((f, i) => sleeping[i] > 0.3 ? 0 :
@@ -724,9 +771,11 @@ widget "rat house" {
         }
         // Drop Swiss cheese wedges on open floor
         if afloat < 3 {
-          let speeds = live.map(t => [[t, roomTime], [t, roomTime - 0.1]].map(headAt))
-            .map(q => sqrt(pow(q[0][0] - q[1][0], 2) + pow(q[0][1] - q[1][1], 2)) / 0.1)
-          fromK = bodies.map((b, i) => {body: b, speed: speeds[i]})
+          let speeds = live.map((t, i) => len(t.stops) == 0 || roomTime > t.ret + 4 ?
+              [[rig[i], roomTime, t.dh], [rig[i], roomTime - 0.1, t.dh]].map(idleHeadAt) :
+              [[t, roomTime], [t, roomTime - 0.1]].map(headAt))
+            .map(q => clamp(sqrt(pow(q[0][0] - q[1][0], 2) + pow(q[0][1] - q[1][1], 2)) / 0.1, 0, 40 * p))
+          fromK = bodiesSep.map((b, i) => {body: b, speed: speeds[i]})
           let kept = floorDrops.map(d => {at: d.at, x: d.x, y: d.y, pel: wedgesNow.filter(q => q.d.at == d.at && (q.eat != null || roomTime < q.land + 10))
             .map(q => [{j: q.j, k: q.k, n: q.n, sx: q.sx, sy: q.sy, x: q.x, y: q.y, from: q.from, land: q.land, ld: q.ld, size: q.size, ang: q.ang, eat: q.eat, tox: q.to[0], toy: q.to[1]}]
               .map(e => q.eat != null && q.eat <= roomTime ? e : roomTime < q.land ? merge(e, {x: q.d.pel.find(o => o.j == q.j).x, y: q.d.pel.find(o => o.j == q.j).y, eat: null}) :
@@ -1004,7 +1053,7 @@ widget "rat house" {
           let n = f.n
           let sc = f.sc
           let ps = p * sc
-          let full = bodies[i]
+          let full = bodiesSep[i]
           let body = full.take(n)
           let ink = rgb(36, 26, 22)
           let sip = sipping[i]
@@ -1104,10 +1153,10 @@ widget "rat house" {
             circle(lerp(body[5][0], right[5][0], 0.44), lerp(body[5][1], right[5][1], 0.44), 1.15 * ps, fill: f.spot)
           }
 
-          // Soft directional fur strokes on the back (replaces glossy plastic highlight)
+          // Soft directional fur strokes on the back (3 pairs per rat for crisp look + fast FPS)
           let furLight = alpha(mix(f.fur, rgb(255, 252, 244), 0.55), 0.42)
           let furDark = alpha(mix(f.fur, ink, 0.45), 0.28)
-          for fk in [2, 3, 4, 5, 6] {
+          for fk in [2, 4, 6] {
             let h = dirs[fk]
             let b = body[fk]
             let nx = -h[1]
@@ -1258,15 +1307,16 @@ widget "rat house" {
         line(botX - botR * 0.5, botY - botH * 0.24, W - wallT + 0.5 * p, botY - botH * 0.24, stroke: rgb(168, 176, 182), width: 0.45 * p)
         line(botX - botR * 0.5, botY + botH * 0.24, W - wallT + 0.5 * p, botY + botH * 0.24, stroke: rgb(168, 176, 182), width: 0.45 * p)
 
-        // Long S-curved flexible play tube along the left wall: ONLY bulges for
-        // a rat actively running through the tube (`tubeW[i] > 0.85`).
-        let tubeSlices = range(19).map(k => [k / 18].map(u =>
+        // Long S-curved flexible play tube along the left wall (11 slices; skips
+        // rat bulge math when no rat is inside the tube for fast FPS).
+        let anyInTube = tubeW.reduce((a, b) => max(a, b), 0) > 0.85
+        let tubeSlices = range(11).map(k => [k / 10].map(u =>
           [[[u].map(tubePt)[0], cos(u * turn) * turn * tunBend, tunH]].map(td =>
             [td[0], max(sqrt(td[1] * td[1] + td[2] * td[2]), 0.001), td[1], td[2]]
           ).map(tn => [
             tn[0][0], tn[0][1],
             tn[3] / tn[1], -tn[2] / tn[1],
-            tunHalfW + sum(range(len(rats)).map(i =>
+            !anyInTube ? tunHalfW : tunHalfW + sum(range(len(rats)).map(i =>
               tubeW[i] < 0.85 ? 0 :
               [sqrt(pow(tn[0][0] - bodies[i][3][0], 2) + pow(tn[0][1] - bodies[i][3][1], 2))].map(d =>
                 d < 7.5 * p ? 2.6 * p * rats[i].sc * pow(2.718, -pow(d / (3.3 * p), 2)) : 0
@@ -1279,12 +1329,12 @@ widget "rat house" {
         let tunBody = tunL + reverse(tunR)
         // Dark entrance/exit mouths at top & bottom ends
         line(tunL[0][0], tunL[0][1], tunR[0][0], tunR[0][1], stroke: alpha(rgb(28, 16, 10), 0.85), width: 1.45 * p, cap: round)
-        line(tunL[18][0], tunL[18][1], tunR[18][0], tunR[18][1], stroke: alpha(rgb(28, 16, 10), 0.85), width: 1.45 * p, cap: round)
+        line(tunL[10][0], tunL[10][1], tunR[10][0], tunR[10][1], stroke: alpha(rgb(28, 16, 10), 0.85), width: 1.45 * p, cap: round)
         // Floor shadow + flexible bulging S-curved tube fabric
         path(tunBody.map(q => [q[0] + 1.3 * p, q[1] + 1.4 * p]), closed: true, fill: alpha(rgb(18, 10, 6), 0.3))
         path(tunBody, closed: true, fill: linear(tunCX - tunHalfW * 2.2, tunY, tunCX + tunHalfW * 2.2, tunY, [mix(rgb(132, 92, 66), todTint, 0.16), mix(rgb(206, 162, 124), todTint, 0.16), mix(rgb(116, 78, 54), todTint, 0.16)]))
         // Corrugated flexible rings along the curve that stretch wider over the bulge
-        for rk in [2, 4, 6, 8, 10, 12, 14, 16] {
+        for rk in [2, 4, 6, 8] {
           line(tunL[rk][0] + 0.25 * p, tunL[rk][1], tunR[rk][0] - 0.25 * p, tunR[rk][1], stroke: alpha(rgb(74, 46, 30), 0.36), width: 0.42 * p, cap: round)
         }
         path(tunBody, closed: true, stroke: alpha(rgb(58, 36, 22), 0.68), width: 0.45 * p)
